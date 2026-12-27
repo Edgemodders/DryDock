@@ -9,11 +9,11 @@
   .app:first-child { border-top: 0; padding-top: 0; }
   .app b { font: 600 16px var(--dd-display); letter-spacing: .04em; } .app small { color: var(--dd-dim); grid-column: 1; }
   .app dd-button { grid-area: 1 / 2 / 3 / 3; width: 92px; }
-  #themes { display: flex; gap: 8px; } #themes dd-button { flex: 1; }
+  #themes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } #blink { width: 100%; margin-top: 8px; } #blink[hidden] { display: none; }
 </style>
 <dd-window title="DryDock" fixed>
   <dd-panel label="Apps"><div id="apps"></div></dd-panel>
-  <dd-panel label="Theme"><div id="themes"></div></dd-panel>
+  <dd-panel label="Theme"><div id="themes"></div><dd-button id="blink" hidden>Blinking lamps</dd-button></dd-panel>
 </dd-window>
 <script src="app.js"></script>
 </html>

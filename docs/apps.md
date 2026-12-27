@@ -52,7 +52,7 @@ These follow the player's theme: `dd-window`, `dd-panel` (`label`), `dd-readout`
 
 | Message | What it holds |
 |---|---|
-| `{ event: 'state', state }` | `connected`, `screen`, `stats` (frame rate, and what the overlay costs), `theme`, `version` |
+| `{ event: 'state', state }` | `connected`, `screen`, `stats` (frame rate, and what the overlay costs), `theme`, `blink`, `version` |
 | `{ event: 'game', game }` | What the game is doing (below), four times a second. `null` when the game is gone |
 | `{ event: 'shown', input, all }` | `input`: the windows have the mouse and keyboard. `all`: not only the pinned ones show |
 | `{ event: 'window', pinned }` | This window was pinned or let go |

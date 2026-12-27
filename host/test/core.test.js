@@ -24,11 +24,13 @@ test('messages survive being cut up or stuck together', () => {
 test('every built-in theme is valid, and the default sets every token', () => {
   const problems = []; const t = new Themes([path.join(ROOT, 'themes')], (p) => problems.push(p));
   assert.deepEqual(problems, []);
-  assert.deepEqual(t.list().map((x) => x.id), ['drydock', 'loader', 'terminal']);
+  assert.deepEqual(t.list().map((x) => x.id), ['drydock', 'loader', 'muthur', 'terminal']);
   for (const token of TOKENS) assert.match(t.css('drydock'), new RegExp(`--dd-${token}: `));
   assert.match(t.css('terminal'), /--dd-scan: 1;/);
   assert.match(t.css('loader'), /--dd-danger: #d0523a;/); // taken from the default
   assert.equal(t.css('nope'), t.css('drydock'));
+  assert.deepEqual(t.list().filter((x) => x.blinks).map((x) => x.id), ['muthur']);
+  assert.match(t.css('muthur'), /--dd-lamp-blink: 5s;/); assert.match(t.css('muthur', false), /--dd-lamp-blink: 0s;/); // the player wants them steady
 });
 test('a bad theme is refused and says why', () => {
   for (const bad of ['red; } body { display: none', 'url(http://x)', '</style>', '', 5]) assert.throws(() => parseTheme('x', { name: 'x', tokens: { bg: bad } }), /not allowed/);
@@ -76,13 +78,15 @@ test('keys become the right page events', () => {
   assert.equal(keyEvent({ kind: 'char', code: 0xde80, mods: 0 }, {}), null);
 });
 test('the tray menu shows and does the right things', () => {
-  const did = []; const act = Object.fromEntries(['setOpen', 'setTheme', 'openFolder', 'openLog', 'openSite', 'quit'].map((n) => [n, (...a) => did.push([n, ...a])]));
+  const did = []; const act = Object.fromEntries(['setOpen', 'setTheme', 'setBlink', 'openFolder', 'openLog', 'openSite', 'quit'].map((n) => [n, (...a) => did.push([n, ...a])]));
   const s = { version: '1.2.3', connected: false, theme: 'b', themes: [{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }], apps: [{ id: 'x', name: 'X', open: true }, { id: 'y', name: 'Y', open: false }] };
   const menu = trayMenu(s, act); const item = (label) => menu.find((m) => m.label === label);
   assert.ok(item('DryDock 1.2.3') && item('Waiting for the game')); assert.ok(trayMenu({ ...s, connected: true }, act).some((m) => m.label === 'Connected to the game'));
   assert.deepEqual(item('Apps').submenu.map((m) => m.checked), [true, false]); assert.deepEqual(item('Theme').submenu.map((m) => m.checked), [false, true]);
   item('Apps').submenu[0].click(); item('Apps').submenu[1].click(); item('Theme').submenu[0].click(); item('Quit DryDock').click();
   assert.deepEqual(did, [['setOpen', 'x', false], ['setOpen', 'y', true], ['setTheme', 'a'], ['quit']]);
+  assert.equal(item('Blinking lamps'), undefined);
+  trayMenu({ ...s, blink: true, themes: [{ id: 'b', name: 'B', blinks: true }] }, act).find((m) => m.label === 'Blinking lamps').click(); assert.deepEqual(did.at(-1), ['setBlink', false]);
   assert.ok(tooltip(s).length < 128); // Windows cuts longer ones
 });
 test('the plugin, the host and the UI kit have the same version', () => {

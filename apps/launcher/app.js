@@ -1,6 +1,6 @@
 'use strict';
 const el = (tag, text) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; return e; };
-let theme = '';
+let theme = '', blink = true;
 
 async function draw() {
   const [apps, themes] = await Promise.all([drydock.apps.list(), drydock.apps.themes()]);
@@ -19,10 +19,14 @@ async function draw() {
     button.onclick = () => drydock.apps.setTheme(t.id);
     return button;
   }));
+  const lamps = document.getElementById('blink');
+  lamps.hidden = !themes.find((t) => t.id === theme)?.blinks;
+  lamps.toggleAttribute('active', blink);
+  lamps.onclick = () => drydock.apps.setBlink(!blink);
 }
 
 drydock.on((m) => {
-  if (m.event === 'state' && m.state.theme !== theme) { theme = m.state.theme; draw(); }
+  if (m.event === 'state' && (m.state.theme !== theme || m.state.blink !== blink)) { ({ theme, blink } = m.state); draw(); }
   if (m.event === 'apps' || m.event === 'theme') draw();
 });
 draw();

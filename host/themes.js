@@ -5,7 +5,8 @@ const path = require('node:path');
 
 const DEFAULT = 'drydock';
 const TOKENS = ['bg', 'panel', 'line', 'edge', 'fg', 'dim', 'accent', 'accent-2', 'on-accent', 'ok', 'warn', 'danger',
-  'display', 'body', 'mono', 'cut', 'glow', 'title-case', 'title-bg', 'title-fg', 'stripe', 'scan'];
+  'display', 'body', 'mono', 'cut', 'glow', 'title-case', 'title-bg', 'title-fg', 'title-glow', 'stripe', 'scan',
+  'frame', 'frame-bg', 'frame-edge', 'screen', 'lamp', 'lamp-panel', 'lamp-blink'];
 
 // Values go into a style sheet, so nothing in them may end the declaration or load something.
 const safe = (v) => typeof v === 'string' && v.length > 0 && v.length <= 400 && !/[;{}<>@\\]|\/\*|url\s*\(|expression\s*\(/i.test(v);
@@ -40,10 +41,13 @@ class Themes {
     if (found.has(DEFAULT)) this.all = found; // a half-saved default keeps the last good set
     else if (!this.all) throw new Error('the default theme is missing');
   }
-  list() { return [...this.all.values()].map(({ id, name, description }) => ({ id, name, description })); }
+  tokens(id) { return { ...this.all.get(DEFAULT).tokens, ...this.all.get(id)?.tokens }; }
+  // blinks: the theme has lamps that blink, unless the player wants them steady
+  list() { return [...this.all.values()].map(({ id, name, description }) => ({ id, name, description, blinks: parseFloat(this.tokens(id)['lamp-blink']) > 0 })); }
   has(id) { return this.all.has(id); }
-  css(id) {
-    const tokens = { ...this.all.get(DEFAULT).tokens, ...this.all.get(id)?.tokens };
+  css(id, blink = true) {
+    const tokens = this.tokens(id);
+    if (!blink) tokens['lamp-blink'] = '0s';
     return `:root {\n${Object.entries(tokens).map(([k, v]) => `  --dd-${k}: ${v};`).join('\n')}\n}\n`;
   }
 }

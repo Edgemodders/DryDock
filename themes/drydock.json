@@ -22,7 +22,15 @@
     "title-case": "uppercase",
     "title-bg": "linear-gradient(180deg, #56645e, #3d4944)",
     "title-fg": "#eceadb",
+    "title-glow": "var(--dd-glow)",
     "stripe": "repeating-linear-gradient(135deg, #c8973a 0 9px, #1a1f1c 9px 18px)",
-    "scan": "0"
+    "scan": "0",
+    "frame": "0px",
+    "frame-bg": "var(--dd-bg)",
+    "frame-edge": "var(--dd-edge)",
+    "screen": "none",
+    "lamp": "transparent",
+    "lamp-panel": "none",
+    "lamp-blink": "0s"
   }
 }

@@ -1,7 +1,7 @@
 // DryDock host: shows apps (web pages) as windows inside the game. The core only does windows, themes and the link;
 // everything a player sees, the launcher included, is an app.
 'use strict';
-const { app, BrowserWindow, ipcMain, protocol, Tray, Menu, shell } = require('electron');
+const { app, BrowserWindow, ipcMain, protocol, Tray, Menu, shell, systemPreferences } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
@@ -53,12 +53,20 @@ const themeId = () => (themes.has(settings.theme) ? settings.theme : DEFAULT);
 const apps = findApps([{ folder: path.join(ROOT, 'apps'), builtin: true }, { folder: path.join(DATA, 'apps'), builtin: false }], log);
 let tray = null;
 const toAll = (message) => { for (const w of windows.values()) if (!w.win.isDestroyed()) w.win.webContents.send('drydock', message); };
-const sendTheme = () => toAll({ event: 'theme', id: themeId(), css: themes.css(themeId()) });
+// A theme's small lamps blink when the player says so; until then, when Windows' animation effects are on.
+const blink = () => settings.blink ?? !systemPreferences.getAnimationSettings().prefersReducedMotion;
+const themeCss = () => themes.css(themeId(), blink());
+const sendTheme = () => toAll({ event: 'theme', id: themeId(), css: themeCss() });
 function setTheme(id) {
   if (!themes.has(id)) return false;
   settings.theme = id; saveSettings(); sendTheme(); sendState();
   tray?.refresh();
   log(`Theme: ${id}`);
+  return true;
+}
+function setBlink(on) {
+  settings.blink = on; saveSettings(); sendState(); sendTheme();
+  tray?.refresh();
   return true;
 }
 // Saving a theme file changes every open window at once.
@@ -71,7 +79,7 @@ for (const folder of themeFolders) {
 let screen = null;
 let stats = null;
 const link = new Link(process.env.DRYDOCK_PIPE || '\\\\.\\pipe\\drydock-overlay');
-const state = () => ({ version: VERSION, connected: link.connected, screen, stats, theme: themeId(), pictures: gpu ? 'gpu' : 'plain' });
+const state = () => ({ version: VERSION, connected: link.connected, screen, stats, theme: themeId(), blink: blink(), pictures: gpu ? 'gpu' : 'plain' });
 const sendState = () => { toAll({ event: 'state', state: state() }); };
 let game = null; // what the game last said it is doing
 
@@ -252,6 +260,7 @@ ipcMain.handle('drydock:apps:list', builtin(() => [...apps.values()].map((a) => 
 ipcMain.handle('drydock:apps:open', builtin((id, open) => setOpen(id, open === true)));
 ipcMain.handle('drydock:apps:themes', builtin(() => themes.list()));
 ipcMain.handle('drydock:apps:theme', builtin((id) => setTheme(String(id))));
+ipcMain.handle('drydock:apps:blink', builtin((on) => setBlink(on === true)));
 
 function setOpen(id, open) {
   const a = apps.get(id);
@@ -268,7 +277,7 @@ app.whenReady().then(() => {
   const roots = { ui: path.join(ROOT, 'ui') };
   protocol.handle('drydock', (request) => {
     const url = new URL(request.url);
-    if (url.host === 'theme') return new Response(themes.css(themeId()), { headers: { 'content-type': 'text/css', 'cache-control': 'no-store' } });
+    if (url.host === 'theme') return new Response(themeCss(), { headers: { 'content-type': 'text/css', 'cache-control': 'no-store' } });
     const root = url.host.endsWith('.app') ? apps.get(url.host.slice(0, -4))?.dir : roots[url.host];
     const file = root && fileInside(root, url.pathname);
     if (!file || !fs.existsSync(file)) return new Response('Not found', { status: 404 });
@@ -278,8 +287,8 @@ app.whenReady().then(() => {
   for (const a of apps.values()) if (only ? only.includes(a.id) : settings.open[a.id] ?? a.open) openApp(a);
   if (windowed) return;
   tray = new TrayIcon({ Tray, Menu }, path.join(__dirname, 'icons', 'tray.ico'),
-    () => ({ version: VERSION, connected: link.connected, theme: themeId(), themes: themes.list(), apps: [...apps.values()].map((a) => ({ id: a.id, name: a.name, open: !!windowOf(a.id) })) }),
-    { setOpen, setTheme, openFolder: () => shell.openPath(DATA), openLog: () => shell.openPath(logFile), openSite: () => shell.openExternal(SITE), quit: () => app.quit() });
+    () => ({ version: VERSION, connected: link.connected, theme: themeId(), blink: blink(), themes: themes.list(), apps: [...apps.values()].map((a) => ({ id: a.id, name: a.name, open: !!windowOf(a.id) })) }),
+    { setOpen, setTheme, setBlink, openFolder: () => shell.openPath(DATA), openLog: () => shell.openPath(logFile), openSite: () => shell.openExternal(SITE), quit: () => app.quit() });
   log('Waiting for the game');
   link.start();
   if (fromGame) quitSoon(60_000); else if (!process.env.DRYDOCK_DATA) tray.say('DryDock is ready', 'Start the game. F10 opens the windows there.');

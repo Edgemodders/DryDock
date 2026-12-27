@@ -5,5 +5,5 @@
   "author": "DryDock",
   "description": "Opens and closes apps, and picks the theme.",
   "open": true,
-  "window": { "page": "index.html", "width": 440, "height": 410, "anchor": "top-left", "x": 40, "y": 40 }
+  "window": { "page": "index.html", "width": 440, "height": 485, "anchor": "top-left", "x": 40, "y": 40 }
 }

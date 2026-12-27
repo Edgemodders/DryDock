@@ -23,5 +23,6 @@ contextBridge.exposeInMainWorld('drydock', {
     setOpen: (id, open) => ipcRenderer.invoke('drydock:apps:open', id, open),
     themes: () => ipcRenderer.invoke('drydock:apps:themes'),
     setTheme: (id) => ipcRenderer.invoke('drydock:apps:theme', id),
+    setBlink: (on) => ipcRenderer.invoke('drydock:apps:blink', on), // whether the theme's lamps may blink
   },
 });

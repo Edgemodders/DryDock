@@ -24,7 +24,7 @@ run.on('exit', async (code) => {
   for (let i = 0; i < 8 && left() !== '0'; i++) await new Promise((r) => setTimeout(r, 1000));
   check('the tray app closed after the game', left() === '0');
   const host = read(path.join(data, 'host.log'));
-  check('the apps and themes came along', /3 apps, 3 themes/.test(host)); check('nothing was reported', !/error|warning|problem|stopped/i.test(host));
+  check('the apps and themes came along', /3 apps, 4 themes/.test(host)); check('nothing was reported', !/error|warning|problem|stopped/i.test(host));
   console.log(`--- plugin\n${plugin.trim()}\n--- host\n${host.trim()}`);
   process.exitCode = bad ? 1 : 0;
 });

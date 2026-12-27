@@ -15,7 +15,7 @@ DryDock draws windows over *Alien: Isolation* while you play. Each window is a w
 |---|---|
 | **Windows in the game** | Press **F10** and the mouse and keyboard belong to the windows; press it again and they belong to the game. Drag a window by its title bar, or pin it to keep it visible while you play |
 | **Apps** | A launcher, Ship status, and Telemetry: the level, your health and stance, and how close the Alien is. Add your own by dropping in a folder |
-| **Themes** | Three come with it. A theme is one small file, and saving it changes every open window at once |
+| **Themes** | Four come with it, one of them the MUTHUR computer room. A theme is one small file, and saving it changes every open window at once |
 | **Tray app** | DryDock lives beside the Windows clock. It starts with the game and closes with it |
 | **Out of the way** | No game file is changed. If an app or DryDock itself crashes, the game goes on. It loads beside MotherVR |
 

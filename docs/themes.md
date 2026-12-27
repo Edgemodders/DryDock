@@ -30,6 +30,20 @@ List only what you change. Everything else comes from the default theme, `drydoc
 | `stripe` | The strip under the title bar. The default is a hazard stripe |
 | `scan` | Scan lines, from `0` (off) to `1` |
 
+These are optional, and off in the default theme. `muthur.json` uses all of them:
+
+| Token | What it colours or sets |
+|---|---|
+| `frame` | Width of a frame around the content, such as `10px`. The content becomes a screen set into it. `0px` = no frame |
+| `frame-bg`, `frame-edge` | The frame, which the title bar is part of when `title-bg` is `none`; the window's outline |
+| `screen` | What lies behind the content inside the frame |
+| `title-glow` | A text shadow for the title bar only |
+| `lamp` | The colour of small lamps in the title bar and the frame's lower edge. `transparent` = none |
+| `lamp-panel` | What the lamps are set into |
+| `lamp-blink` | How long one round of blinking takes, such as `5s`. `0s` = steady |
+
+When a theme's lamps can blink, the launcher and the icon beside the clock have a **Blinking lamps** switch. Until the player uses it, it follows **Animation effects** in Windows' settings.
+
 For safety, values cannot load files (`url(...)`) or contain `;`, `{`, `}`, `<`, `>`, `@` or `\`. The host's log says why a theme was refused.
 
 Apps get all of this by using the UI kit, or by using the same values in their own CSS: `color: var(--dd-accent)`.

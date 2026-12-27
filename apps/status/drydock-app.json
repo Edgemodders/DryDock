@@ -5,5 +5,5 @@
   "author": "DryDock",
   "description": "Shows whether DryDock is linked to the game, and what the overlay costs.",
   "open": true,
-  "window": { "page": "index.html", "width": 460, "height": 430, "anchor": "top-right", "x": 40, "y": 40 }
+  "window": { "page": "index.html", "width": 460, "height": 450, "anchor": "top-right", "x": 40, "y": 40 }
 }

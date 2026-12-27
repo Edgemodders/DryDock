@@ -1,7 +1,7 @@
 // The icon beside the Windows clock: DryDock's only face outside the game.
 'use strict';
 
-// The menu, as plain data. s: { version, connected, apps: [{ id, name, open }], themes: [{ id, name }], theme }
+// The menu, as plain data. s: { version, connected, apps: [{ id, name, open }], themes: [{ id, name, blinks }], theme, blink }
 function trayMenu(s, act) {
   return [
     { label: `DryDock ${s.version}`, enabled: false },
@@ -9,6 +9,7 @@ function trayMenu(s, act) {
     { type: 'separator' },
     { label: 'Apps', submenu: s.apps.map((a) => ({ label: a.name, type: 'checkbox', checked: a.open, click: () => act.setOpen(a.id, !a.open) })) },
     { label: 'Theme', submenu: s.themes.map((t) => ({ label: t.name, type: 'radio', checked: t.id === s.theme, click: () => act.setTheme(t.id) })) },
+    ...(s.themes.find((t) => t.id === s.theme)?.blinks ? [{ label: 'Blinking lamps', type: 'checkbox', checked: s.blink, click: () => act.setBlink(!s.blink) }] : []),
     { type: 'separator' },
     { label: 'Open my apps and themes folder', click: act.openFolder },
     { label: 'Open the log', click: act.openLog },
