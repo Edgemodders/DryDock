@@ -22,7 +22,6 @@ const SITE = 'https://aliendrydock.ai/';
 
 if (process.env.DRYDOCK_DATA) app.setPath('userData', process.env.DRYDOCK_DATA); // tests keep their own settings
 const DATA = app.getPath('userData');
-app.commandLine.appendSwitch('force-device-scale-factor', '1'); // sizes are ours, not the Windows display scale
 protocol.registerSchemesAsPrivileged([{ scheme: 'drydock', privileges: { standard: true, secure: true, supportFetchAPI: true } }]);
 if (!process.env.DRYDOCK_PIPE && !app.requestSingleInstanceLock()) app.exit(0); // one is running already
 app.on('second-instance', (event, argv) => { if (!argv.includes('--from-game')) tray?.say('DryDock is already running', 'Its icon is here, beside the clock.'); });
@@ -154,7 +153,8 @@ function openApp(a) {
   const win = new BrowserWindow({
     width, height, useContentSize: true, title: `${a.name} - DryDock`,
     show: windowed, frame: windowed, transparent: !windowed, backgroundColor: windowed ? '#0b0f0d' : '#00000000',
-    webPreferences: { offscreen: windowed ? false : gpu ? { useSharedTexture: true } : true, preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true },
+    webPreferences: { offscreen: windowed ? false : { useSharedTexture: gpu, deviceScaleFactor: 1 }, // in the game, sizes are ours; the tray menu follows Windows' display scale
+      preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true },
   });
   const w = { id: nextWindow++, app: a, win, held: {} };
   windows.set(w.id, w);
