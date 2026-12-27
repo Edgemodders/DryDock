@@ -1,0 +1,31 @@
+// A made-up game at the other end of the pipe, for tests that need no graphics card: it reports a level, keeps the pictures, and can click and type.
+import net from 'node:net';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+export function madeUpGame(pipe, out) {
+  const json = (o) => { const b = Buffer.from(JSON.stringify(o)), h = Buffer.alloc(8); h.writeUInt32LE(2, 0); h.writeUInt32LE(b.length, 4); return Buffer.concat([h, b]); };
+  const windows = new Map(), pictures = new Map(); let socket;
+  const it = {
+    windows, health: 62, send: (o) => socket.write(json(o)),
+    sized: (width, height) => [...windows.values()].find((w) => w.width === width && w.height === height),
+    save(name, w) { const p = w && pictures.get(w.window); if (!p) return; mkdirSync(path.join(out, 'pictures'), { recursive: true }); writeFileSync(path.join(out, 'pictures', `${name}-${p.w}x${p.h}.bgra`), p.px); },
+    async click(w, x, y) { for (const [kind, value] of [['move', 0], ['down', 1], ['up', 1]]) { it.send({ event: 'mouse', window: w.window, kind, x, y, sx: 0, sy: 0, button: kind === 'move' ? -1 : 0, value, mods: 0 }); await wait(60); } },
+    async type(w, text) { for (const c of text) it.send({ event: 'key', window: w.window, kind: 'char', code: c.charCodeAt(0), mods: 0 }); await wait(150); },
+    async key(w, code) { it.send({ event: 'key', window: w.window, kind: 'down', code, mods: 0 }); if (code === 13) it.send({ event: 'key', window: w.window, kind: 'char', code, mods: 0 }); it.send({ event: 'key', window: w.window, kind: 'up', code, mods: 0 }); await wait(100); },
+  };
+  net.createServer((s) => {
+    socket = s; let rest = Buffer.alloc(0); s.on('error', () => {});
+    for (const o of [{ event: 'hello', version: 'x', pid: 1 }, { event: 'screen', width: 1920, height: 1080, backBufferWidth: 1920, backBufferHeight: 1080 }, { event: 'shown', input: true, all: true }]) it.send(o);
+    setInterval(() => it.send({ event: 'game', game: { release: 'Steam', state: 'playing', level: 'X', time: 1, speed: 1, player: { x: 0, y: 0, z: 0, health: it.health, healthMax: 100, light: 1 }, others: 0 } }), 250).unref();
+    s.on('data', (d) => {
+      rest = Buffer.concat([rest, d]);
+      while (rest.length >= 8 && rest.length >= 8 + rest.readUInt32LE(4)) {
+        const type = rest.readUInt32LE(0), body = rest.subarray(8, 8 + rest.readUInt32LE(4)); rest = rest.subarray(8 + body.length);
+        if (type === 2) { const m = JSON.parse(body); if (m.cmd === 'window.open') windows.set(m.window, m); if (m.cmd === 'window.close') windows.delete(m.window); }
+        if (type === 4) pictures.set(body.readUInt32LE(0), { w: body.readUInt32LE(4), h: body.readUInt32LE(8), px: Buffer.from(body.subarray(28)) });
+      }
+    });
+  }).listen(pipe);
+  return it;
+}

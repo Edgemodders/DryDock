@@ -7,6 +7,10 @@ DryDock is MIT licensed (LICENSE). It uses the work of others:
 | [OpenCAGE](https://github.com/MattFiler/OpenCAGE) RuntimeUtils, Copyright (c) 2020 Matt Filer | `plugin/src/game_read.hpp`: where the game keeps its level, player and characters in memory. The facts are from OpenCAGE; the code is DryDock's | MIT |
 | [Ultimate ASI Loader](https://github.com/ThirteenAG/Ultimate-ASI-Loader) 10.1.4, Copyright (c) 2023 ThirteenAG | `winmm.dll` in the download, not changed | MIT |
 | [Electron](https://github.com/electron/electron), with Chromium and Node.js | `scripts/DryDock/host` in the download | MIT and others: `LICENSE` and `LICENSES.chromium.html` in that folder |
+| [Anthropic's SDK](https://github.com/anthropics/anthropic-sdk-typescript) 1.25.0, Copyright Anthropic, PBC, with [OpenTelemetry API](https://github.com/open-telemetry/opentelemetry-js), Copyright The OpenTelemetry Authors | `apps/muthur/vendor` in the download, bundled into one file | Apache-2.0: `LICENSE.txt` in that folder |
+| In that same file: [standardwebhooks](https://github.com/standard-webhooks/standard-webhooks), Copyright (c) 2023 Svix; [@stablelib/base64](https://github.com/StableLib/stablelib), Copyright (C) 2016 Dmitry Chestnykh; fast-sha256 by Dmitry Chestnykh | | MIT, MIT, Unlicense |
+
+MUTHUR can download [OpenCode](https://github.com/sst/opencode) (MIT) from npm when the player asks for it. DryDock's own download does not contain it.
 
 The site and the brand pictures use the fonts Saira Stencil One, Barlow Semi Condensed and JetBrains Mono (SIL Open Font License), from Google Fonts.
 

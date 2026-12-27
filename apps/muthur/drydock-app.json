@@ -1,0 +1,9 @@
+{
+  "id": "muthur",
+  "name": "MUTHUR",
+  "version": "0.1.0",
+  "author": "DryDock",
+  "description": "An assistant that writes, runs and fixes mods with you.",
+  "main": "mod.mjs",
+  "window": { "page": "index.html", "width": 560, "height": 760, "anchor": "right", "x": 40, "y": 0 }
+}

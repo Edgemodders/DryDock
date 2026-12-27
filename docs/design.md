@@ -32,7 +32,7 @@ Sizes are REDnode's, in lines, to show what "small" has to beat.
 | Launcher | 1,046 | An app: a button that opens a panel with the apps and themes | Done |
 | Node mods, hot reload | `mods.js`, 603 | Yes: one process for each mod | Done |
 | Mod Manager and log | 1,239 | One app: installed mods, on and off, details, log | Done |
-| AI assistant | REDagent, 1,900 | An app, MUTHUR: writes, runs and fixes mods with you | Step 5 |
+| AI assistant | REDagent, 1,900 | An app, MUTHUR: writes, runs and fixes mods with you | Done |
 | Mod Editor | 1,587 | An app: edit a mod's files in the game, with templates | Step 7 |
 | App hotkeys, saved window places | 291 + | Yes, small | Step 2 |
 
@@ -46,8 +46,8 @@ Sizes are REDnode's, in lines, to show what "small" has to beat.
 | 2. Input | F10 gives the mouse and keyboard to the windows, and the game ignores them. Windows can be moved and pinned | **Works in the real game** (same test). App hotkeys wait until an app needs one |
 | 3. Mods | The launcher button. Node mods run in their own process, read the game, and show notices and HUDs | Built and tested outside the game (2026-12-27); not yet tried in it |
 | 4. Mod Manager | Mods on and off, their errors and their log | The same |
-| 5. MUTHUR (**next**) | An assistant in the game that writes, runs and fixes mods with the player | |
-| 6. Game commands | Mods can change something in the game. First a switch that keeps it from saving, so a test cannot harm a campaign | |
+| 5. MUTHUR | An assistant in the game that writes, runs and fixes mods with the player | Built and tested with stand-ins (2026-12-27); not yet used with the real Claude or OpenCode's models |
+| 6. Game commands (**next**) | Mods can change something in the game. First a switch that keeps it from saving, so a test cannot harm a campaign | |
 | 7. Mod Editor | | |
 | 8. Headset | The same windows as SteamVR panels, so they show in MotherVR | |
 

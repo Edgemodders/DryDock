@@ -49,7 +49,7 @@ test('a player\'s theme file is found, can replace a built-in one, and a broken 
 });
 test('the built-in apps are valid', () => {
   const problems = []; const apps = findApps([{ folder: path.join(ROOT, 'apps'), builtin: true }], (p) => problems.push(p));
-  assert.deepEqual(problems, []); assert.deepEqual([...apps.keys()], ['launcher', 'manager', 'notices', 'status', 'telemetry']);
+  assert.deepEqual(problems, []); assert.deepEqual([...apps.keys()], ['launcher', 'manager', 'muthur', 'notices', 'status', 'telemetry']);
 });
 test('an app is a page, a Node mod, or both', () => {
   assert.equal(parseApp({ id: 'a', name: 'x', main: 'mod.mjs' }).window, null); assert.equal(parseApp({ id: 'a', name: 'x', window: { page: 'a.html' } }).main, null);

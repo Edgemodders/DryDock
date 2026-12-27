@@ -8,7 +8,7 @@ const root = path.resolve(import.meta.dirname, '..');
 const game = path.join(out, 'game folder'), data = path.join(out, 'data');
 cpSync(stage, game, { recursive: true }); mkdirSync(data, { recursive: true });
 cpSync(path.join(root, 'plugin', 'build', 'standin.exe'), path.join(game, 'standin.exe'));
-writeFileSync(path.join(data, 'settings.json'), JSON.stringify({ open: { telemetry: true }, on: { mine: true } }));
+writeFileSync(path.join(data, 'settings.json'), JSON.stringify({ open: { telemetry: true }, on: { mine: 'node' } }));
 const mine = path.join(data, 'apps', 'mine'); mkdirSync(mine, { recursive: true }); // a player's own mod
 writeFileSync(path.join(mine, 'drydock-app.json'), JSON.stringify({ id: 'mine', name: 'Mine', main: 'mod.mjs' })); writeFileSync(path.join(mine, 'mod.mjs'), "import { mod } from 'drydock'; console.log(`${mod.id} runs`);");
 const env = { ...process.env, DRYDOCK_PIPE: `\\\\.\\pipe\\drydock-packaged-${process.pid}`, DRYDOCK_DATA: data }; delete env.ELECTRON_RUN_AS_NODE;
@@ -26,7 +26,7 @@ run.on('exit', async (code) => {
   for (let i = 0; i < 8 && left() !== '0'; i++) await new Promise((r) => setTimeout(r, 1000));
   check('the tray app closed after the game', left() === '0');
   const host = read(path.join(data, 'host.log'));
-  check('the apps and themes came along', /6 apps, 4 themes/.test(host)); check('nothing was reported', !/error|warning|problem|stopped/i.test(host));
+  check('the apps and themes came along', /7 apps, 4 themes/.test(host)); check('nothing was reported', !/error|warning|problem|stopped/i.test(host));
   check('a player\'s Node mod runs', read(path.join(data, 'mods.log')).includes('[mine] mine runs')); check('the log says that the game closed', plugin.trim().endsWith('the game closed'));
   console.log(`--- plugin\n${plugin.trim()}\n--- host\n${host.trim()}`);
   process.exitCode = bad ? 1 : 0;

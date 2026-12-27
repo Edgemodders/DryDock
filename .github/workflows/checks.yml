@@ -55,6 +55,8 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           node release/package.mjs
         working-directory: tools
+      - name: Test MUTHUR (stand-ins for Claude, OpenCode and the game)
+        run: node tests/muthur.mjs $env:RUNNER_TEMP\muthur
       - uses: actions/upload-artifact@v7
         with:
           name: DryDock-zip

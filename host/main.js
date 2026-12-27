@@ -1,7 +1,7 @@
 // DryDock host: shows apps (web pages) as windows inside the game. The core only does windows, themes, Node mods and the link;
 // everything a player sees, the launcher included, is an app.
 'use strict';
-const { app, BrowserWindow, ipcMain, protocol, Tray, Menu, shell, systemPreferences, utilityProcess } = require('electron');
+const { app, BrowserWindow, ipcMain, protocol, Tray, Menu, shell, systemPreferences, utilityProcess, clipboard, safeStorage } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
@@ -12,6 +12,7 @@ const { findApps, fileInside } = require('./apps');
 const { keyEvent, mouseEvents, moved } = require('./input');
 const { TrayIcon } = require('./tray');
 const { Mods } = require('./mods');
+const makeDesk = require('./desk');
 
 const VERSION = require('./package.json').version;
 const ROOT = path.join(__dirname, '..');
@@ -56,7 +57,7 @@ let broken = []; // folders whose drydock-app.json does not work: { name, dir, m
 function readApps() { broken = []; return findApps(appFolders, (text, problem) => { log(text); broken.push(problem); }); }
 let apps = readApps();
 // A Node mod can do anything on the PC, so one that did not come with DryDock runs only after the player switched it on.
-const isOn = (a) => settings.on[a.id] ?? (a.builtin || !a.main);
+const isOn = (a) => (a.main && !a.builtin ? settings.on[a.id] === 'node' : !!(settings.on[a.id] ?? true)); // 'node': the player agreed to its Node code, not only to its page
 let tray = null;
 const toBuiltin = (message) => { for (const w of windows.values()) if (w.app.builtin && !w.win.isDestroyed()) w.win.webContents.send('drydock', message); };
 const toAll = (message) => { for (const w of windows.values()) if (!w.win.isDestroyed()) w.win.webContents.send('drydock', message); };
@@ -102,9 +103,17 @@ const mods = new Mods({
     const w = windowOf(id);
     if (m.t === 'page') w?.win.webContents.send('drydock', { event: 'mod', data: m.data });
     else if (m.t === 'open') setOpen(id, m.open === true);
+    else if (m.t === 'ask') answer(id, m);
     else if (m.t === 'notify') notice({ from: apps.get(id)?.name ?? id, title: m.title, text: m.text, tone: m.tone, seconds: m.seconds });
   },
 });
+// Built-in mods may ask for more (desk.js).
+async function answer(id, { n, what, args }) {
+  try {
+    if (!apps.get(id)?.builtin || !Object.hasOwn(desk, what)) throw new Error('only built-in mods can do this');
+    mods.send(id, { t: 'answer', n, value: await desk[what](...args) });
+  } catch (e) { mods.send(id, { t: 'answer', n, error: e.message }); }
+}
 const appsChanged = () => setImmediate(() => { toAll({ event: 'apps' }); tray?.refresh(); });
 
 // Short messages at the top of the screen, shown by an app of their own that is open only while there are any.
@@ -122,7 +131,7 @@ function sendNotices(w) { for (const n of notices) w.win.webContents.send('drydo
 function setOn(id, on) {
   const a = apps.get(id);
   if (!a || a.hidden || (a.builtin && !a.main)) return false;
-  settings.on[id] = on; saveSettings();
+  settings.on[id] = on && a.main ? 'node' : on; saveSettings();
   log(`${a.name} is ${on ? 'on' : 'off'}`);
   if (on) startApp(a, true); else { mods.stop(id); windowOf(id)?.win.close(); }
   appsChanged();
@@ -259,12 +268,16 @@ function openApp(a) {
     webPreferences: { offscreen: windowed ? false : { useSharedTexture: gpu, deviceScaleFactor: 1 }, // in the game, sizes are ours; the tray menu follows Windows' display scale
       preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true },
   });
-  const w = { id: nextWindow++, app: a, win, held: {}, size: { width, height }, sizing: false };
+  const w = { id: nextWindow++, app: a, win, held: {}, talk: {}, size: { width, height }, sizing: false };
   windows.set(w.id, w);
   const page_ = win.webContents;
   page_.setWindowOpenHandler(() => ({ action: 'deny' }));
   page_.on('will-navigate', (event) => event.preventDefault());
-  page_.on('console-message', ({ level, message }) => { if (level === 'error' || level === 'warning' || process.env.DRYDOCK_DATA) log(`[${a.id}] ${level}: ${message}`); });
+  page_.on('console-message', ({ level, message, lineNumber, sourceId }) => {
+    const bad = level === 'error' || level === 'warning';
+    if (bad || process.env.DRYDOCK_DATA) log(`[${a.id}] ${level}: ${message}`);
+    if (bad && !a.builtin) mods.log(a.id, level, `${message} (${String(sourceId).replace(`drydock://${a.id}.app/`, '')}:${lineNumber})`, w.talk); // its maker looks in the mods' log
+  });
   page_.on('render-process-gone', (event, d) => { if (d.reason !== 'clean-exit') log(`[${a.id}] page stopped: ${d.reason}`); });
   page_.on('did-finish-load', () => { page_.send('drydock', { event: 'state', state: state() }); page_.send('drydock', { event: 'game', game }); page_.send('drydock', { event: 'window', pinned: isPinned(w), windowed }); page_.send('drydock', { event: 'shown', ...shown }); if (w.app.id === NOTICES) sendNotices(w); if (link.connected) openInGame(w); });
   if (!windowed) {
@@ -365,10 +378,16 @@ ipcMain.handle('drydock:pin', (event, pinned) => {
 });
 ipcMain.handle('drydock:send', (event, data) => { const w = caller(event); return !!w && mods.send(w.app.id, { t: 'page', data }); }); // to its own mod
 const describe = (a) => ({ id: a.id, name: a.name, version: a.version, author: a.author, description: a.description, dir: a.dir, builtin: a.builtin, node: !!a.main, window: !!a.window, hud: !!a.window?.hud, on: isOn(a), open: !!windowOf(a.id), ...mods.status(a.id) });
-ipcMain.handle('drydock:apps:list', builtin(() => [...apps.values()].filter((a) => !a.hidden).map(describe)));
+const listApps = () => [...apps.values()].filter((a) => !a.hidden).map(describe);
+const restart = (id) => { const a = apps.get(id); if (!a?.main || !isOn(a)) return false; mods.start(a); return true; };
+const desk = makeDesk({
+  mine: MINE, docs: path.join(ROOT, 'docs'), data: DATA, keysFile: path.join(DATA, 'keys.json'), list: listApps, broken: () => broken, lines: () => mods.lines, setOn, setOpen, restart, windowOf,
+  seen: () => shown.all && !!windowOf('muthur'), safeStorage, clipboard: () => (process.env.DRYDOCK_DATA && process.env.DRYDOCK_CLIPBOARD) || clipboard.readText(), // a test must not touch the player's clipboard
+});
+ipcMain.handle('drydock:apps:list', builtin(listApps));
 ipcMain.handle('drydock:apps:broken', builtin(() => broken));
 ipcMain.handle('drydock:apps:on', builtin((id, on) => setOn(id, on === true)));
-ipcMain.handle('drydock:apps:restart', builtin((id) => { const a = apps.get(id); if (!a?.main || !isOn(a)) return false; mods.start(a); return true; }));
+ipcMain.handle('drydock:apps:restart', builtin(restart));
 ipcMain.handle('drydock:apps:log', builtin(() => mods.lines));
 ipcMain.handle('drydock:apps:folder', builtin((id) => { shell.openPath(apps.get(id)?.dir ?? MINE); }));
 ipcMain.handle('drydock:apps:remove', builtin(async (id) => { // to the Recycle Bin; what the mod saved stays

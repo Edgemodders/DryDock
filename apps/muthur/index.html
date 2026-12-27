@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' drydock://ui; style-src 'self' 'unsafe-inline' drydock://theme">
+<title>MUTHUR</title>
+<script src="drydock://ui/drydock-ui.js"></script>
+<style>
+  [hidden] { display: none !important; }
+  .view { flex: 1; min-height: 0; overflow: hidden auto; scrollbar-color: var(--dd-line) transparent; display: flex; flex-direction: column; gap: 10px; padding-right: 4px; }
+  .view > * { flex: none; min-width: 0; overflow-wrap: anywhere; } .dim { color: var(--dd-dim); } .small { font-size: 13px; }
+  p { margin: 0; } p + p, .text > * + * { margin-top: 8px; } .text { user-select: text; } .text ul, .text ol { margin: 0; padding-left: 20px; } .text h4 { margin-bottom: 0; font: 600 15px var(--dd-display); letter-spacing: .06em; color: var(--dd-accent); }
+  code, pre { font: 13px/1.45 var(--dd-mono); } code { color: var(--dd-accent); } pre { margin: 0; padding: 8px 10px; background: var(--dd-panel); border: 1px solid var(--dd-line); white-space: pre-wrap; overflow-wrap: anywhere; } pre code { color: inherit; }
+  .user { align-self: flex-end; max-width: 86%; padding: 8px 12px; background: var(--dd-panel); border-right: 3px solid var(--dd-accent); white-space: pre-wrap; user-select: text; }
+  .tool { font: 13px/1.4 var(--dd-mono); color: var(--dd-dim); } .tool::before { content: "> "; color: var(--dd-accent-2); } .tool .bad { display: block; padding-left: 16px; color: var(--dd-warn); }
+  .note { padding-left: 9px; border-left: 2px solid var(--dd-line); color: var(--dd-dim); }
+  .problem { padding: 8px 10px; border-left: 3px solid var(--dd-danger); background: var(--dd-panel); color: var(--dd-danger); user-select: text; }
+  .card { padding: 10px 12px; background: var(--dd-panel); border: 1px solid var(--dd-line); border-left: 3px solid var(--dd-warn); display: flex; flex-direction: column; gap: 9px; } .card.done { border-left-color: var(--dd-line); }
+  .diff { max-height: 300px; overflow: auto; scrollbar-color: var(--dd-line) transparent; background: var(--dd-bg); font-size: 12px; } .diff div { min-height: 1.45em; } .add { color: var(--dd-ok); } .del { color: var(--dd-danger); }
+  .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; } .grow { flex: 1; min-width: 0; } .end { align-self: flex-end; color: var(--dd-dim); font: 12px var(--dd-mono); }
+  .item { display: flex; align-items: center; gap: 10px; padding: 9px 11px; background: var(--dd-panel); border: 1px solid var(--dd-line); border-left: 3px solid var(--dd-line); } .item.now { border-left-color: var(--dd-accent); }
+  .item b { display: block; font: 600 15px var(--dd-display); letter-spacing: .03em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  h2 { margin: 6px 0 0; font: 600 13px var(--dd-display); letter-spacing: .16em; text-transform: var(--dd-title-case); color: var(--dd-dim); }
+  #doing { font: 600 13px var(--dd-mono); color: var(--dd-accent); } #doing::after { content: "_"; animation: on 1.2s step-end infinite; } @keyframes on { 50% { opacity: 0; } }
+  textarea { flex: 1; min-width: 0; height: 58px; resize: none; padding: 8px 10px; border: 1px solid var(--dd-edge); background: var(--dd-bg); color: var(--dd-fg); font: 15px/1.35 var(--dd-body); outline: none; } textarea:focus { border-color: var(--dd-accent); } textarea::placeholder { color: var(--dd-dim); }
+</style>
+<dd-window title="MUTHUR">
+  <div class="view" id="log" tabindex="0"></div>
+  <div class="view" id="panel" hidden></div>
+  <div id="doing" hidden></div>
+  <div class="problem" id="problem" hidden></div>
+  <div class="row"><textarea id="prompt" maxlength="20000" aria-label="Your message" placeholder="What shall we build? Enter sends, Shift+Enter starts a new line."></textarea><dd-button id="send" active>Send</dd-button><dd-button id="stop" hidden>Stop</dd-button></div>
+  <div class="row"><dd-button id="model">Model</dd-button><span class="grow small dim" id="cost"></span><dd-button id="chats">Chats</dd-button><dd-button id="new">New</dd-button></div>
+</dd-window>
+<script src="app.js"></script>
+</html>

@@ -31,7 +31,12 @@ export const notify = (text, { title = '', tone = '', seconds = 6 } = {}) => hos
 // id, folder: this mod's files. data: a folder for what it saves; it stays when the mod is updated.
 export const mod = Object.freeze({ id: host.id, folder: host.folder, data: host.data });
 
+// For built-in mods only: asks DryDock something (host/desk.js).
+const asked = new Map(); let next = 1;
+export const ask = (what, ...args) => new Promise((resolve, reject) => { const n = next++; asked.set(n, { resolve, reject }); host.send({ t: 'ask', n, what, args }); });
+
 host.listen((m) => {
+  if (m.t === 'answer') { const a = asked.get(m.n); asked.delete(m.n); if (m.error === undefined) a?.resolve(m.value); else a?.reject(new Error(m.error)); return; }
   if (m.t === 'page') call(onPage, m.data);
   if (m.t !== 'game') return;
   const before = now;

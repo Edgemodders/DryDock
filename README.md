@@ -12,10 +12,10 @@
 
 A windowed overlay for *Alien: Isolation* (PC) that runs its own apps on top of the game. It is to this game what [REDnode](https://github.com/Edgemodders/REDnode) is to Cyberpunk 2077.
 
-**[Read the docs](https://aliendrydock.ai/)** &middot; [Make an app](https://aliendrydock.ai/apps.html) &middot; [Make a theme](https://aliendrydock.ai/themes.html) &middot; [Design and plan](https://aliendrydock.ai/design.html)
+**[Read the docs](https://aliendrydock.ai/)** &middot; [Make an app](https://aliendrydock.ai/apps.html) &middot; [Make a theme](https://aliendrydock.ai/themes.html) &middot; [MUTHUR](https://aliendrydock.ai/muthur.html) &middot; [Design and plan](https://aliendrydock.ai/design.html)
 
 > [!NOTE]
-> **Status: 0.1.0 in development, not released yet.** Drawing, mouse, keyboard and themes work in the real game, at the main menu, beside MotherVR with SteamVR off. The tray app and the game readings pass their tests outside the game. Not tested yet: those two in the real game, playing a level, and VR.
+> **Status: 0.1.0 in development, not released yet.** Drawing, mouse, keyboard and themes work in the real game, at the main menu, beside MotherVR with SteamVR off. The tray app works there too. The launcher button, the game readings, Node mods, the Mod Manager and MUTHUR pass their tests outside the game. Not tested yet: those in the real game, MUTHUR with the real Claude and OpenCode, playing a level, and VR.
 
 **F10** gives the mouse and keyboard to the windows, and F10 again gives them back to the game. Drag a window by its title bar. The pin keeps a window visible while you play.
 
@@ -54,6 +54,8 @@ Needs Visual Studio Build Tools 2022 with C++, and Node 22 or newer. Run `build.
 | `cd host` and `npm test` | The host's own tests |
 | `node tests\run.mjs <empty folder>` | The stand-in game, the plugin and the host together; saves pictures. Add `input` for mouse and keyboard (only messages to its own hidden window), and `srgb`, `msaa`, `plain`, `4k`, `theme=terminal` or `loader=<dll>` for those cases |
 | `node tests\mods.mjs <empty folder>` | Node mods, notices, hot reload and the Mod Manager, with a made-up game. Needs no graphics card |
+| `cd tools`, `npm ci`, `node release\claude-sdk.mjs` | Puts Anthropic's SDK into MUTHUR. Without it, MUTHUR cannot use Claude in this copy; the download always has it |
+| `node tests\muthur.mjs <empty folder>` | MUTHUR from the first key to a running mod, with stand-ins for Claude, OpenCode and the game. Needs the SDK, but no graphics card, key or internet |
 | `node tools\nexus\check.mjs` | Tests the Nexus upload against a stand-in for Nexus |
 | `cd tools`, `npm ci`, `node release\package.mjs` | Builds the download, `build\release\DryDock-<version>.zip` |
 | `node tests\packaged.mjs build\release\game <empty folder>` | Checks that download: the plugin starts `DryDock.exe`, which closes after the game |

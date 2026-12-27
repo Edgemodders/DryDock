@@ -32,6 +32,7 @@ if (!existsSync(plugin)) throw new Error('plugin/build/DryDock.asi is missing: r
 rmSync(out, { recursive: true, force: true });
 mkdirSync(join(stage, 'scripts', 'DryDock'), { recursive: true });
 mkdirSync(cache, { recursive: true });
+if (spawnSync(process.execPath, [join(root, 'tools', 'release', 'claude-sdk.mjs')], { stdio: 'inherit' }).status !== 0) throw new Error('claude-sdk.mjs failed');
 
 // 1. The loader. The file must be exactly the one we tested.
 const saved = join(cache, `loader-${LOADER.sha256.slice(0, 12)}.zip`);
@@ -56,6 +57,8 @@ const [built] = await packager({
   extraResource: ['apps', 'themes', 'ui'].map((d) => join(root, d)),
   win32metadata: { CompanyName: 'Edgemodders', ProductName: 'DryDock', FileDescription: 'DryDock', OriginalFilename: 'DryDock.exe' },
 });
+mkdirSync(join(built, 'resources', 'docs')); // MUTHUR reads these
+for (const f of ['apps.md', 'mods.md', 'themes.md']) cpSync(join(root, 'docs', f), join(built, 'resources', 'docs', f));
 for (const f of readdirSync(join(built, 'locales'))) if (f !== 'en-US.pak') rmSync(join(built, 'locales', f));
 
 // 3. Together.

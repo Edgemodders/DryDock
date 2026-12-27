@@ -15,6 +15,7 @@ DryDock draws windows over *Alien: Isolation* while you play. Each window is a w
 |---|---|
 | **Windows in the game** | Press **F10** and the mouse and keyboard belong to the windows; press it again and they belong to the game. Drag a window by its title bar, or pin it to keep it visible while you play |
 | **Apps** | A launcher, Ship status, and Telemetry: the level, your health and stance, and how close the Alien is. Add your own by dropping in a folder |
+| **MUTHUR** | An assistant in the game. Tell it what you want to see, and it writes the mod with you, with Claude or a free model |
 | **Themes** | Four come with it, one of them the MUTHUR computer room. A theme is one small file, and saving it changes every open window at once |
 | **Tray app** | DryDock lives beside the Windows clock. It starts with the game and closes with it |
 | **Out of the way** | No game file is changed. If an app or DryDock itself crashes, the game goes on. It loads beside MotherVR |
@@ -26,6 +27,7 @@ DryDock draws windows over *Alien: Isolation* while you play. Each window is a w
 | [Install](install.html) | Putting it in, other mods, settings, taking it out, and what to do when it does not show |
 | [Apps](apps.html) | Making an app, and what the game tells it |
 | [Mods](mods.html) | Making a Node mod, notices and HUDs |
+| [MUTHUR](muthur.html) | The assistant that writes mods with you: Claude or free models, what it may do, and what is sent |
 | [Themes](themes.html) | Making a theme |
 | [Design](design.html) | How it works, what is planned, and the known risks |
 | [Changelog](changelog.html) | What changed |
