@@ -30,7 +30,7 @@ const add = (event) => { chat.events.push(event); page.send({ t: 'event', n: cha
 const change = (event, more) => { Object.assign(event, more); page.send({ t: 'change', n: chat.events.indexOf(event), event: shown(event) }); };
 const shown = ({ undo, ...event }) => event; // the page does not need the file as it was
 
-const status = () => page.send({ t: 'status', busy: !!running, doing, hasKey, badKey, model: settings.model, cost: chat.cost, free: chat.free, title: chat.title,
+const status = () => page.send({ t: 'status', busy: !!running, doing, hasKey, badKey, model: settings.model, effect: settings.effect === true, cost: chat.cost, free: chat.free, title: chat.title,
   claude: claude.MODELS, opencode: { there: opencode.there(), models: opencode.models, problem: opencode.problem, fetching } });
 const everything = () => { page.send({ t: 'chat', events: chat.events.map(shown) }); status(); };
 
@@ -134,6 +134,7 @@ const actions = {
   open: ({ id }) => { if (!running && /^\d+$/.test(id)) openChat(id); },
   remove: ({ id }) => { if (/^\d+$/.test(id) && id !== chat.id) rmSync(join(CHATS, `${id}.json`), { force: true }); actions.chats(); },
   model: ({ model }) => { if (!running && [...claude.MODELS, ...opencode.models].some((m) => m.id === model)) pick(model); },
+  effect: ({ on }) => { settings.effect = on === true; writeJson(SETTINGS, settings); status(); },
   undo: ({ n }) => {
     const e = chat.events[n];
     if (running || e?.type !== 'changed' || e.undone) return;

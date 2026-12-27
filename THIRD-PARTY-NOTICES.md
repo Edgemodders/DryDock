@@ -12,6 +12,8 @@ DryDock is MIT licensed (LICENSE). It uses the work of others:
 | [Anthropic's SDK](https://github.com/anthropics/anthropic-sdk-typescript) 1.25.0, Copyright Anthropic, PBC, with [OpenTelemetry API](https://github.com/open-telemetry/opentelemetry-js), Copyright The OpenTelemetry Authors | `apps/muthur/vendor` in the download, bundled into one file | Apache-2.0: `LICENSE.txt` in that folder |
 | In that same file: [standardwebhooks](https://github.com/standard-webhooks/standard-webhooks), Copyright (c) 2023 Svix; [@stablelib/base64](https://github.com/StableLib/stablelib), Copyright (C) 2016 Dmitry Chestnykh; fast-sha256 by Dmitry Chestnykh | | MIT, MIT, Unlicense |
 
+MUTHUR's Original Effect follows the look and timing of Tyler Keen's pen [Alien MU-TH-UR 6000 Computer UI](https://codepen.io/tkmoney/pen/qBoVGWy). The code is DryDock's.
+
 MUTHUR can download [OpenCode](https://github.com/sst/opencode) (MIT) from npm when the player asks for it. DryDock's own download does not contain it.
 
 The site and the brand pictures use the fonts Saira Stencil One, Barlow Semi Condensed and JetBrains Mono (SIL Open Font License), from Google Fonts.

@@ -22,6 +22,7 @@ writeFileSync(path.join(data, 'secret.txt'), 'outside the mods folder');
 const use = (id, name, input) => ({ type: 'tool_use', id, name, input }), said = (text) => ({ type: 'text', text });
 const MOD = "import { game, page } from 'drydock';\nconsole.log('air is fine');\ngame.on('update', (g) => page.send(g?.player?.health ?? null));\n";
 const PAGE = `<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' drydock://ui; style-src 'unsafe-inline' drydock://theme"><script src="drydock://ui/drydock-ui.js"></script>\n<dd-panel label="Air"><dd-readout id="h" label="Health"></dd-readout></dd-panel>\n<script>drydock.on((m) => { if (m.event === 'mod') document.getElementById('h').setAttribute('value', m.data); });</script>\n`;
+const TYPED = 'INTERFACE 2037 READY FOR INQUIRY\n\n- The **Alien** hears you through `doors`\n- It does not see you in a locker\n\n```\nMOTION: 1\nRANGE: 12\nVENT: OPEN\n```\n\nCrew expendable.';
 const SCRIPT = [ // one answer for each request
   [{ type: 'thinking', thinking: 'I will start with the manifest.', signature: 'sig1' }, said("I'll make a **HUD** with `health`.\n\n- first\n- second"), use('t1', 'write_file', { path: 'air/drydock-app.json', content: JSON.stringify({ id: 'air', name: 'Air', main: 'mod.mjs', window: { page: 'index.html', width: 240, height: 90, anchor: 'top', hud: true } }, null, 2) })],
   [use('t2', 'write_file', { path: 'air/mod.mjs', content: MOD }), use('t3', 'write_file', { path: 'air/index.html', content: PAGE })],
@@ -33,6 +34,7 @@ const SCRIPT = [ // one answer for each request
   [said('Understood.')],
   [said('Nothing left in the script.')],
   [use('v1', 'mods', { action: 'off', id: 'later' })], [use('v2', 'mods', { action: 'on', id: 'later' })], [said('Off and on again.')],
+  [said(TYPED)], [use('w1', 'mods', { action: 'off', id: 'later' })], [said('Short **one**.'), use('w2', 'mods', { action: 'on', id: 'later' })], [said('At once.')],
 ];
 const requests = [], problems = []; let refuse = null;
 const FIELDS = { text: ['type', 'text'], thinking: ['type', 'thinking', 'signature'], tool_use: ['type', 'id', 'name', 'input', 'caller'], tool_result: ['type', 'tool_use_id', 'content', 'is_error'] };
@@ -68,7 +70,7 @@ async function start(url) {
   const env = { ...process.env, DRYDOCK_PIPE: pipe, DRYDOCK_DATA: data, DRYDOCK_ANTHROPIC: url, DRYDOCK_CLIPBOARD: ` ${KEY}\n`, DRYDOCK_OPENCODE: JSON.stringify([electron, path.join(root, 'tests', 'muthur-opencode.cjs')]), ANTHROPIC_API_KEY: 'sk-ant-of-another-program', ELECTRON_DISABLE_SECURITY_WARNINGS: 'true' };
   delete env.ELECTRON_RUN_AS_NODE;
   const host = spawn(electron, ['--remote-debugging-port=0', path.join(root, 'host'), '--plain'], { env, stdio: 'pipe' });
-  const limit = setTimeout(() => { console.log('FAIL took too long'); report(); host.kill(); process.exit(1); }, 75_000);
+  const limit = setTimeout(() => { console.log('FAIL took too long'); report(); host.kill(); process.exit(1); }, 120_000);
   const report = () => console.log(`--- host\n${read('host.log')}\n--- mods\n${read('mods.log')}\n--- problems\n${problems.join('\n')}`);
 
   // Looks into MUTHUR's page and presses its buttons by their text
@@ -87,7 +89,7 @@ async function start(url) {
   const at = (selector) => js(`(() => { const r = document.querySelector('${selector}').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()`);
   const muthur = game.sized(560, 760), ask = async (text) => { await game.click(muthur, ...(await at('#prompt'))); await game.type(muthur, text); await game.key(muthur, 13); };
 
-  await js("drydock.apps.setOpen('muthur', true)"); check('opening a window that is open brings it to the front', game.sized(560, 760).raise === true);
+  await js("drydock.apps.setOpen('muthur', true)"); await soon('opening a window that is open brings it to the front', () => game.raised.has(muthur.window));
   await soon('it asks what to build', () => sees('Tell me what you would like to see'));
   await press('Model');
   await soon('without a key it offers both ways to start', async () => (await sees('Paste my key')) && (await sees('big pickle')), 12_000);
@@ -137,6 +139,24 @@ async function start(url) {
   await ask('Turn it on'); await soon('turning on asks', () => sees('MUTHUR wants to turn on Later')); await press('Allow'); await soon('a mod that is only a page can be turned off and on', () => sees('Off and on again.'), 15_000);
   writeFileSync(path.join(mine, 'later', 'mod.mjs'), "console.log('sneaked in');"); writeFileSync(path.join(mine, 'later', 'drydock-app.json'), JSON.stringify({ ...page2, main: 'mod.mjs' })); await wait(1500);
   check('and does not run Node code it gets later', !read('mods.log').includes('sneaked in') && read('host.log').includes('Later is on'));
+
+  // ---------- Original Effect: with the switch on, an answer is typed ----------
+  const letters = () => js("[...CSS.highlights.get('todo')].length + [...document.querySelectorAll('.text')].at(-1).querySelectorAll('[hidden]').length"); // what is still to come
+  check('the effect is off to begin with', await js("!document.querySelector('#effect').checked") && (await letters()) === 0);
+  await js("document.querySelector('#effect').click()"); await soon('its switch is remembered', () => read('data', 'muthur', 'settings.json').includes('"effect":true'));
+  await ask('Status'); await soon('an answer is typed letter by letter', async () => (await sees('INTERFACE 2037')) && (await letters()) > 1 && !(await js("[...document.querySelectorAll('.end')].at(-1).offsetParent")));
+  await soon('a light runs along the line', () => js("!!document.querySelector('.lit')")); for (let i = 0; i < 6; i++) { await wait(170); game.save(`typing${i}`, muthur); }
+  await soon('code grows as it is typed', () => js("(() => { const p = [...document.querySelectorAll('.text')].at(-1).querySelector('pre'); return p.clientHeight > 20 && p.clientHeight < p.scrollHeight; })()"), 12_000); game.save('code', muthur);
+  await soon('until all of it is there, and what came after it', async () => (await letters()) === 0 && await js("!!rows.at(-1).offsetParent && !typing.length && [...document.querySelectorAll('.text')].at(-1).innerText.includes('Crew expendable.')"), 20_000);
+  await wait(300); game.save('typed', muthur);
+  const box = await js("(() => { const r = [...document.querySelectorAll('.text')].at(-1).getBoundingClientRect(); return [r.left, r.top - 12, r.right, r.bottom + 4].map(Math.round); })()"), typed = game.pictures.get(muthur.window);
+  await js("document.querySelector('#log').style.visibility = 'hidden'"); await wait(300); await js("document.querySelector('#log').style.visibility = ''"); await wait(400);
+  const clean = game.pictures.get(muthur.window); let left = 0;
+  for (let y = box[1]; y < box[3]; y++) for (let x = box[0]; x < box[2]; x++) left += Math.abs(typed.px[(y * typed.w + x) * 4 + 1] - clean.px[(y * clean.w + x) * 4 + 1]) > 4;
+  check(`no glow is left behind (${left} pixels)`, typed !== clean && left === 0);
+  await ask('Off and on'); await press('Deny'); await soon('a question comes as soon as the text is there', () => js("events.findLast((e) => e.type === 'ask').answer === 'Denied'"));
+  await soon('and the answer goes on', () => js("!typing.length && [...document.querySelectorAll('.text')].at(-1).innerText === 'At once.'"));
+  await js("document.querySelector('#effect').click()"); await soon('and it can be turned off', () => read('data', 'muthur', 'settings.json').includes('"effect":false'));
 
   // ---------- the free engine ----------
   await press('Model'); await js("[...document.querySelectorAll('.item')].find((i) => i.innerText.includes('big pickle')).querySelector('dd-button').click()");

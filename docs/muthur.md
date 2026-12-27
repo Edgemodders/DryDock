@@ -9,6 +9,12 @@ Open it from the DryDock button. **Enter** sends, **Shift+Enter** starts a new l
 
 > **New.** MUTHUR passes its tests with stand-ins for Claude and OpenCode. It has not been used with the real services yet.
 
+## Original Effect
+
+Turn on **Original Effect** above the buttons, and answers are typed out as on the ship's own terminal: a light runs along each new line, then the letters appear one by one, glowing. A long answer is typed faster. Click the chat to see the rest at once. When MUTHUR has a question for you, it hurries, so **Allow** and **Deny** are there within a moment. DryDock remembers the switch; it is off to begin with.
+
+The look follows Tyler Keen's [Alien MU-TH-UR 6000 Computer UI](https://codepen.io/tkmoney/pen/qBoVGWy).
+
 ## Choose who answers
 
 Press **Model**. You can switch at any time. Claude and OpenCode do not share chats, so switching between those two starts a new one.

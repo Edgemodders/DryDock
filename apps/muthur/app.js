@@ -65,7 +65,58 @@ function drawAll() {
   $('log').scrollTop = $('log').scrollHeight;
 }
 let late = new Set(); // texts that grew since the last picture
-function redraw(n) { const next = draw(events[n], n); rows[n]?.replaceWith(next); rows[n] = next; }
+function redraw(n) { const next = draw(events[n], n); rows[n]?.replaceWith(next); rows[n] = next; queue(); }
+
+// ---------- Original Effect: answers come in as on the ship's own terminal ----------
+// A light runs along each new line, then its letters appear one by one: a solid block, then white and glowing, then the text's own colour.
+// The whole text is in the page from the start and highlights only colour it, so nothing else has to know. What comes after it waits, unseen.
+const LINES = 'p, h4, li, pre, .text > code', FRESH = [50, 170, 310, 450], RUN = 380; // ms: how old a letter is in each colour, and the head start of the light
+const [todo, ...fresh] = ['todo', 'block', 'hot', 'warm', 'cool'].map((name) => { const h = new Highlight(); CSS.highlights.set(name, h); return h; });
+let typing = [], frame = 0, last = 0; // typing: the texts that are not all there yet, { n, born: when each letter appeared, lit: when each line began, due }
+const queue = () => rows.forEach((r, n) => { r.hidden = n > (typing[0]?.n ?? Infinity); });
+function flush() { // all of it, now
+  const were = typing; typing = [];
+  for (const h of [todo, ...fresh]) h.clear();
+  follow(() => { were.forEach((t) => redraw(t.n)); queue(); });
+}
+function type(now) {
+  cancelAnimationFrame(frame); // it is also called when text arrives: never two at once
+  const t = typing[0]; if (!t) return;
+  const passed = Math.max(0, Math.min(now - last, 100)), row = rows[t.n], lines = [...row.querySelectorAll(LINES)], ends = []; last = now;
+  for (const l of lines) ends.push((ends.at(-1) ?? 0) + l.textContent.length);
+  const total = ends.at(-1) ?? 0; t.born.length = Math.min(t.born.length, total); // a mark such as ** was typed before it became bold
+  const urgent = events.slice(t.n).some((e) => e.type === 'ask' && !e.answer); // a question must not wait long
+  const left = total - t.born.length + typing.slice(1).reduce((sum, x) => sum + events[x.n].text.length, 0);
+  let at = ends.findIndex((end) => end > t.born.length); if (at < 0) at = lines.length - 1;
+  if (t.born.length < total) {
+    t.lit[at] ??= now;
+    if (now - t.lit[at] >= (left > 240 || urgent ? 0 : RUN)) for (t.due += passed / 1000 * Math.max(20, left / 3, urgent ? 600 : 0); t.due >= 1 && t.born.length < ends[at]; t.due--) t.born.push(now);
+    if (t.born.length === ends[at]) t.due = 0;
+  }
+  const began = now - t.lit[at]; // the row may have been drawn again since: the light goes on where it was
+  if (began < 500 && !lines[at].classList.contains('lit')) { lines[at].style.setProperty('--began', `${-began}ms`); lines[at].classList.add('lit'); }
+  // Colour the letters: those to come, and the newest by their age
+  const texts = [], w = document.createTreeWalker(row, NodeFilter.SHOW_TEXT); let size = 0;
+  for (const l of lines) { w.currentNode = l; while (w.nextNode() && l.contains(w.currentNode)) texts.push([w.currentNode, size, size += w.currentNode.length]); }
+  const part = (from, to) => {
+    const a = texts.find((x) => x[2] > from), b = texts.find((x) => x[2] >= to), r = new Range();
+    r.setStart(a[0], from - a[1]); r.setEnd(b[0], to - b[1]); return r;
+  };
+  follow(() => lines.forEach((l, i) => {
+    l.hidden = i > at;
+    if (l.localName === 'pre') l.style.maxHeight = i === at && t.born.length < ends[at] ? `${part(t.born.length, t.born.length + 1).getBoundingClientRect().bottom - l.getBoundingClientRect().top - 9}px` : ''; // code grows as it is typed, or the end of a long one would scroll its beginning away
+  }));
+  const mark = (h, from, to) => {
+    h.clear(); if (from >= to) return;
+    h.add(part(from, to));
+  };
+  mark(todo, t.born.length, ends[at] ?? 0);
+  let to = t.born.length;
+  FRESH.forEach((age, i) => { let from = to; while (from > 0 && now - t.born[from - 1] < age) from--; mark(fresh[i], from, to); to = from; });
+  const settled = to === t.born.length && t.born.length === total;
+  if (settled && events.length > t.n + 1) { typing.shift(); follow(queue); } // it will not grow any more
+  if (typing.length && (!settled || events.length > t.n + 1)) frame = requestAnimationFrame(type); // or else until more comes
+}
 
 // ---------- models and chats ----------
 const item = (name, about, now, ...buttons) => { const d = el('div', undefined, `item${now ? ' now' : ''}`), t = el('div', undefined, 'grow'); t.append(el('b', name), el('span', about, 'dim small')); d.append(t, ...buttons); return d; };
@@ -101,7 +152,7 @@ function show(what) {
 function drawStatus() {
   const m = [...state.claude, ...state.opencode.models].find((x) => x.id === state.model);
   $('cost').textContent = `${m?.name ?? state.model.replace('opencode/', '')}${state.free === false ? `. This chat: $${state.cost.toFixed(3)}` : ''}`;
-  $('send').hidden = state.busy; $('stop').hidden = !state.busy; $('doing').hidden = !state.busy; $('doing').textContent = state.doing;
+  $('effect').checked = state.effect; $('send').hidden = state.busy; $('stop').hidden = !state.busy; $('doing').hidden = !state.busy; $('doing').textContent = state.doing;
   for (const id of ['new', 'chats', 'model']) $(id).toggleAttribute('disabled', state.busy);
   if (view === 'model') drawModels();
 }
@@ -116,15 +167,21 @@ function send() {
 }
 $('prompt').onkeydown = (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } };
 $('send').onclick = send; $('stop').onclick = () => say('stop'); $('new').onclick = () => { say('new'); if (view !== 'log') show('log'); $('prompt').focus(); };
+$('effect').onchange = () => say('effect', { on: $('effect').checked }); $('log').onclick = () => { if (typing.length) flush(); }; // a click: no more waiting
 $('model').onclick = () => show('model'); $('chats').onclick = () => show('chats');
 
 const hear = {
-  status: (m) => { const first = !state; state = m; drawStatus(); if (first && !m.hasKey && !m.opencode.there) show('model'); },
+  status: (m) => { const first = !state; state = m; drawStatus(); if (!m.effect && typing.length) flush(); if (first && !m.hasKey && !m.opencode.there) show('model'); },
   doing: (m) => { if (state) { state.doing = m.text; $('doing').textContent = m.text; } },
-  chat: (m) => { ({ events } = m); drawAll(); },
-  event: (m) => follow(() => { if (!events.length) $('log').replaceChildren(); events[m.n] = m.event; $('log').append(rows[m.n] = draw(m.event, m.n)); }),
+  chat: (m) => { ({ events } = m); typing = []; flush(); drawAll(); }, // an old chat is there at once
+  event: (m) => {
+    if (m.event.type === 'user' && typing.length) flush();
+    if (m.event.type === 'text' && state?.effect) typing.push({ n: m.n, born: [], lit: [], due: 0 });
+    follow(() => { if (!events.length) $('log').replaceChildren(); events[m.n] = m.event; $('log').append(rows[m.n] = draw(m.event, m.n)); queue(); });
+    type(performance.now()); // never a picture of the whole text first
+  },
   change: (m) => follow(() => { events[m.n] = m.event; redraw(m.n); }),
-  more: (m) => { events[m.n].text += m.text; if (!late.size) requestAnimationFrame(() => { follow(() => late.forEach(redraw)); late = new Set(); }); late.add(m.n); },
+  more: (m) => { events[m.n].text += m.text; if (!late.size) requestAnimationFrame(() => { follow(() => late.forEach(redraw)); late = new Set(); type(performance.now()); }); late.add(m.n); },
   chats: (m) => { if (view === 'chats') drawChats(m); },
   pick: () => { if (view !== 'model') show('model'); },
   problem: (m) => { $('problem').textContent = m.text; $('problem').hidden = false; setTimeout(() => { $('problem').hidden = true; }, 12_000); },

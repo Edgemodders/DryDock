@@ -21,6 +21,13 @@
   .item b { display: block; font: 600 15px var(--dd-display); letter-spacing: .03em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   h2 { margin: 6px 0 0; font: 600 13px var(--dd-display); letter-spacing: .16em; text-transform: var(--dd-title-case); color: var(--dd-dim); }
   #doing { font: 600 13px var(--dd-mono); color: var(--dd-accent); } #doing::after { content: "_"; animation: on 1.2s step-end infinite; } @keyframes on { 50% { opacity: 0; } }
+  .switch { display: flex; align-items: center; gap: 7px; cursor: pointer; white-space: nowrap; } .switch input { appearance: none; position: relative; width: 34px; height: 18px; margin: 0; border: 1px solid var(--dd-edge); background: var(--dd-bg); cursor: pointer; }
+  .switch input::after { content: ""; position: absolute; inset: 2px auto 2px 2px; width: 13px; background: var(--dd-dim); } .switch input:checked { border-color: var(--dd-accent); } .switch input:checked::after { left: auto; right: 2px; background: var(--dd-accent); } .switch input:focus-visible, .switch:hover input { outline: 1px solid var(--dd-accent); }
+  /* Original Effect (app.js): a light along a new line, then letter by letter */
+  .text { overflow-x: clip; text-shadow: 0 0 15px transparent; /* as wide as the glow: without it Chromium leaves bits of a highlight's glow behind */ } .lit { position: relative; } pre.lit { overflow: hidden; } .lit::before { content: ""; position: absolute; inset: 0; pointer-events: none; filter: blur(4px); background: linear-gradient(90deg, transparent, var(--dd-accent) 25%, #fff 45% 55%, var(--dd-accent) 75%, transparent); animation: run .5s var(--began) cubic-bezier(.86, 0, .07, 1) both; }
+  @keyframes run { from { transform: translateX(110%) scaleY(.45); } to { transform: translateX(-110%) scaleY(.45); } }
+  ::highlight(todo) { color: transparent; } ::highlight(block) { color: var(--dd-accent); background-color: var(--dd-accent); } ::highlight(hot) { color: #fff; text-shadow: 0 0 6px #fff, 0 0 15px #fff; }
+  ::highlight(warm) { color: color-mix(in srgb, #fff 60%, var(--dd-accent)); text-shadow: 0 0 6px rgba(255, 255, 255, .6), 0 0 15px rgba(255, 255, 255, .6); } ::highlight(cool) { color: color-mix(in srgb, #fff 25%, var(--dd-accent)); text-shadow: 0 0 6px rgba(255, 255, 255, .25); }
   textarea { flex: 1; min-width: 0; height: 58px; resize: none; padding: 8px 10px; border: 1px solid var(--dd-edge); background: var(--dd-bg); color: var(--dd-fg); font: 15px/1.35 var(--dd-body); outline: none; } textarea:focus { border-color: var(--dd-accent); } textarea::placeholder { color: var(--dd-dim); }
 </style>
 <dd-window title="MUTHUR">
@@ -29,7 +36,8 @@
   <div id="doing" hidden></div>
   <div class="problem" id="problem" hidden></div>
   <div class="row"><textarea id="prompt" maxlength="20000" aria-label="Your message" placeholder="What shall we build? Enter sends, Shift+Enter starts a new line."></textarea><dd-button id="send" active>Send</dd-button><dd-button id="stop" hidden>Stop</dd-button></div>
-  <div class="row"><dd-button id="model">Model</dd-button><span class="grow small dim" id="cost"></span><dd-button id="chats">Chats</dd-button><dd-button id="new">New</dd-button></div>
+  <div class="row"><span class="grow small dim" id="cost"></span><label class="switch small dim" title="Answers are typed out as on the ship's terminal. Click the chat to see the rest at once."><input type="checkbox" role="switch" id="effect">Original Effect</label></div>
+  <div class="row"><dd-button id="model">Model</dd-button><span class="grow"></span><dd-button id="chats">Chats</dd-button><dd-button id="new">New</dd-button></div>
 </dd-window>
 <script src="app.js"></script>
 </html>
