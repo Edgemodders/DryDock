@@ -1,4 +1,5 @@
-# Builds the docs site with Jekyll and deploys it to https://edgemodders.github.io/DryDock/
+# Builds the docs site with Jekyll and deploys it to the address in Settings > Pages: the custom domain when one is set there, else
+# https://edgemodders.github.io/DryDock/. After changing the domain there, run this again.
 # Needs Settings > Pages > Source: GitHub Actions.
 name: Docs site
 
@@ -23,6 +24,14 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - uses: actions/configure-pages@v5
+        id: pages
+      - name: The site's address
+        env:
+          ORIGIN: ${{ steps.pages.outputs.origin }}
+          BASE_PATH: ${{ steps.pages.outputs.base_path }}
+        run: |
+          sed -i -e "s|^url:.*|url: \"${ORIGIN}\"|" -e "s|^baseurl:.*|baseurl: \"${BASE_PATH}\"|" docs/_config.yml
+          grep -E '^(url|baseurl):' docs/_config.yml
       - uses: actions/jekyll-build-pages@v1
         with:
           source: ./docs

@@ -1,6 +1,7 @@
 # GitHub Pages (Jekyll) settings for the docs site. Every markdown page in docs/ gets the layout in _layouts/default.html.
 # Built and deployed by .github/workflows/pages.yml.
 title: DryDock
+# The workflow puts the address from Settings > Pages here.
 url: https://edgemodders.github.io
 baseurl: /DryDock
 repo: https://github.com/Edgemodders/DryDock
