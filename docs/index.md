@@ -5,6 +5,10 @@ title: Home
 
 DryDock draws windows over *Alien: Isolation* while you play. Each window is a web page, so making an app takes one folder with an HTML file. It is to this game what [REDnode](https://edgemodders.github.io/REDnode/) is to Cyberpunk 2077.
 
+![alt text](<Screenshot 2026-12-27 161753.png>)
+![alt text](<Screenshot 2026-12-27 161826.png>)
+![alt text](<Screenshot 2026-12-27 161855.png>)
+![alt text](<Screenshot 2026-12-27 161923.png>)
 <p class="go"><a href="install.html">Install</a><a href="apps.html">Make an app</a></p>
 
 > **In development.** There is no release yet. Drawing, mouse, keyboard and themes work in the real game at the main menu. Playing a level, and VR, are not tested yet.
