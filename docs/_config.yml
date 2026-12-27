@@ -1,0 +1,32 @@
+# GitHub Pages (Jekyll) settings for the docs site. Every markdown page in docs/ gets the layout in _layouts/default.html.
+# Built and deployed by .github/workflows/pages.yml.
+title: DryDock
+url: https://edgemodders.github.io
+baseurl: /DryDock
+repo: https://github.com/Edgemodders/DryDock
+
+markdown: kramdown
+kramdown:
+  input: GFM
+  syntax_highlighter: rouge
+
+defaults:
+  - scope:
+      path: ""
+    values:
+      layout: default
+
+# The bar's links, in order.
+nav:
+  - title: Home
+    url: /
+  - title: Install
+    url: /install.html
+  - title: Apps
+    url: /apps.html
+  - title: Themes
+    url: /themes.html
+  - title: Design
+    url: /design.html
+  - title: Changelog
+    url: /changelog.html

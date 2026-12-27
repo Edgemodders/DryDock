@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' drydock://ui; style-src 'self' 'unsafe-inline' drydock://theme">
+<title>Launcher</title>
+<script src="drydock://ui/drydock-ui.js"></script>
+<style>
+  .app { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; align-items: center; padding: 8px 0; border-top: 1px solid var(--dd-line); }
+  .app:first-child { border-top: 0; padding-top: 0; }
+  .app b { font: 600 16px var(--dd-display); letter-spacing: .04em; } .app small { color: var(--dd-dim); grid-column: 1; }
+  .app dd-button { grid-area: 1 / 2 / 3 / 3; width: 92px; }
+  #themes { display: flex; gap: 8px; } #themes dd-button { flex: 1; }
+</style>
+<dd-window title="DryDock" fixed>
+  <dd-panel label="Apps"><div id="apps"></div></dd-panel>
+  <dd-panel label="Theme"><div id="themes"></div></dd-panel>
+</dd-window>
+<script src="app.js"></script>
+</html>

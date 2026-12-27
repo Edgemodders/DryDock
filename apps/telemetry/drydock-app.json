@@ -1,0 +1,8 @@
+{
+  "id": "telemetry",
+  "name": "Telemetry",
+  "version": "0.1.0",
+  "author": "DryDock",
+  "description": "Where you are, how you are, and how close it is. Shows the Alien's distance, so it gives things away.",
+  "window": { "page": "index.html", "width": 400, "height": 520, "anchor": "top-left", "x": 40, "y": 40 }
+}

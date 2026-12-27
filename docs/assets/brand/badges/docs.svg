@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="151" height="22" viewBox="0 0 151 22" role="img" aria-label="docs: read the docs">
+  <title>docs: read the docs</title>
+  <path d="M5,0 H151 V17 L146,22 H0 V5 Z" fill="#1b2320" stroke="#3b4742"/>
+  <path d="M44,0.5 V21.5" stroke="#3b4742"/>
+  <path d="M0,21 H44" stroke="#8fdc9a" stroke-width="2"/>
+  <g font-family="Consolas, 'DejaVu Sans Mono', Menlo, monospace" font-size="11" text-anchor="middle">
+    <text x="22" y="15" fill="#9aa89f" textLength="28" lengthAdjust="spacingAndGlyphs">DOCS</text>
+    <text x="97.5" y="15" fill="#8fdc9a" textLength="91" lengthAdjust="spacingAndGlyphs">READ THE DOCS</text>
+  </g>
+</svg>

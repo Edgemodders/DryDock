@@ -1,0 +1,96 @@
+// Entry point: loads the settings and waits for the game to create its Direct3D 11 device.
+#include "drydock.hpp"
+#include <d3d11.h>
+#include <cstdarg>
+#include <cstdio>
+#include <mutex>
+
+namespace drydock {
+namespace {
+std::wstring g_folder;
+Config g_config;
+using CreateFn = decltype(&D3D11CreateDeviceAndSwapChain);
+CreateFn g_create = nullptr;
+
+// The host comes with the player's download, in DryDock\host\ beside the plugin. It closes when the game does.
+void StartHost() {
+    const std::wstring folder = g_folder + L"host\\", exe = folder + L"DryDock.exe";
+    if (!g_config.start_host || GetFileAttributesW(exe.c_str()) == INVALID_FILE_ATTRIBUTES) { Log("host: not started from here"); return; }
+    std::wstring line = L"\"" + exe + L"\" --from-game";
+    STARTUPINFOW si{sizeof(si)}; PROCESS_INFORMATION pi{};
+    if (!CreateProcessW(exe.c_str(), line.data(), nullptr, nullptr, FALSE, 0, nullptr, folder.c_str(), &si, &pi)) { Log("host: could not be started (error %lu)", GetLastError()); return; }
+    CloseHandle(pi.hThread); CloseHandle(pi.hProcess);
+    Log("host: started");
+}
+
+HRESULT WINAPI HookedCreate(IDXGIAdapter* adapter, D3D_DRIVER_TYPE type, HMODULE software, UINT flags, const D3D_FEATURE_LEVEL* levels, UINT count,
+                            UINT sdk, const DXGI_SWAP_CHAIN_DESC* desc, IDXGISwapChain** chain, ID3D11Device** device, D3D_FEATURE_LEVEL* level, ID3D11DeviceContext** context) {
+    const HRESULT hr = g_create(adapter, type, software, flags, levels, count, sdk, desc, chain, device, level, context);
+    Log("game created its Direct3D device (0x%08lX)%s", (unsigned long)hr, chain && *chain ? "" : ", without a swap chain");
+    if (SUCCEEDED(hr) && chain && *chain) { StartLink(); static bool once = (StartHost(), true); (void)once; HookSwapChain(*chain); if (desc) AttachWindow(desc->OutputWindow); }
+    return hr;
+}
+
+void Start(HMODULE self) {
+    wchar_t path[MAX_PATH]{};
+    GetModuleFileNameW(self, path, MAX_PATH);
+    g_folder = path;
+    g_folder = g_folder.substr(0, g_folder.find_last_of(L"\\/") + 1) + L"DryDock\\";
+    CreateDirectoryW(g_folder.c_str(), nullptr);
+    DeleteFileW((g_folder + L"drydock.log").c_str());
+    const std::wstring ini = g_folder + L"drydock.ini";
+    g_config.toggle_key = GetPrivateProfileIntW(L"Overlay", L"ToggleKey", VK_F10, ini.c_str());
+    g_config.placeholder = GetPrivateProfileIntW(L"Overlay", L"Placeholder", 1, ini.c_str()) != 0;
+    g_config.read_game = GetPrivateProfileIntW(L"Game", L"Read", 1, ini.c_str()) != 0;
+    g_config.start_host = GetPrivateProfileIntW(L"Host", L"Start", 1, ini.c_str()) != 0;
+    Log("DryDock %s loaded", kVersion);
+    g_create = reinterpret_cast<CreateFn>(PatchImport("d3d11.dll", "D3D11CreateDeviceAndSwapChain", reinterpret_cast<void*>(&HookedCreate)));
+    Log(g_create ? "waiting for the game's Direct3D device" : "this program does not create a Direct3D 11 device the way Alien: Isolation does: doing nothing");
+    if (g_create) HookInputCalls();
+}
+} // namespace
+
+// Replaces one imported function of the game's exe. Returns what was there before.
+void* PatchImport(const char* dll, const char* name, void* replacement) {
+    auto* base = reinterpret_cast<uint8_t*>(GetModuleHandleW(nullptr));
+    auto* nt = reinterpret_cast<IMAGE_NT_HEADERS*>(base + reinterpret_cast<IMAGE_DOS_HEADER*>(base)->e_lfanew);
+    const auto& dir = nt->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_IMPORT];
+    if (!dir.VirtualAddress) return nullptr;
+    for (auto* d = reinterpret_cast<IMAGE_IMPORT_DESCRIPTOR*>(base + dir.VirtualAddress); d->Name; d++) {
+        if (_stricmp(reinterpret_cast<const char*>(base + d->Name), dll) || !d->OriginalFirstThunk) continue;
+        auto* names = reinterpret_cast<IMAGE_THUNK_DATA*>(base + d->OriginalFirstThunk);
+        auto* slots = reinterpret_cast<IMAGE_THUNK_DATA*>(base + d->FirstThunk);
+        for (; names->u1.AddressOfData; names++, slots++) {
+            if (IMAGE_SNAP_BY_ORDINAL(names->u1.Ordinal)) continue;
+            if (strcmp(reinterpret_cast<IMAGE_IMPORT_BY_NAME*>(base + names->u1.AddressOfData)->Name, name)) continue;
+            void* before = reinterpret_cast<void*>(slots->u1.Function);
+            DWORD old;
+            if (!VirtualProtect(&slots->u1.Function, sizeof(void*), PAGE_READWRITE, &old)) return nullptr;
+            slots->u1.Function = reinterpret_cast<uintptr_t>(replacement);
+            VirtualProtect(&slots->u1.Function, sizeof(void*), old, &old);
+            return before;
+        }
+    }
+    return nullptr;
+}
+
+const Config& GetConfig() { return g_config; }
+std::wstring DataFolder() { return g_folder; }
+
+void Log(const char* format, ...) {
+    static std::mutex mutex;
+    char text[1024];
+    va_list args; va_start(args, format); vsnprintf(text, sizeof(text), format, args); va_end(args);
+    SYSTEMTIME t; GetLocalTime(&t);
+    std::scoped_lock _{mutex};
+    if (FILE* f = _wfsopen((g_folder + L"drydock.log").c_str(), L"a", _SH_DENYNO)) {
+        fprintf(f, "%02d:%02d:%02d.%03d  %s\n", t.wHour, t.wMinute, t.wSecond, t.wMilliseconds, text);
+        fclose(f);
+    }
+}
+} // namespace drydock
+
+BOOL WINAPI DllMain(HMODULE self, DWORD reason, LPVOID) {
+    if (reason == DLL_PROCESS_ATTACH) { DisableThreadLibraryCalls(self); drydock::Start(self); }
+    return TRUE;
+}

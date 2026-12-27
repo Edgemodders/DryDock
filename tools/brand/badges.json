@@ -1,0 +1,7 @@
+[
+  { "name": "status", "label": "status", "value": "0.1.0 in development", "color": "amber" },
+  { "name": "game", "label": "game", "value": "alien: isolation", "color": "teal" },
+  { "name": "windows", "label": "windows", "value": "10 / 11", "color": "teal" },
+  { "name": "license", "label": "license", "value": "MIT", "color": "green" },
+  { "name": "docs", "label": "docs", "value": "read the docs", "color": "green" }
+]

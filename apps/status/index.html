@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' drydock://ui; style-src 'self' 'unsafe-inline' drydock://theme">
+<title>Ship status</title>
+<script src="drydock://ui/drydock-ui.js"></script>
+<dd-window title="Ship status">
+  <dd-panel label="Link">
+    <dd-readout id="link" label="Game"></dd-readout>
+    <dd-readout id="clock" label="Ship time"></dd-readout>
+    <dd-readout id="screen" label="Picture"></dd-readout>
+  </dd-panel>
+  <dd-panel label="Overlay">
+    <dd-readout id="fps" label="Game frame rate"></dd-readout>
+    <dd-readout id="cost" label="Time per frame"></dd-readout>
+    <dd-readout id="pictures" label="Pictures"></dd-readout>
+  </dd-panel>
+  <dd-panel label="Page is live"><dd-meter id="live"></dd-meter></dd-panel>
+</dd-window>
+<script src="app.js"></script>
+</html>

@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>{% if page.title and page.url != "/" %}{{ page.title }} · {% endif %}DryDock</title>
+<meta name="description" content="Live windows, apps and themes over Alien: Isolation, built from ordinary web pages.">
+<meta property="og:title" content="{% if page.title %}{{ page.title }} · {% endif %}DryDock">
+<meta property="og:description" content="Live windows, apps and themes over Alien: Isolation, built from ordinary web pages.">
+<meta property="og:image" content="{{ '/assets/brand/social.png' | absolute_url }}">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" href="{{ '/assets/brand/icon.png' | relative_url }}">
+<link rel="apple-touch-icon" href="{{ '/assets/brand/icon.png' | relative_url }}">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Saira+Stencil+One&family=Barlow+Semi+Condensed:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ '/assets/css/dock.css' | relative_url }}">
+</head>
+<body>
+
+<header class="bar"><div class="wrap">
+  <a class="home" href="{{ '/' | relative_url }}"><img src="{{ '/assets/brand/icon.png' | relative_url }}" alt="" width="28" height="28">Dry<span>Dock</span></a>
+  <nav aria-label="Pages">
+    {% for item in site.nav %}<a href="{{ item.url | relative_url }}"{% if page.url == item.url %} aria-current="page"{% endif %}>{{ item.title }}</a>{% endfor %}
+    <a href="{{ site.repo }}">GitHub</a>
+  </nav>
+</div></header>
+
+<main class="wrap doc">
+{{ content }}
+</main>
+
+<footer class="wrap">
+  <span>Source: <a href="{{ site.repo }}/blob/main/docs/{{ page.path }}">docs/{{ page.path }}</a></span>
+  <span>An <a href="https://edgemodders.ai">Edgemodders</a> project &middot; MIT</span>
+  <span class="fine">A fan project, not made or supported by Creative Assembly, SEGA or 20th Century Studios.</span>
+</footer>
+
+</body>
+</html>

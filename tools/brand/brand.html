@@ -1,0 +1,56 @@
+<!doctype html>
+<!-- Source for DryDock's banner, social picture and Nexus picture. tools/brand/render.cjs draws them: ?kind=banner, social or nexus. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>DryDock brand</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Saira+Stencil+One&family=Barlow+Semi+Condensed:wght@500;600&family=JetBrains+Mono:wght@400;500&display=block" rel="stylesheet">
+<style>
+:root { --bg: #111614; --panel: #1b2320; --line: #3b4742; --steel: #71807a; --fg: #e4e2d0; --dim: #9aa89f; --green: #8fdc9a; --teal: #7ea8a0; --amber: #e0a53c;
+  --display: "Saira Stencil One", sans-serif; --body: "Barlow Semi Condensed", sans-serif; --mono: "JetBrains Mono", monospace; }
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--fg); }
+.frame { position: relative; overflow: hidden; width: 1280px; height: 320px; padding: 34px 56px 52px; display: grid; grid-template-columns: auto 1fr 330px; gap: 38px; align-items: center;
+  /* hull plates: seams with a lit edge, and light from the upper left */
+  background: radial-gradient(ellipse at 15% -20%, rgba(214,226,214,.16), transparent 60%), radial-gradient(ellipse at 100% 120%, rgba(0,0,0,.55), transparent 60%),
+linear-gradient(90deg, rgba(0,0,0,.32) 1px, rgba(255,255,255,.035) 1px 2px, transparent 2px) 0 0 / 320px 100%, #2c3632; }
+/* rivets along the edges, clear of the text */
+.frame::before { content: ""; position: absolute; inset: 0; --r: radial-gradient(circle at 20px 9px, rgba(255,255,255,.16) 0 1.500px, rgba(0,0,0,.42) 2px 3px, transparent 3.500px); background: var(--r) 0 0 / 40px 18px repeat-x, var(--r) 0 calc(100% - 20px) / 40px 18px repeat-x; }
+.social .frame::before { background-position: 0 0, 0 calc(100% - 28px); }
+.frame::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 18px; border-top: 2px solid #0c100e; background: repeating-linear-gradient(135deg, var(--amber) 0 18px, #171c19 18px 36px); }
+.frame > * { position: relative; }
+.mark { width: 190px; display: block; filter: drop-shadow(0 6px 10px rgba(0,0,0,.5)); }
+.eyebrow { font: 500 15px var(--mono); letter-spacing: .16em; text-transform: uppercase; color: var(--green); white-space: nowrap; }
+h1 { margin: 4px 0 8px -3px; font: 400 96px/.98 var(--display); letter-spacing: .01em; text-transform: uppercase; text-shadow: 0 2px 0 rgba(0,0,0,.45); }
+h1 span { color: var(--green); }
+.tag { margin: 0; font: 500 25px/1.28 var(--body); color: #ccd2c5; max-width: 25em; text-wrap: balance; }
+.panel { background: rgba(17,22,20,.9); border: 1px solid var(--steel); padding: 12px 20px; clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px); font: 400 13px var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--dim); }
+.row { display: flex; justify-content: space-between; gap: 14px; padding: 9px 0; border-bottom: 1px solid var(--line); } .row:last-child { border: 0; }
+.row b { font-weight: 500; color: var(--fg); white-space: nowrap; } .row b.g { color: var(--green); } .row b.a { color: var(--amber); }
+.by { display: none; }
+.social .frame { height: 640px; padding: 56px 76px 82px; grid-template-columns: auto 1fr; gap: 40px 48px; align-content: center; }
+.social .mark { width: 258px; } .social .eyebrow { font-size: 18px; } .social h1 { font-size: 138px; } .social .tag { font-size: 33px; }
+.social .panel { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, 1fr); padding: 16px 26px; font-size: 15px; } .social .row { flex-direction: column; gap: 4px; border: 0; padding: 4px 0; } .social .frame::after { height: 26px; }
+.nexus .frame { padding-top: 34px; gap: 28px 48px; } .nexus .by { display: block; grid-column: 1 / -1; justify-self: start; padding: 7px 30px 7px 22px; background: var(--amber); color: #171c19; font: 400 30px var(--display); letter-spacing: .06em; clip-path: polygon(0 0, 100% 0, calc(100% - 16px) 100%, 0 100%); }
+</style>
+</head>
+<body>
+<div class="frame">
+  <div class="by">EDGEMODDERS</div>
+  <img class="mark" src="mark.svg" alt="">
+  <div>
+    <div class="eyebrow">Overlay host &middot; Alien: Isolation PC</div>
+    <h1>Dry<span>Dock</span></h1>
+    <p class="tag">Live windows, apps and themes over the game, built from ordinary web pages.</p>
+  </div>
+  <div class="panel">
+    <div class="row"><span>Windows</span><b class="g">Web pages, live</b></div>
+    <div class="row"><span>Themes</span><b class="a">One small file</b></div>
+    <div class="row"><span>Game files</span><b>Not changed</b></div>
+  </div>
+</div>
+<script>const kind = new URLSearchParams(location.search).get('kind'); if (kind !== 'banner') document.body.className = kind === 'nexus' ? 'social nexus' : 'social';</script>
+</body>
+</html>

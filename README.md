@@ -1,0 +1,71 @@
+<p align="center">
+  <img src="docs/assets/brand/banner.png" alt="DryDock: live windows, apps and themes over Alien: Isolation, built from ordinary web pages." width="100%">
+</p>
+
+<p align="center">
+  <a href="https://edgemodders.github.io/DryDock/"><img src="docs/assets/brand/badges/docs.svg" alt="docs: read the docs"></a>
+  <img src="docs/assets/brand/badges/status.svg" alt="status: 0.1.0 in development">
+  <img src="docs/assets/brand/badges/game.svg" alt="game: Alien: Isolation">
+  <img src="docs/assets/brand/badges/windows.svg" alt="Windows: 10 / 11">
+  <a href="LICENSE"><img src="docs/assets/brand/badges/license.svg" alt="license: MIT"></a>
+</p>
+
+A windowed overlay for *Alien: Isolation* (PC) that runs its own apps on top of the game. It is to this game what [REDnode](https://github.com/Edgemodders/REDnode) is to Cyberpunk 2077.
+
+**[Read the docs](https://edgemodders.github.io/DryDock/)** &middot; [Make an app](https://edgemodders.github.io/DryDock/apps.html) &middot; [Make a theme](https://edgemodders.github.io/DryDock/themes.html) &middot; [Design and plan](https://edgemodders.github.io/DryDock/design.html)
+
+> [!NOTE]
+> **Status: 0.1.0 in development, not released yet.** Drawing, mouse, keyboard and themes work in the real game, at the main menu, beside MotherVR with SteamVR off. The tray app and the game readings pass their tests outside the game. Not tested yet: those two in the real game, playing a level, and VR.
+
+**F10** gives the mouse and keyboard to the windows, and F10 again gives them back to the game. Drag a window by its title bar. The pin keeps a window visible while you play.
+
+| Folder | What it is |
+|---|---|
+| `plugin/` | The small part inside the game (32-bit C++, `DryDock.asi`): draws the windows, passes them the mouse and keyboard, and reads what the game is doing |
+| `host/` | The tray app beside the game (Electron and Node): runs the apps and themes |
+| `ui/` | The UI kit: web components that follow the theme |
+| `themes/`, `apps/` | The built-in themes and apps |
+| `tests/` | A stand-in for the game, so all of this can be tested without it |
+| `docs/` | The docs site |
+| `tools/` | The download, the release scripts and the brand pictures |
+| `nexus/` | The Nexus Mods page |
+
+## Try it without the game
+
+```bat
+cd host
+npm install
+npm run window
+```
+
+The apps open as ordinary windows on the desktop. Saving a file in `themes/` changes every open window at once. `npm install` may leave out the Electron program itself; if `npm run window` complains, run `node node_modules/electron/install.js` once.
+
+To use this copy with the game, start `Start DryDock.cmd`. Its icon appears beside the Windows clock. The game needs the plugin and its loader: see [Install](docs/install.md).
+
+## Build and test
+
+Needs Visual Studio Build Tools 2022 with C++, and Node 22 or newer. Run `build.bat` from Command Prompt or PowerShell, not Git Bash.
+
+| Command | What it does |
+|---|---|
+| `plugin\build.bat` | Builds `plugin\build\DryDock.asi` and the test programs |
+| `plugin\build\game_test.exe` | Checks the game reader against a made-up `AI.exe` |
+| `cd host` and `npm test` | The host's own tests |
+| `node tests\run.mjs <empty folder>` | The stand-in game, the plugin and the host together; saves pictures. Add `input` for mouse and keyboard (only messages to its own hidden window), and `srgb`, `msaa`, `plain`, `theme=terminal` or `loader=<dll>` for those cases |
+| `node tools\nexus\check.mjs` | Tests the Nexus upload against a stand-in for Nexus |
+| `cd tools`, `npm ci`, `node release\package.mjs` | Builds the download, `build\release\DryDock-<version>.zip` |
+| `node tests\packaged.mjs build\release\game <empty folder>` | Checks that download: the plugin starts `DryDock.exe`, which closes after the game |
+| `host\node_modules\electron\dist\electron.exe tools\brand\render.cjs` | Draws the brand pictures and icons again |
+
+The two tests with the stand-in need a real graphics card, so GitHub does not run them.
+
+## Release
+
+1. The version is in `host/package.json`, `plugin/src/drydock.hpp` and `ui/drydock-ui.js`; a test checks that they agree.
+2. In `docs/changelog.md`, rename **Unreleased** to `## <version> (<date>)` and add a short `<!-- nexus ... -->` summary (`tools/release/notes.mjs` says how).
+3. Name the version in the status line above and in `tools/brand/badges.json`, and draw the pictures again.
+4. Run every test above, and test in the real game. Then run the **Release** workflow with **Make a release** ticked. For Nexus, see [nexus/README.md](nexus/README.md).
+
+## Licence
+
+MIT. What DryDock uses from others: [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). DryDock is a fan project, not made or supported by Creative Assembly, SEGA or 20th Century Studios.

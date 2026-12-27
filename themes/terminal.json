@@ -1,0 +1,26 @@
+{
+  "name": "Terminal",
+  "description": "A green phosphor computer screen with scan lines.",
+  "tokens": {
+    "bg": "rgba(3, 12, 7, .95)",
+    "panel": "rgba(10, 32, 19, .7)",
+    "line": "#1d5233",
+    "edge": "#2f8a55",
+    "fg": "#8df0ad",
+    "dim": "#55a873",
+    "accent": "#b4ffc9",
+    "accent-2": "#5fd68a",
+    "on-accent": "#03140a",
+    "ok": "#b4ffc9",
+    "warn": "#e6d36a",
+    "danger": "#ff7a5c",
+    "display": "\"Cascadia Mono\", \"Consolas\", monospace",
+    "body": "\"Cascadia Mono\", \"Consolas\", monospace",
+    "cut": "0px",
+    "glow": "0 0 8px rgba(110, 255, 160, .45)",
+    "title-bg": "linear-gradient(180deg, rgba(47, 138, 85, .35), rgba(47, 138, 85, .12))",
+    "title-fg": "#b4ffc9",
+    "stripe": "linear-gradient(90deg, #2f8a55, #2f8a55)",
+    "scan": "1"
+  }
+}

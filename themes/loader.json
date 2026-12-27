@@ -1,0 +1,19 @@
+{
+  "name": "Loader",
+  "description": "Heavy machinery: dark steel with safety-yellow title bars.",
+  "tokens": {
+    "bg": "rgba(20, 21, 20, .95)",
+    "panel": "rgba(44, 46, 43, .85)",
+    "line": "#4c4e48",
+    "edge": "#8b8d82",
+    "fg": "#e2dfd0",
+    "dim": "#a09f92",
+    "accent": "#e0a92e",
+    "accent-2": "#a9b39b",
+    "on-accent": "#17150d",
+    "cut": "10px",
+    "title-bg": "linear-gradient(180deg, #e3b03c, #c08d20)",
+    "title-fg": "#17150d",
+    "stripe": "repeating-linear-gradient(135deg, #e0a92e 0 12px, #17150d 12px 24px)"
+  }
+}

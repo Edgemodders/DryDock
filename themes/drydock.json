@@ -1,0 +1,28 @@
+{
+  "name": "DryDock",
+  "description": "The default. Painted steel, worn grey-green and bone lettering, like the working decks of a ship.",
+  "tokens": {
+    "bg": "rgba(17, 22, 20, .94)",
+    "panel": "rgba(34, 42, 38, .85)",
+    "line": "#3b4742",
+    "edge": "#71807a",
+    "fg": "#d6d8c9",
+    "dim": "#8f9d95",
+    "accent": "#8fc79a",
+    "accent-2": "#7ea8a0",
+    "on-accent": "#0e1411",
+    "ok": "#8fdc9a",
+    "warn": "#d9a441",
+    "danger": "#d0523a",
+    "display": "\"Bahnschrift SemiCondensed\", \"Bahnschrift\", \"Arial Narrow\", sans-serif",
+    "body": "\"Bahnschrift\", \"Segoe UI\", sans-serif",
+    "mono": "\"Cascadia Mono\", \"Consolas\", monospace",
+    "cut": "14px",
+    "glow": "none",
+    "title-case": "uppercase",
+    "title-bg": "linear-gradient(180deg, #56645e, #3d4944)",
+    "title-fg": "#eceadb",
+    "stripe": "repeating-linear-gradient(135deg, #c8973a 0 9px, #1a1f1c 9px 18px)",
+    "scan": "0"
+  }
+}

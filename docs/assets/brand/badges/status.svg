@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="214" height="22" viewBox="0 0 214 22" role="img" aria-label="status: 0.1.0 in development">
+  <title>status: 0.1.0 in development</title>
+  <path d="M5,0 H214 V17 L209,22 H0 V5 Z" fill="#1b2320" stroke="#3b4742"/>
+  <path d="M58,0.5 V21.5" stroke="#3b4742"/>
+  <path d="M0,21 H58" stroke="#e0a53c" stroke-width="2"/>
+  <g font-family="Consolas, 'DejaVu Sans Mono', Menlo, monospace" font-size="11" text-anchor="middle">
+    <text x="29" y="15" fill="#9aa89f" textLength="42" lengthAdjust="spacingAndGlyphs">STATUS</text>
+    <text x="136" y="15" fill="#e0a53c" textLength="140" lengthAdjust="spacingAndGlyphs">0.1.0 IN DEVELOPMENT</text>
+  </g>
+</svg>

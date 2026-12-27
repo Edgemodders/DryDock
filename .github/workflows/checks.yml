@@ -1,0 +1,57 @@
+# Checks every pull request and every push to main: builds the 32-bit plugin, runs the tests that need no graphics card, and builds the
+# player's download, kept as the run's artifact so a change can be tried on any PC.
+#
+# The pull_request trigger runs a contributor's code with a read-only token and no secrets; never use pull_request_target here.
+# Not run here, since they need a real graphics card: tests/run.mjs and tests/packaged.mjs. Run those before a release (README.md).
+name: Checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: windows-2022 # Visual Studio 2022's compiler, as on the dev PC
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: tools/package-lock.json
+      - name: Build the plugin
+        run: |
+          & cmd /c plugin\build.bat
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Test the game reader
+        run: .\plugin\build\game_test.exe
+      - name: Test the host
+        run: node --test
+        working-directory: host
+      - name: Check the Nexus page's text
+        run: node tools/release/check-bbcode.mjs nexus/description.bbcode
+      - name: Test the Nexus tool (against a stand-in; nothing reaches Nexus)
+        run: node tools/nexus/check.mjs
+      - name: Build the download
+        run: |
+          npm ci
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          node release/package.mjs
+        working-directory: tools
+      - uses: actions/upload-artifact@v7
+        with:
+          name: DryDock-zip
+          path: build/release/DryDock-*.zip
+          if-no-files-found: error
+          retention-days: 14

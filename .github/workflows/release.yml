@@ -1,0 +1,113 @@
+# Builds DryDock's download and, when asked, publishes a release.
+#
+#   Run workflow (Actions tab)              builds and tests, and keeps the zip as the run's artifact; nothing is published
+#   ... "Make a release" ticked             also makes the GitHub release v<version in host/package.json> with the zip, and tags this commit.
+#                                           Stops first if it is not run on main, if that tag exists, if docs/changelog.md has no section for
+#                                           the version, or if README.md's status line and badge do not name it
+#   ... and "Update Nexus Mods" ticked      also uploads the zip to the Nexus page, adds the changelog and pushes nexus/description.bbcode,
+#                                           with tools/nexus/nexus.mjs and the organization's NEXUS_KEY secret. Stops before building if
+#                                           nexus/nexus.json names no page, or if the page was edited on Nexus since the last release
+#
+# Release gate: make a release only after the tests that need a graphics card and the tests in the real game have passed (README.md).
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      release:
+        description: Make a release (tags this commit v<version>). Only after every test in the game has passed
+        type: boolean
+        default: false
+      nexus:
+        description: Update Nexus Mods (with Make a release) - upload the zip, its changelog and the page's description
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: windows-2022
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0 # the tags: the Nexus check compares with the previous release's description
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: tools/package-lock.json
+
+      - name: The version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE: ${{ inputs.release }}
+        run: |
+          version=$(node -p "require('./host/package.json').version")
+          if [ "$RELEASE" = "true" ]; then
+            if [ "$GITHUB_REF" != "refs/heads/main" ]; then echo "::error::Releases are made from main, not ${GITHUB_REF_NAME}"; exit 1; fi
+            if gh api "repos/${GITHUB_REPOSITORY}/git/ref/tags/v${version}" --silent >/dev/null 2>&1; then
+              echo "::error::v${version} is already released. Raise the version first (README.md)."; exit 1
+            fi
+          fi
+          echo "VERSION=${version}" >> "$GITHUB_ENV"
+
+      - name: The changelog and the README name this release
+        if: inputs.release
+        run: |
+          node tools/release/notes.mjs "$VERSION" --out "$RUNNER_TEMP/notes.md"
+          node tools/release/readme-check.mjs --version "$VERSION"
+          if grep -qi 'status:.*in development' README.md; then
+            echo "::error::README.md still says this version is in development: change the status line and the badge first"; exit 1
+          fi
+
+      - name: Nexus Mods can take this release
+        if: inputs.release && inputs.nexus
+        env:
+          NEXUS_KEY: ${{ secrets.NEXUS_KEY }}
+        run: |
+          node tools/release/notes.mjs "$VERSION" --nexus --out "$RUNNER_TEMP/nexus-notes.txt"
+          node tools/nexus/nexus.mjs check --version "$VERSION" --notes "$RUNNER_TEMP/nexus-notes.txt"
+
+      - name: Build the plugin
+        shell: pwsh
+        run: |
+          & cmd /c plugin\build.bat
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Test
+        run: |
+          ./plugin/build/game_test.exe
+          (cd host && node --test)
+          node tools/release/check-bbcode.mjs nexus/description.bbcode
+      - name: Build the download
+        working-directory: tools
+        run: |
+          npm ci
+          node release/package.mjs
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: DryDock-zip
+          path: build/release/DryDock-*.zip
+          if-no-files-found: error
+
+      - name: GitHub release
+        if: inputs.release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "v${VERSION}" "build/release/DryDock-${VERSION}.zip" --target "$GITHUB_SHA" --title "DryDock ${VERSION}" --notes-file "$RUNNER_TEMP/notes.md"
+
+      # Skips what is already on Nexus, so it can be run again.
+      - name: Nexus Mods
+        if: inputs.release && inputs.nexus
+        env:
+          NEXUS_KEY: ${{ secrets.NEXUS_KEY }}
+        run: node tools/nexus/nexus.mjs release --version "$VERSION" --zip "build/release/DryDock-${VERSION}.zip" --notes "$RUNNER_TEMP/nexus-notes.txt"

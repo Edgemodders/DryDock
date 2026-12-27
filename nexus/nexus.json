@@ -1,0 +1,11 @@
+{
+  "page": null,
+  "upload": {
+    "name": "DryDock",
+    "category": "main",
+    "primary": true,
+    "modManager": false,
+    "archivePrevious": true,
+    "description": "DryDock {version}. Extract into the game's folder, the one with AI.exe. Holds the plugin, its loader (winmm.dll) and the tray app."
+  }
+}

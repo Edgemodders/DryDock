@@ -1,0 +1,30 @@
+---
+title: Home
+---
+<div class="hero"><img src="assets/brand/banner.png" width="2560" height="640" alt="DryDock: live windows, apps and themes over Alien: Isolation, built from ordinary web pages."></div>
+
+DryDock draws windows over *Alien: Isolation* while you play. Each window is a web page, so making an app takes one folder with an HTML file. It is to this game what [REDnode](https://edgemodders.github.io/REDnode/) is to Cyberpunk 2077.
+
+<p class="go"><a href="install.html">Install</a><a href="apps.html">Make an app</a></p>
+
+> **In development.** There is no release yet. Drawing, mouse, keyboard and themes work in the real game at the main menu. Playing a level, and VR, are not tested yet.
+
+## What it does
+
+| | |
+|---|---|
+| **Windows in the game** | Press **F10** and the mouse and keyboard belong to the windows; press it again and they belong to the game. Drag a window by its title bar, or pin it to keep it visible while you play |
+| **Apps** | A launcher, Ship status, and Telemetry: the level, your health and stance, and how close the Alien is. Add your own by dropping in a folder |
+| **Themes** | Three come with it. A theme is one small file, and saving it changes every open window at once |
+| **Tray app** | DryDock lives beside the Windows clock. It starts with the game and closes with it |
+| **Out of the way** | No game file is changed. If an app or DryDock itself crashes, the game goes on. It loads beside MotherVR |
+
+## Pages
+
+| Page | What it covers |
+|---|---|
+| [Install](install.html) | Putting it in, other mods, settings, taking it out, and what to do when it does not show |
+| [Apps](apps.html) | Making an app, and what the game tells it |
+| [Themes](themes.html) | Making a theme |
+| [Design](design.html) | How it works, what is planned, and the known risks |
+| [Changelog](changelog.html) | What changed |

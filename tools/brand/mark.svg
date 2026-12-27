@@ -1,0 +1,11 @@
+<!-- DryDock's mark: a ship's bow, seen from the front, standing in a dry dock. Source for the icons; no small details, so it reads at 16 pixels. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <path d="M0 40 40 0H256V216L216 256H0Z" fill="#1b2320"/>
+  <path d="M6 42.500 42.500 6H250V213.500L213.500 250H6Z" fill="none" stroke="#71807a" stroke-width="12"/>
+  <path d="M34 112H58V142H78V172H178V142H198V112H222V208H34Z" fill="#71807a"/>
+  <path d="M122 30H134V50H122Z" fill="#e4e2d0"/>
+  <path d="M96 48H160V80H96Z" fill="#e4e2d0"/><path d="M104 56H152V68H104Z" fill="#1b2320"/><path d="M104 56H152V68H104Z" fill="#8fdc9a"/>
+  <path d="M62 80H128V182C104 164 76 128 62 80Z" fill="#e4e2d0"/>
+  <path d="M194 80H128V182C152 164 180 128 194 80Z" fill="#a9ada0"/>
+  <g fill="#e0a53c"><path d="M34 208 56 186H82L60 208Z"/><path d="M86 208 108 186H134L112 208Z"/><path d="M138 208 160 186H186L164 208Z"/><path d="M190 208 212 186H222V200L214 208Z"/></g>
+</svg>

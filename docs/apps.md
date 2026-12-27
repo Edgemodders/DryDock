@@ -1,0 +1,84 @@
+---
+title: Apps
+---
+# Make an app
+
+An app is a folder with two files. Put it in `%APPDATA%\drydock-host\apps` (the icon beside the clock opens the folder above it), then restart DryDock.
+
+`apps/hello/drydock-app.json`:
+
+```json
+{
+  "id": "hello",
+  "name": "Hello",
+  "description": "Says where you are.",
+  "window": { "page": "index.html", "width": 360, "height": 160, "anchor": "top-left", "x": 40, "y": 40 }
+}
+```
+
+`apps/hello/index.html`:
+
+```html
+<!doctype html>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' drydock://ui; style-src 'unsafe-inline' drydock://theme">
+<script src="drydock://ui/drydock-ui.js"></script>
+<dd-window title="Hello">
+  <dd-panel label="Location"><dd-readout id="level" label="Level"></dd-readout></dd-panel>
+</dd-window>
+<script>
+  drydock.on((m) => {
+    if (m.event === 'game') document.getElementById('level').setAttribute('value', m.game?.level || '-');
+  });
+</script>
+```
+
+The `Content-Security-Policy` line keeps the page from loading anything from the internet. Add what your app needs to it.
+
+Sizes and places count on a screen 1080 high, whatever the real one is. `anchor` is `top-left`, `top-right`, `bottom-left`, `bottom-right` or `center`. `"open": true` opens the app the first time.
+
+## The UI kit
+
+These follow the player's theme: `dd-window`, `dd-panel` (`label`), `dd-readout` (`label`, `value`, `tone`), `dd-meter` (`value` from 0 to 100, `tone`) and `dd-button` (`active`, `disabled`). `tone` is `ok`, `warn` or `danger`. For your own CSS, use the [theme's values](themes.html), such as `var(--dd-accent)`.
+
+## What a page can use
+
+| Call | What it does |
+|---|---|
+| `drydock.on(fn)` | Calls `fn` with every message below. The newest `state`, `window` and `game` come at once |
+| `drydock.state()` | The same as the `state` message, when you ask |
+| `drydock.close()` | Closes the window |
+| `drydock.pin(true)` | Keeps the window visible while the player plays |
+
+| Message | What it holds |
+|---|---|
+| `{ event: 'state', state }` | `connected`, `screen`, `stats` (frame rate, and what the overlay costs), `theme`, `version` |
+| `{ event: 'game', game }` | What the game is doing (below), four times a second. `null` when the game is gone |
+| `{ event: 'shown', input, all }` | `input`: the windows have the mouse and keyboard. `all`: not only the pinned ones show |
+| `{ event: 'window', pinned }` | This window was pinned or let go |
+| `{ event: 'theme', id, css }` | Another theme. The UI kit uses it for you |
+
+## What the game tells
+
+Reading only: nothing in the game changes.
+
+```json
+{
+  "release": "Steam", "state": "playing", "level": "PRODUCTION/BSP_TORRENS", "time": 812.4, "speed": 1,
+  "player": { "x": 12.31, "y": -3.02, "z": 48.77, "health": 62, "healthMax": 100, "light": 1,
+              "crouched": true, "hiding": false, "inVent": false, "torch": true },
+  "others": 3,
+  "alien": { "distance": 11.8, "inVents": true, "menace": 0.42 }
+}
+```
+
+- `state` is `starting`, `menu`, `loading`, `playing`, `game over`, `restarting`, `leaving` or `unknown`.
+- `player` and `others` are only there while a level runs, and `alien` only while there is one. Always check.
+- `light` is 0 (dark), 1 (partly lit) or 2 (fully lit), and -1 without a light meter. `menace` runs from 0 to 1, and is -1 when not known. `y` is up.
+- The Steam, GOG and Epic releases are known. With any other `AI.exe`, no `game` messages come.
+
+The addresses behind this come from [OpenCAGE](https://github.com/MattFiler/OpenCAGE) (MIT), whose author found them. **They are checked against the game's file and in tests, but not yet in a running level.**
+
+## Rules
+
+A page cannot open other pages or read files outside its folder, and it runs in Chromium's sandbox. Only the built-in apps can open other apps or change the theme.

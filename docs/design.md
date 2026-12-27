@@ -1,0 +1,98 @@
+---
+title: Design
+---
+# Design and plan
+
+## The rule: a small core
+
+The core does only what nothing else can: draw windows, pass input, run mods, apply themes, and talk to the game. Everything a player sees is an app built on it, the launcher included. A feature goes into the core only if two apps need it.
+
+```
+ DryDock host (64-bit, Electron and Node)        Alien: Isolation (32-bit, Direct3D 11)
+ +-------------------------------------+         +---------------------------------------+
+ | apps: launcher, manager, editor ... |  pipe   | DryDock.asi                           |
+ | core: windows, themes, mods, link   |<------->| draws the windows before each Present |
+ +-------------------------------------+         | input, reading; later: game calls     |
+                                                 +---------------------------------------+
+```
+
+A crash in an app or in the host cannot take the game down: it is a separate program.
+
+The host is a tray app. In the player's download the plugin starts it with the game (`--from-game`), and then it closes when the game does. Started by hand, it stays until you quit it from its icon.
+
+## What comes over from REDnode
+
+Sizes are REDnode's, in lines, to show what "small" has to beat.
+
+| Part | REDnode | In DryDock | When |
+|---|---|---|---|
+| Pipe format, GPU pictures | - | Same format, new code for 32-bit Direct3D 11 | Done |
+| Themes | 3, fixed in the code | Files anyone can add | Done |
+| UI kit | 1,845 | A small kit that grows as apps need parts | Started |
+| Launcher | 1,046 | An app: open and close apps, pick a theme | Started |
+| Node mods, hot reload | `mods.js`, 603 | Yes: the reason to have a Node host | Step 3 |
+| Mod Manager and log | 1,239 | One app: installed mods, on and off, details, log | Step 4 |
+| Mod Editor | 1,587 | An app: edit a mod's files in the game, with templates | Step 5 |
+| App hotkeys, saved window places | 291 + | Yes, small | Step 2 |
+
+**Left out unless we find we need them:** AI agents and the MCP server, map pins, in-world surfaces, spaces and solo mode, the sound tools, the save manager. The Cyberpunk-only parts (TweakDB, ink, quests, quickhacks, RTTI) do not apply.
+
+## Steps
+
+| Step | Result | State |
+|---|---|---|
+| 1. Draw | Live pages drawn over the game | **Works in the real game** (2026-12-27, main menu, 3840 x 2160, beside MotherVR and GRAND, SteamVR off) |
+| 2. Input | F10 gives the mouse and keyboard to the windows, and the game ignores them. Windows can be moved and pinned | **Works in the real game** (same test). App hotkeys wait until an app needs one |
+| 3. Mods and the game (**next**) | Node mods run in their own process, and one of them reads or triggers something in the game | Reading is built and tested outside the game; not yet tried in it. Node mods are next |
+| 4. Mod Manager | | |
+| 5. Mod Editor | | |
+| 6. Headset | The same windows as SteamVR panels, so they show in MotherVR | |
+
+## Mouse and keyboard
+
+- **F10** gives them to the windows; F10 again gives them back to the game. After that only pinned windows stay visible. Until F10 is pressed for the first time, all windows show.
+- The game has no DirectInput. It uses window messages, raw input and a few Windows calls (`GetAsyncKeyState`, `GetCursorPos`, `SetCursorPos`, `ClipCursor`, `ShowCursor`), so `plugin/src/input.cpp` covers exactly those, in memory only.
+- A key that was held when the windows opened is still let go in the game, so nobody keeps walking.
+- Switching to another program gives the input back at once. So does losing the host, or not hearing from it for three seconds: a killed host can take ten seconds to close its end of the pipe.
+- **Controllers are not blocked:** the game still reacts to one while the windows are open. The game is not paused either.
+
+## Talking to the game
+
+The engine (CATHODE) has no list of its own functions to call by name, as Cyberpunk has. What we know of it comes from [OpenCAGE](https://github.com/MattFiler/OpenCAGE), whose runtime tools moved into its main, MIT-licensed repo in October 2026.
+
+- **Built: reading.** `plugin/src/game_read.hpp` reads the level, the player and the nearest Alien four times a second, on the Steam, GOG and Epic releases, and changes nothing. An `AI.exe` it does not know is left unread.
+- **Next: script commands.** OpenCAGE's runtime tools can call the methods of a level's script objects while it runs (`start`, `trigger`...). Mods will need the same.
+
+### What we took from OpenCAGE, and what we could take next
+
+| In OpenCAGE's runtime tools | For DryDock |
+|---|---|
+| Where the level, player, clock and characters are, in three releases | **Built**: Telemetry, and the `game` message every app gets |
+| A game-wide "do not write saves" switch | Good, and needed before any mod may change something: a test cannot harm a real campaign |
+| Pause, step and game speed | Good: pausing while the windows have the input is an obvious wish |
+| Restart the level, load a level, jump to a checkpoint | Good, as an app for modders |
+| Script objects: call, trigger, and hear what they do | The heart of step 3 |
+| Free camera, inventory, cheats, AI views, renderer switches | Apps others can make once mods can do things. Not the core |
+| Editing levels, scripts and assets | Left to OpenCAGE itself |
+
+## Loading beside other mods
+
+The game loads several system DLLs by name, and each name can be used by one mod only.
+
+| Name | Used by |
+|---|---|
+| `dxgi.dll` | MotherVR |
+| `XINPUT1_3.dll` | GRAND |
+| `d3d11.dll` | OpenCAGE's runtime tools (an ASI loader) and Alias Isolation |
+| `winmm.dll` | Free: for the ASI loader that loads DryDock and any other `.asi` mod |
+
+DryDock changes nothing on disk. In memory it takes over the creation of the Direct3D device, `Present`, the game's window procedure and seven input calls, and passes all of them on to whatever was there before.
+
+## Known risks
+
+| Risk | What we do |
+|---|---|
+| With SteamVR running, MotherVR may set up the picture differently | Not tested yet. If the log stops at "waiting for the game's Direct3D device", we find the swap chain another way |
+| The overlay may show only on the monitor, not in the headset | Expected. Step 6 |
+| The game is 32-bit and has limited memory | The plugin is tiny; pages live in the host |
+| Mods can run any code, like all Node programs | Pages are sandboxed. Node mods will not be, so the manager must say so plainly |

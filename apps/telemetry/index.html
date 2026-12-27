@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' drydock://ui; style-src 'self' 'unsafe-inline' drydock://theme">
+<title>Telemetry</title>
+<script src="drydock://ui/drydock-ui.js"></script>
+<dd-window title="Telemetry">
+  <dd-panel label="Location">
+    <dd-readout id="state" label="Game"></dd-readout>
+    <dd-readout id="level" label="Level"></dd-readout>
+    <dd-readout id="position" label="Position"></dd-readout>
+  </dd-panel>
+  <dd-panel label="Crew member">
+    <dd-readout id="health" label="Health"></dd-readout>
+    <dd-meter id="health-bar"></dd-meter>
+    <dd-readout id="stance" label="Stance"></dd-readout>
+    <dd-readout id="light" label="Light"></dd-readout>
+  </dd-panel>
+  <dd-panel label="Contact">
+    <dd-readout id="alien" label="Alien"></dd-readout>
+    <dd-readout id="menace" label="Menace"></dd-readout>
+    <dd-readout id="others" label="Others alive"></dd-readout>
+  </dd-panel>
+</dd-window>
+<script src="app.js"></script>
+</html>

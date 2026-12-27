@@ -1,0 +1,15 @@
+{
+  "name": "drydock-host",
+  "version": "0.1.0",
+  "private": true,
+  "description": "DryDock overlay host for Alien: Isolation",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "window": "electron . --window",
+    "test": "node --test"
+  },
+  "devDependencies": {
+    "electron": "44.7.0"
+  }
+}

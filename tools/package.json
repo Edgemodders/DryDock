@@ -1,0 +1,8 @@
+{
+  "name": "drydock-tools",
+  "private": true,
+  "description": "What building DryDock's download needs. The host's own dependencies are in host/.",
+  "devDependencies": {
+    "@electron/packager": "20.3.0"
+  }
+}
