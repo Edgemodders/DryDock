@@ -9,6 +9,8 @@ Newest first. What waits for the next release is under Unreleased.
 
 **New**
 
+- A switch in the launcher keeps the game from saving, so you can try something out without touching your campaign. Loading still works. It is off again the next time the game starts.
+- Double-click a window's title bar to roll the window up to it, and again to roll it down. DryDock remembers which ones are rolled up.
 - Windows over the game: web pages, drawn on the game's own picture, shared on the graphics card.
 - **Alien**, an app for how it behaves: how close it stays, how long it hunts, its senses, eyes, body and habits, what each difficulty adds, and its behaviour trees step by step. With styles to start from, such as Breathing room and Relentless.
 - **Resources**, **Ammo** and **Weapons**: how much the station hides and you can carry, endless ammo for the weapons you pick, and what each weapon does.

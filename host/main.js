@@ -9,7 +9,7 @@ const { net } = require('electron');
 const { Link, TYPE } = require('./link');
 const { Themes, DEFAULT } = require('./themes');
 const { findApps, fileInside } = require('./apps');
-const { keyEvent, mouseEvents, moved } = require('./input');
+const { keyEvent, mouseEvents, moved, sameTop } = require('./input');
 const { TrayIcon } = require('./tray');
 const { Mods } = require('./mods');
 const { Files, findGame } = require('./files');
@@ -41,7 +41,7 @@ const log = (text) => {
 const settingsFile = path.join(DATA, 'settings.json');
 let settings = {};
 try { settings = JSON.parse(fs.readFileSync(settingsFile, 'utf8')); } catch { /* first start */ }
-settings = { theme: DEFAULT, open: {}, on: {}, places: {}, pinned: {}, ...settings }; // the last four: by app id
+settings = { theme: DEFAULT, open: {}, on: {}, places: {}, pinned: {}, rolled: {}, ...settings }; // all but the theme: by app id
 function saveSettings() {
   fs.mkdirSync(DATA, { recursive: true });
   fs.writeFileSync(`${settingsFile}.new`, JSON.stringify(settings, null, 2));
@@ -117,6 +117,12 @@ async function answer(id, { n, what, args }) {
   } catch (e) { mods.send(id, { t: 'answer', n, error: e.message }); }
 }
 // Mods' changes to the game's settings files. A mod that is off has none in them.
+// The switch that keeps the game from saving (plugin/src/saves.cpp). The plugin has the switch; this is what it last said. null: no game.
+let saves = null, savesTold = 0;
+function setSaves(s) {
+  if (s && s.kept > (saves?.kept ?? 0) && Date.now() - savesTold > 10_000) { savesTold = Date.now(); notice({ from: 'DryDock', title: 'Not saved', text: `The game wanted to save (${s.last}). Nothing was written, because its saving is off.`, tone: 'warn' }); }
+  saves = s; toAll({ event: 'saves', saves });
+}
 let gameSince = fromGame ? Date.now() : 0;
 const files = new Files({
   game: process.env.DRYDOCK_GAME || findGame(__dirname), store: path.join(DATA, 'game-files'), log,
@@ -173,7 +179,7 @@ function reloadApps(dirs) {
     if (a.main && isOn(a)) mods.start(a); else if (old.main && !a.main) mods.stop(id);
     if (!w) continue;
     if (JSON.stringify(old.window) !== JSON.stringify(a.window)) { w.win.destroy(); openApp(a); continue; } // another size, page or place
-    w.app = a; w.size = { width: a.window.width, height: a.window.height };
+    w.app = a; w.full = { width: a.window.width, height: a.window.height }; w.size = shownSize(w);
     w.win.webContents.reloadIgnoringCache();
   }
   if (before.size !== apps.size) files.soon();
@@ -224,12 +230,17 @@ function sendPicture(w, image) {
   link.send(TYPE.RECT, Buffer.concat([head, image.toBitmap()]));
 }
 
+const TITLE = 38; // how high a rolled-up window is: the UI kit's title bar
+const isRolled = (w) => settings.rolled[w.app.id] === true && !w.app.window.hud;
+const shownSize = (w) => (isRolled(w) ? { width: w.full.width, height: TITLE } : w.full);
+const about = (w) => ({ event: 'window', pinned: isPinned(w), rolled: isRolled(w), windowed });
 const isPinned = (w) => w.app.window.hud || settings.pinned[w.app.id] === true;
 function placeOf(w) {
   const saved = settings.places[w.app.id];
   // A place counts from the window's anchor, so one that was saved for another anchor is somewhere else now. (The launcher moved before anchors were saved.)
   const same = saved && (saved.anchor ? saved.anchor === w.app.window.anchor : w.app.id !== 'launcher');
   const win = { ...w.app.window, ...w.size, ...(same && Number.isFinite(saved?.x) && Number.isFinite(saved?.y) && { x: saved.x, y: saved.y }) };
+  if (isRolled(w)) win.y = sameTop(win.anchor, win.y, w.full.height, TITLE); // places are saved for the whole window
   return { ...win, ...moved(win, 0, 0, screen ?? { width: 1920, height: 1080 }) }; // a smaller screen than last time must not hide it
 }
 function place(w, at = placeOf(w), raise = false) {
@@ -255,10 +266,20 @@ function openInGame(w) {
 
 // A page changes its own size. In the game the window follows with the first picture that fits, so nothing is ever drawn stretched.
 function resize(w, width, height) {
-  const size = { width: clamp(width, 80, 2048), height: clamp(height, 24, 1080) };
+  w.full = { width: clamp(width, 80, 2048), height: clamp(height, 24, 1080) };
+  fit(w);
+}
+function roll(w, rolled) { // to its title bar, or back
+  if (w.app.window.hud || isRolled(w) === rolled) return;
+  settings.rolled[w.app.id] = rolled; saveSettings();
+  w.win.webContents.send('drydock', about(w));
+  fit(w);
+}
+function fit(w) {
+  const size = shownSize(w);
   if (size.width === w.size.width && size.height === w.size.height) return;
   w.size = size;
-  if (windowed) { w.win.setContentSize(width, height); return; }
+  if (windowed) { w.win.setContentSize(size.width, size.height); return; }
   w.win.setContentSize(...pixels(w));
   if (!link.connected || !w.win.webContents.isPainting()) { place(w); return; }
   w.sizing = true;
@@ -283,7 +304,9 @@ function openApp(a) {
     webPreferences: { offscreen: windowed ? false : { useSharedTexture: gpu, deviceScaleFactor: 1 }, // in the game, sizes are ours; the tray menu follows Windows' display scale
       preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true },
   });
-  const w = { id: nextWindow++, app: a, win, held: {}, talk: {}, size: { width, height }, sizing: false };
+  const w = { id: nextWindow++, app: a, win, held: {}, talk: {}, full: { width, height }, sizing: false };
+  w.size = shownSize(w);
+  if (windowed && isRolled(w)) win.setContentSize(w.size.width, w.size.height);
   windows.set(w.id, w);
   const page_ = win.webContents;
   page_.setWindowOpenHandler(() => ({ action: 'deny' }));
@@ -294,7 +317,7 @@ function openApp(a) {
     if (bad && !a.builtin) mods.log(a.id, level, `${message} (${String(sourceId).replace(`drydock://${a.id}.app/`, '')}:${lineNumber})`, w.talk); // its maker looks in the mods' log
   });
   page_.on('render-process-gone', (event, d) => { if (d.reason !== 'clean-exit') log(`[${a.id}] page stopped: ${d.reason}`); });
-  page_.on('did-finish-load', () => { page_.send('drydock', { event: 'state', state: state() }); page_.send('drydock', { event: 'game', game }); page_.send('drydock', { event: 'window', pinned: isPinned(w), windowed }); page_.send('drydock', { event: 'shown', ...shown }); if (w.app.id === NOTICES) sendNotices(w); if (link.connected) openInGame(w); });
+  page_.on('did-finish-load', () => { page_.send('drydock', { event: 'state', state: state() }); page_.send('drydock', { event: 'game', game }); page_.send('drydock', { event: 'saves', saves }); page_.send('drydock', about(w)); page_.send('drydock', { event: 'shown', ...shown }); if (w.app.id === NOTICES) sendNotices(w); if (link.connected) openInGame(w); });
   if (!windowed) {
     page_.setFrameRate(FPS);
     // The page must believe it has the keyboard, while Windows' own focus stays with the game.
@@ -327,7 +350,7 @@ link.on('connected', () => {
   for (const w of windows.values()) openInGame(w);
   sendState(); tray?.refresh();
 });
-link.on('disconnected', () => { log('The game is gone'); gameSince = 0; files.soon(); screen = stats = drag = mouse = null; shown = { input: false, all: true }; toAll({ event: 'shown', ...shown }); waiting.clear(); release(() => true); setGame(null); sendState(); tray?.refresh(); if (fromGame) quitSoon(3000); });
+link.on('disconnected', () => { log('The game is gone'); gameSince = 0; files.soon(); screen = stats = drag = mouse = null; shown = { input: false, all: true }; toAll({ event: 'shown', ...shown }); waiting.clear(); release(() => true); setGame(null); setSaves(null); sendState(); tray?.refresh(); if (fromGame) quitSoon(3000); });
 link.on('problem', (e) => log(`Link: ${e.message}`));
 link.on('ready', () => {
   for (const [id, image] of [...waiting]) { if (!link.ready) break; waiting.delete(id); if (windows.has(id)) sendPicture(windows.get(id), image); }
@@ -335,6 +358,7 @@ link.on('ready', () => {
 link.on('message', (m) => {
   if (m.event === 'frame-done') release((f) => f === shared.get(m.frame));
   else if (m.event === 'game') setGame(m.game ?? null);
+  else if (m.event === 'saves') setSaves(m.saves ?? null);
   else if (m.event === 'stats') { stats = { fps: m.fps, cpuMs: m.cpuMs, cpuMsMax: m.cpuMsMax }; sendState(); }
   else if (m.event === 'screen') {
     screen = { width: m.width, height: m.height, backBufferWidth: m.backBufferWidth, backBufferHeight: m.backBufferHeight };
@@ -374,7 +398,10 @@ function startDrag(w) {
   drag = { w, sx: mouse.sx, sy: mouse.sy, from: { x, y }, at: null };
 }
 function endDrag() {
-  if (drag?.at) { settings.places[drag.w.app.id] = { x: drag.at.x, y: drag.at.y, anchor: drag.w.app.window.anchor }; saveSettings(); }
+  if (drag?.at) {
+    const { app: { id, window: { anchor } }, size, full } = drag.w;
+    settings.places[id] = { x: drag.at.x, y: sameTop(anchor, drag.at.y, size.height, full.height), anchor }; saveSettings();
+  }
   drag = null;
 }
 
@@ -390,14 +417,15 @@ ipcMain.handle('drydock:pin', (event, pinned) => {
   if (!w) return;
   settings.pinned[w.app.id] = pinned === true; saveSettings();
   place(w); wake(w);
-  w.win.webContents.send('drydock', { event: 'window', pinned: isPinned(w), windowed });
+  w.win.webContents.send('drydock', about(w));
 });
+ipcMain.handle('drydock:roll', (event, rolled) => { const w = caller(event); if (w) roll(w, rolled === true); });
 ipcMain.handle('drydock:send', (event, data) => { const w = caller(event); return !!w && mods.send(w.app.id, { t: 'page', data }); }); // to its own mod
 const describe = (a) => ({ id: a.id, name: a.name, version: a.version, author: a.author, description: a.description, dir: a.dir, builtin: a.builtin, node: !!a.main, changesGame: a.changesGame, window: !!a.window, hud: !!a.window?.hud, on: isOn(a), open: !!windowOf(a.id), changes: files.counts[a.id] ?? 0, ...mods.status(a.id) });
 const listApps = () => [...apps.values()].filter((a) => !a.hidden).map(describe);
 const restart = (id) => { const a = apps.get(id); if (!a?.main || !isOn(a)) return false; mods.start(a); return true; };
 const desk = makeDesk({
-  mine: MINE, docs: path.join(ROOT, 'docs'), data: DATA, keysFile: path.join(DATA, 'keys.json'), list: listApps, broken: () => broken, lines: () => mods.lines, setOn, setOpen, restart, windowOf,
+  mine: MINE, docs: path.join(ROOT, 'docs'), data: DATA, keysFile: path.join(DATA, 'keys.json'), list: listApps, broken: () => broken, lines: () => mods.lines, setOn, setOpen, restart, windowOf, isRolled, roll,
   seen: () => shown.all && !!windowOf('muthur'), safeStorage, clipboard: () => (process.env.DRYDOCK_DATA && process.env.DRYDOCK_CLIPBOARD) || clipboard.readText(), // a test must not touch the player's clipboard
 });
 ipcMain.handle('drydock:files', (event, what, ...args) => { const w = caller(event); if (!w) throw new Error('this window is closing'); return files.run(w.app.id, String(what), args); });
@@ -420,6 +448,7 @@ ipcMain.handle('drydock:apps:remove', builtin(async (id) => { // to the Recycle 
 ipcMain.handle('drydock:apps:open', builtin((id, open) => setOpen(id, open === true)));
 ipcMain.handle('drydock:apps:themes', builtin(() => themes.list()));
 ipcMain.handle('drydock:apps:theme', builtin((id) => setTheme(String(id))));
+ipcMain.handle('drydock:apps:saves', builtin((hold) => { log(hold === true ? 'Asked the game not to save' : 'Asked the game to save again'); link.json({ cmd: 'saves', hold: hold === true }); }));
 ipcMain.handle('drydock:apps:blink', builtin((on) => setBlink(on === true)));
 
 function setOpen(id, open) {

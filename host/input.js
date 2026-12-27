@@ -81,4 +81,10 @@ function moved(win, dx, dy, screen) {
   };
 }
 
-module.exports = { keyEvent, mouseEvents, moved };
+// A window's place counts from its anchor, so another height would move its title bar. This gives the place that keeps the top edge where it is.
+function sameTop(anchor, y, from, to) {
+  if (anchor.includes('bottom')) return y + from - to;
+  return ['left', 'center', 'right'].includes(anchor) ? y - (from - to) / 2 : y;
+}
+
+module.exports = { keyEvent, mouseEvents, moved, sameTop };

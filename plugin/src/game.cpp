@@ -5,6 +5,7 @@
 
 namespace drydock {
 void GameFrame() {
+    SavesFrame();
     static const auto* base = reinterpret_cast<const uint8_t*>(GetModuleHandleW(nullptr));
     static const game::Build* build = [] {
         const auto* b = GetConfig().read_game ? game::FindBuild(base) : nullptr;

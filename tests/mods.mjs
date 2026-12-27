@@ -66,6 +66,24 @@ if (manager) { // the first of "Yours" is picked: The crasher. Its first button 
   const before = JSON.parse(read('settings.json')).on.crasher; await click(manager, 345, Number(process.env.OFF_Y ?? 222));
   await soon('a mod can be turned off in the Mod Manager', () => before === 'node' && JSON.parse(read('settings.json')).on.crasher === false); await wait(500); save('manager-off', manager);
 }
+if (manager) { // rolled up it is only its title bar, in the same place; the host remembers it
+  const { window: id, y } = manager, now = () => game.windows.get(id), rolled = () => JSON.parse(read('settings.json')).rolled?.manager;
+  await game.twice(manager, 300, 18); await soon('a double-click on a title bar rolls the window up', () => rolled() === true && now().height === 38 && now().width === 820);
+  await wait(300); save('manager-rolled', now()); check('its title bar stays where it was', now().y === (now().anchor === 'center' ? y - (640 - 38) / 2 : y));
+  await game.twice(now(), 763, 18); check('a double-click on a button there does not', now() === undefined || now().height === 38);
+  if (now()) { await game.twice(now(), 300, 18); await soon('and the next one rolls it down', () => rolled() === false && now().height === 640 && now().y === y); }
+}
+{ // the no-save switch, in the launcher
+  const launcher = () => [...game.windows.values()].find((w) => w.anchor === 'bottom-left' && w.x === 16 && w.width !== 820);
+  await click(launcher(), 100, 22); await soon('the launcher opens', () => launcher().height === 720); await wait(500); save('launcher', launcher());
+  const y = Number(process.env.HOLD_Y ?? 505);
+  await click(launcher(), 220, y); await soon('the launcher can stop the game from saving', () => game.saves.wanted); await wait(400); save('launcher-held', launcher());
+  game.send({ event: 'saves', saves: Object.assign(game.saves, { kept: 1, last: 'checkpoint' }) }); await soon('a save that was kept back is told', () => sized(520, 400)); await wait(400); save('not-saved', sized(520, 400)); save('launcher-kept', launcher());
+  await click(launcher(), 100, 698); await soon('closed, the button says that nothing is saved', () => launcher().height === 44 && launcher().width === 250); await wait(400); save('button-held', launcher());
+  await click(launcher(), 100, 22); await soon('and it opens again', () => launcher().height === 720); await wait(300);
+  await click(launcher(), 220, y); await wait(400); check('saving again asks once more', game.saves.wanted); save('launcher-sure', launcher());
+  await click(launcher(), 220, y); await soon('and then the game saves again', () => !game.saves.wanted);
+}
 check('no page and nothing in the host reported a problem', !/\] (error|warning):|page stopped|TypeError|Uncaught/.test(hostLog()));
 if (bad) console.log(`--- host\n${hostLog()}\n--- mods\n${log().split('\n').filter((l) => !l.includes('[noisy]')).slice(-40).join('\n')}`);
 host.kill(); await wait(4500); // by force, as if it had crashed: the hung mod must not stay behind

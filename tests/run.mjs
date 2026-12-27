@@ -47,7 +47,7 @@ game.on('exit', (code) => {
     check('a button can be clicked', hostLog.includes('button clicked')); check('the wheel scrolls', hostLog.includes('scrolled'));
     check('clicking a window brings it to the front', hostLog.split('below pressed').length === 3);
     const saved = JSON.parse(readFileSync(path.join(data, 'settings.json'), 'utf8'));
-    check('a window can be moved, and its place is saved', Math.abs(saved.places?.typing?.x - 600) <= 1 && Math.abs(saved.places?.typing?.y - 550) <= 1); check('a pin is saved', saved.pinned?.typing === true);
+    check('a window can be moved, and its place is saved', Math.abs(saved.places?.typing?.x - 600) <= 1 && Math.abs(saved.places?.typing?.y - 550) <= 1); check('a rolled-up window is down again', saved.rolled?.typing === false); check('a pin is saved', saved.pinned?.typing === true);
   }
   process.exitCode = code || (bad ? 1 : 0);
 });

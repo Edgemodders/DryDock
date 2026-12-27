@@ -17,7 +17,7 @@ const READ = `(() => {
   return out.join('\\n').slice(0, 6000);
 })()`;
 
-module.exports = ({ mine, docs, data, keysFile, list, broken, lines, setOn, setOpen, restart, windowOf, seen, clipboard, safeStorage }) => {
+module.exports = ({ mine, docs, data, keysFile, list, broken, lines, setOn, setOpen, restart, windowOf, isRolled, roll, seen, clipboard, safeStorage }) => {
   const readKeys = () => { try { return JSON.parse(fs.readFileSync(keysFile, 'utf8')); } catch { return {}; } };
   const known = (id) => { const a = list().find((x) => x.id === id); if (!a) throw new Error(`there is no app or mod called "${id}"`); return a; };
   return {
@@ -34,6 +34,7 @@ module.exports = ({ mine, docs, data, keysFile, list, broken, lines, setOn, setO
       const a = known(id), w = windowOf(id);
       if (!w) throw new Error(a.window ? `${a.name}'s window is not open` : `${a.name} has no window`);
       const page = w.win.webContents;
+      if (isRolled(w)) { roll(w, false); await new Promise((r) => setTimeout(r, 300)); } // only its title bar shows: the player asked for a look
       const text = await page.executeJavaScript(READ);
       let picture = null;
       try { picture = (await page.debugger.sendCommand('Page.captureScreenshot', { format: 'png', clip: { x: 0, y: 0, width: w.size.width, height: w.size.height, scale: 1 } })).data; } catch { /* the text is enough */ }

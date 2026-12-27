@@ -45,11 +45,12 @@ These follow the player's theme: `dd-window`, `dd-panel` (`label`), `dd-readout`
 
 | Call | What it does |
 |---|---|
-| `drydock.on(fn)` | Calls `fn` with every message below. The newest `state`, `window` and `game` come at once |
+| `drydock.on(fn)` | Calls `fn` with every message below. The newest `state`, `window`, `game` and `saves` come at once |
 | `drydock.state()` | The same as the `state` message, when you ask |
 | `drydock.send(data)` | Sends something to this app's own Node mod |
 | `drydock.close()` | Closes the window |
 | `drydock.resize(400, 300)` | Changes the window's size |
+| `drydock.roll(true)` | Rolls the window up to its title bar. A `dd-window` does this itself on a double-click |
 | `drydock.pin(true)` | Keeps the window visible while the player plays |
 | `drydock.files` | [Changes the game's settings](files.html) |
 
@@ -59,7 +60,8 @@ These follow the player's theme: `dd-window`, `dd-panel` (`label`), `dd-readout`
 | `{ event: 'game', game }` | What the game is doing (below), four times a second. `null` when the game is gone |
 | `{ event: 'shown', input, all }` | `input`: the windows have the mouse and keyboard. `all`: not only the pinned ones show |
 | `{ event: 'mod', data }` | What this app's Node mod sent |
-| `{ event: 'window', pinned }` | This window was pinned or let go |
+| `{ event: 'window', pinned, rolled }` | This window was pinned or let go, rolled up or down |
+| `{ event: 'saves', saves }` | The switch that keeps the game from saving: `held` (nothing is written now), `wanted`, `kept` (how many saves were kept back), `last` and `problem` (why there is no switch, or empty). `null` without the game |
 | `{ event: 'theme', id, css }` | Another theme. The UI kit uses it for you |
 
 ## What the game tells
@@ -85,4 +87,4 @@ The addresses behind this come from [OpenCAGE](https://github.com/MattFiler/Open
 
 ## Rules
 
-A page cannot open other pages or read files outside its folder, and it runs in Chromium's sandbox. Only the built-in apps can open other apps or change the theme.
+A page cannot open other pages or read files outside its folder, and it runs in Chromium's sandbox. Only the built-in apps can open other apps, change the theme or keep the game from saving.

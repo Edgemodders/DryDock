@@ -29,7 +29,19 @@ A small line on each slider marks how the game came. The arrow beside a row puts
 - If another tool or Steam changes a file, DryDock takes that version as the new original and puts your changes into it.
 - **Before you remove DryDock**, use **Put originals back** in each app. If you forgot, let Steam verify the game's files.
 
-Saves are not touched. Things already hidden in a level you started stay as they are.
+These apps do not touch your saves. Things already hidden in a level you started stay as they are.
+
+## Try it without risking your campaign
+
+The game saves by itself at checkpoints, also while you try something out. To prevent that, open the DryDock button in the main menu and press **Stop saving** before you load your game.
+
+- The game goes on as if it had saved, but nothing is written: no checkpoints, no progress, no settings, and nothing in the Steam Cloud. Loading still works.
+- The button says **NO SAVE** meanwhile, and a short message tells you when a save was kept back.
+- It lasts until you close the game. The next time, the game saves as usual.
+- **Before you press Save again, load your last real save.** Otherwise the next checkpoint keeps what you did meanwhile.
+- The game's own list may show saves that were never written, until you start it again.
+
+> Checked against the game's own code, but not yet in play. Until someone has seen it hold in a real level, back up your saves first.
 
 > These apps are checked against the real files, but not yet played with. Tell us what feels wrong.
 

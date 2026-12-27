@@ -49,7 +49,7 @@ Sizes are REDnode's, in lines, to show what "small" has to beat.
 | 4. Mod Manager | Mods on and off, their errors and their log | **Works in the real game** (same test) |
 | 5. MUTHUR | An assistant in the game that writes, runs and fixes mods with the player | Its window works in the real game. Tested with stand-ins; not yet used with the real Claude or OpenCode's models |
 | 6. Settings | Apps change the game's settings files: the Alien, loot, ammo and weapons. The originals are kept | Tested on copies of the real files (2026-12-27); not yet played with |
-| 7. Game commands (**next**) | Mods can change something in the game. First a switch that keeps it from saving, so a test cannot harm a campaign. Then settings that count at once, without a restart | |
+| 7. Game commands (**now**) | Mods can change something in the game. First a switch that keeps it from saving, so a test cannot harm a campaign. **Next:** settings that count at once, without a restart | The switch is built, and tested on the game's own code outside the game (2026-12-27); not yet seen in the game |
 | 8. Mod Editor | | |
 | 9. Headset | The same windows as SteamVR panels, so they show in MotherVR | |
 
@@ -66,14 +66,15 @@ Sizes are REDnode's, in lines, to show what "small" has to beat.
 The engine (CATHODE) has no list of its own functions to call by name, as Cyberpunk has. What we know of it comes from [OpenCAGE](https://github.com/MattFiler/OpenCAGE), whose runtime tools moved into its main, MIT-licensed repo in October 2026.
 
 - **Built: reading.** `plugin/src/game_read.hpp` reads the level, the player and the nearest Alien four times a second, on the Steam, GOG and Epic releases, and changes nothing. An `AI.exe` it does not know is left unread.
-- **Next: script commands.** OpenCAGE's runtime tools can call the methods of a level's script objects while it runs (`start`, `trigger`...). Mods will need the same.
+- **Built: the no-save switch.** `plugin/src/saves.cpp` puts a jump at the start of up to 15 of the game's functions, before any of the game's code runs, and passes everything on until the switch is on. If one of them does not look as expected, none is changed and the launcher says why.
+- **Later: script commands.** OpenCAGE's runtime tools can call the methods of a level's script objects while it runs (`start`, `trigger`...). Mods will need the same.
 
 ### What we took from OpenCAGE, and what we could take next
 
 | In OpenCAGE's runtime tools | For DryDock |
 |---|---|
 | Where the level, player, clock and characters are, in three releases | **Built**: Telemetry, and the `game` message every app gets |
-| A game-wide "do not write saves" switch | Good, and needed before any mod may change something: a test cannot harm a real campaign |
+| A game-wide "do not write saves" switch | **Built**: `plugin/src/saves.cpp`, in the launcher |
 | Pause, step and game speed | Good: pausing while the windows have the input is an obvious wish |
 | Restart the level, load a level, jump to a checkpoint | Good, as an app for modders |
 | Script objects: call, trigger, and hear what they do | The heart of step 7 |
@@ -92,7 +93,7 @@ The game loads several system DLLs by name, and each name can be used by one mod
 | `d3d11.dll` | OpenCAGE's runtime tools (an ASI loader) and Alias Isolation |
 | `winmm.dll` | Free: for the ASI loader that loads DryDock and any other `.asi` mod |
 
-On disk DryDock changes only the settings files its apps are asked to change, and keeps the originals ([how](files.html)). In memory it takes over the creation of the Direct3D device, `Present`, the game's window procedure and seven input calls, and passes all of them on to whatever was there before.
+On disk DryDock changes only the settings files its apps are asked to change, and keeps the originals ([how](files.html)). In memory it takes over the creation of the Direct3D device, `Present`, the game's window procedure, seven input calls, and the game's functions and file calls that save, and passes all of them on to whatever was there before.
 
 ## Known risks
 
@@ -102,5 +103,6 @@ On disk DryDock changes only the settings files its apps are asked to change, an
 | The overlay may show only on the monitor, not in the headset | Expected. Step 9 |
 | The game is 32-bit and has limited memory | The plugin is tiny; pages live in the host |
 | A game update, Steam or another tool replaces a settings file we changed | We notice, take the new one as the original and put the changes into it. If something is no longer there, that change is left out and the app says so |
+| The no-save switch lets something through, or upsets the game | It stops saving at four levels, is off at every start, and `SaveSwitch=0` in `drydock.ini` leaves it out. OpenCAGE stops saves at the same places. Not yet seen in the real game, so back up your saves first |
 | Mods can run any code, like all Node programs | Pages are sandboxed. Node mods are not, so one stays off until the player turns it on, and the Mod Manager says why |
 | One start of the game ended after four seconds (2026-12-27, 11:22), with DryDock's first picture just drawn | Not explained, and not seen again in the stand-in. The log now tells how the game ended and keeps the one before |

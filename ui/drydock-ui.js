@@ -65,14 +65,17 @@ button:hover, button:focus-visible { opacity: 1; outline: 1px solid currentColor
 .g4 { opacity: .22; } .g1, .g2, .g3 { animation: lamp var(--dd-lamp-blink) step-end infinite; } .g2 { animation-duration: calc(var(--dd-lamp-blink) * 1.7); animation-delay: -1s; } .g3 { animation-duration: calc(var(--dd-lamp-blink) * 2.3); animation-delay: -3s; }
 @keyframes lamp { 0% { opacity: 1; } 55% { opacity: .22; } 70% { opacity: 1; } 80% { opacity: .22; } }
 main { position: relative; flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 12px; padding: calc(14px - var(--dd-frame) * .4) calc(16px - var(--dd-frame) * .4) calc(18px - var(--dd-frame) * .8); scrollbar-color: var(--dd-line) transparent; }
+:host([rolled]) { --shape: polygon(var(--dd-cut) 0, 100% 0, 100% 100%, 0 100%, 0 var(--dd-cut)); } :host([rolled]) :is(.stripe, .screen, .chin, .scan) { display: none; }
 .scan { position: absolute; inset: 0; margin: min(var(--dd-frame) * 9, 45px) var(--dd-frame) calc(var(--dd-frame) * 2); pointer-events: none; opacity: var(--dd-scan); background: repeating-linear-gradient(180deg, rgba(0,0,0,.28) 0 1px, transparent 1px 3px); clip-path: var(--shape); }`,
   `<div class="plate"></div><header part="title"><span class="t"></span><div class="lamps">${lamps}</div><slot name="status"></slot><button class="pin" title="Keep visible while playing" aria-label="Keep visible while playing" aria-pressed="false" hidden><svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor"><path d="M3 0h6v1.5H8.2v3.7L10 7v1H6.6v4H5.4V8H2V7l1.8-1.8V1.5H3z"/></svg></button><button class="close" title="Close" aria-label="Close">×</button></header><div class="stripe"></div><div class="screen"><main><slot></slot></main></div><div class="lamps chin">${lamps}</div><div class="scan"></div>`,
   { watch: ['title', 'fixed'],
     setup() {
       const pin = this.$('.pin');
       pin.onclick = () => window.drydock?.pin(pin.getAttribute('aria-pressed') !== 'true');
-      window.drydock?.on((m) => { if (m.event === 'window') { pin.setAttribute('aria-pressed', m.pinned); pin.hidden = m.windowed || this.hasAttribute('fixed'); } });
+      window.drydock?.on((m) => { if (m.event === 'window') { pin.setAttribute('aria-pressed', m.pinned); pin.hidden = m.windowed || this.hasAttribute('fixed'); this.toggleAttribute('rolled', !!m.rolled); } });
       this.$('header').addEventListener('pointerdown', (e) => { if (e.button === 0 && !e.composedPath().some((n) => n.localName === 'button')) window.drydock?.drag(); });
+      // A double-click rolls the window up to its title bar, and down again
+      this.$('header').addEventListener('dblclick', (e) => { if (!this.hasAttribute('fixed') && !e.composedPath().some((n) => n.localName === 'button')) window.drydock?.roll(!this.hasAttribute('rolled')); });
       this.$('.close').onclick = () => { if (this.dispatchEvent(new Event('close', { cancelable: true }))) window.drydock?.close(); };
     },
     update() { this.$('.t').textContent = this.getAttribute('title') ?? ''; this.$('.close').hidden = this.hasAttribute('fixed'); } });

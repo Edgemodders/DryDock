@@ -53,8 +53,8 @@ Checked on copies of the real files: every address the apps use exists, the righ
 
 All in `Source/OpenCAGE.RuntimeUtils` of [OpenCAGE](https://github.com/MattFiler/OpenCAGE) (we read commit `b8c8ea9`, 2026-10-29). Take the facts, write our own code, and mind the files `CLAUDE.md` says not to copy from.
 
-1. **Do not write saves:** `GAME_SAVES.h` explains four levels: the game's own save calls, the save queue, Steam Cloud, and the file calls. All four are needed. This comes before any other command.
-2. **Alien settings without a restart:** `AI_CONFIGS.cpp` reads the three folders above again in the running game, and says what each Alien then has to work out anew. `AI_TUNING.cpp` and `AI_ALIEN.cpp` change single numbers. Our plugin only reads so far, so this needs the first calls into the game, on its own thread and at a safe moment.
+1. **Do not write saves:** built (`plugin/src/saves.cpp`), from what `GAME_SAVES.h` and `.cpp` explain. Not known yet: what the game loads after a death when its last checkpoint was kept back.
+2. **Alien settings without a restart:** `AI_CONFIGS.cpp` reads the three folders above again in the running game, and says what each Alien then has to work out anew. `AI_TUNING.cpp` and `AI_ALIEN.cpp` change single numbers. This needs our first calls into the game, on its own thread and at a safe moment. `QueueStep` in `saves.cpp` runs there every frame.
 3. **What it is thinking:** `BT_DEBUG.cpp` follows the running behaviour tree. It could light up the current step on the Alien app's tree page.
 
 The addresses there are for the Steam release; `plugin/src/game_read.hpp` shows how we handle Steam, GOG and Epic.

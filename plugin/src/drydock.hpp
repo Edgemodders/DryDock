@@ -17,7 +17,7 @@ void Doing(const char* what); // inside the game's frame: what we are busy with,
 std::wstring DataFolder(); // the DryDock folder beside the plugin
 void* PatchImport(const char* dll, const char* name, void* replacement); // returns what was there, or null
 
-struct Config { int toggle_key = VK_F10; bool placeholder = true, read_game = true, start_host = true; };
+struct Config { int toggle_key = VK_F10; bool placeholder = true, read_game = true, save_switch = true, start_host = true; };
 const Config& GetConfig();
 
 // ---- compositor.cpp: draws the windows on the game's picture
@@ -32,6 +32,14 @@ void SetCursorShape(const std::string& type);
 
 // ---- game.cpp: what the game is doing, for the host
 void GameFrame(); // every frame
+
+// ---- saves.cpp: the switch that keeps the game from saving
+namespace game { struct Build; }
+void HookSaves(uint8_t* base, const game::Build* build); // before the game's own code runs. build: null when it is not known
+void SavesOff(const char* why); // instead of that
+void HoldSaves(bool hold);
+void TellSaves(); // a host just connected
+void SavesFrame(); // every frame
 
 // ---- link.cpp: the pipe to the host program
 void StartLink();

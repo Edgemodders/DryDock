@@ -17,7 +17,7 @@ DryDock draws windows over *Alien: Isolation* while you play. Each window is a w
 
 | Part | What you get |
 |---|---|
-| **Windows in the game** | Press **F10** and the mouse and keyboard belong to the windows; press it again and they belong to the game. Drag a window by its title bar, or pin it to keep it visible while you play |
+| **Windows in the game** | Press **F10** and the mouse and keyboard belong to the windows; press it again and they belong to the game. Drag a window by its title bar, double-click the bar to roll it up, or pin it to keep it visible while you play |
 | **Apps** | A launcher, Ship status, and Telemetry: the level, your health and stance, and how close the Alien is. Add your own by dropping in a folder |
 | **MUTHUR** | An assistant in the game. Tell it what you want to see, and it writes the mod with you, with Claude or a free model |
 | **Themes** | Four come with it, one of them the MUTHUR computer room. A theme is one small file, and saving it changes every open window at once |

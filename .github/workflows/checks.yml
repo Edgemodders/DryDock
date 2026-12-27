@@ -36,6 +36,8 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - name: Test the game reader
         run: .\plugin\build\game_test.exe
+      - name: Test the switch that keeps the game from saving
+        run: .\plugin\build\saves_test.exe
       - name: Test the host
         run: node --test
         working-directory: host

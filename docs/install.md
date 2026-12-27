@@ -14,6 +14,8 @@ You need the PC version of *Alien: Isolation* and 64-bit Windows 10 or 11.
 
 **F10** gives the mouse and keyboard to the windows, and F10 again gives them back. The game is not paused meanwhile, and it still reacts to a controller.
 
+Drag a window by its title bar. A double-click on the bar rolls the window up to it, and another one down again.
+
 ## The icon beside the clock
 
 Click it to open and close apps, pick a theme, open the log or your own apps folder, or quit. Windows may hide it behind the small arrow; drag it out to keep it in view.
@@ -44,6 +46,7 @@ Placeholder=1    ; 0: no steel plate while DryDock.exe is not running
 
 [Game]
 Read=1           ; 0: read nothing from the game. Telemetry stays empty
+SaveSwitch=1     ; 0: leave out the switch that keeps the game from saving
 
 [Host]
 Start=1          ; 0: do not start DryDock.exe with the game

@@ -1,14 +1,16 @@
 'use strict';
 const el = (tag, text) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; return e; };
 const $ = (id) => document.getElementById(id);
-const CLOSED = [190, 44], OPEN = [440, 620];
+const CLOSED = [190, 44], WIDE = [250, 44], OPEN = [440, 720];
 let theme = '', blink = true;
+let saves = null, sure = false; // saves: what the game last said about the switch that keeps it from saving
 
 function show(open) {
   $('panel').hidden = !open;
   $('toggle').toggleAttribute('active', open); $('toggle').setAttribute('aria-expanded', open);
-  drydock.resize(...(open ? OPEN : CLOSED));
+  size();
 }
+const size = () => drydock.resize(...(!$('panel').hidden ? OPEN : saves?.held ? WIDE : CLOSED));
 $('toggle').onclick = () => show($('panel').hidden);
 document.querySelector('.grip').onpointerdown = (e) => { if (e.button === 0) drydock.drag(); };
 
@@ -41,7 +43,28 @@ async function draw() {
   lamps.onclick = () => drydock.apps.setBlink(!blink);
 }
 
+// The switch that keeps the game from saving. Turning it off asks once more: from then on, what happened meanwhile can be saved.
+function drawSaves() {
+  const { problem, wanted, held, kept, last } = saves ?? {}, on = !!(wanted || held);
+  if (!on) sure = false;
+  $('saving').hidden = !saves; $('saving').classList.toggle('on', on && !problem);
+  if ($('nosave').hidden !== !held) { $('nosave').hidden = !held; $('key').hidden = !!held; document.querySelector('.tab').classList.toggle('wide', !!held); size(); }
+  $('hold').hidden = !!problem;
+  $('hold').textContent = !on ? 'Stop saving' : sure ? 'Yes, save again' : 'Save again'; $('hold').toggleAttribute('active', on);
+  $('saves').textContent = problem ? `The game saves as usual. DryDock cannot stop it: ${problem}`
+    : sure ? 'Load your last real save first. Otherwise the next checkpoint keeps what you did since.'
+    : wanted !== held ? 'One moment: the game finishes what it is doing.'
+    : held ? `Nothing is saved until you close the game: no checkpoints, no progress, no settings.${kept ? ` Kept back: ${kept}, the last one: ${last}.` : ''}`
+    : 'The game saves as usual. Stop it before you try something out, and your campaign stays as it is.';
+}
+$('hold').onclick = () => {
+  const on = saves.wanted || saves.held;
+  if (on && !sure) { sure = true; drawSaves(); return; }
+  sure = false; drydock.apps.holdSaves(!on);
+};
+
 drydock.on((m) => {
+  if (m.event === 'saves') { saves = m.saves; drawSaves(); }
   if (m.event === 'shown') $('key').textContent = m.input ? '' : 'F10'; // the button works once the windows have the mouse
   if (m.event === 'state' && (m.state.theme !== theme || m.state.blink !== blink)) { ({ theme, blink } = m.state); draw(); }
   if (m.event === 'apps' || m.event === 'theme') draw();

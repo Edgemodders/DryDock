@@ -15,13 +15,13 @@ A windowed overlay for *Alien: Isolation* (PC) that runs its own apps on top of 
 **[Read the docs](https://aliendrydock.ai/)** &middot; [Change the game](https://aliendrydock.ai/tuning.html) &middot; [Make an app](https://aliendrydock.ai/apps.html) &middot; [Make a theme](https://aliendrydock.ai/themes.html) &middot; [MUTHUR](https://aliendrydock.ai/muthur.html) &middot; [Design and plan](https://aliendrydock.ai/design.html)
 
 > [!NOTE]
-> **Status: 0.1.0 in development, not released yet.** Drawing, mouse, keyboard and themes work in the real game, at the main menu, beside MotherVR with SteamVR off. The tray app, the launcher button, the Mod Manager and MUTHUR's window work there too. The game readings, Node mods, and the apps that change the Alien, loot, ammo and weapons pass their tests outside the game. Not tested yet: playing with those changes, MUTHUR with the real Claude and OpenCode, playing a level, and VR.
+> **Status: 0.1.0 in development, not released yet.** Drawing, mouse, keyboard and themes work in the real game, at the main menu, beside MotherVR with SteamVR off. The tray app, the launcher button, the Mod Manager and MUTHUR's window work there too. The game readings, Node mods, and the apps that change the Alien, loot, ammo and weapons pass their tests outside the game. Not tested yet: the switch that keeps the game from saving, playing with those changes, MUTHUR with the real Claude and OpenCode, playing a level, and VR.
 
-**F10** gives the mouse and keyboard to the windows, and F10 again gives them back to the game. Drag a window by its title bar. The pin keeps a window visible while you play.
+**F10** gives the mouse and keyboard to the windows, and F10 again gives them back to the game. Drag a window by its title bar, and double-click the bar to roll the window up. The pin keeps a window visible while you play.
 
 | Folder | What it is |
 |---|---|
-| `plugin/` | The small part inside the game (32-bit C++, `DryDock.asi`): draws the windows, passes them the mouse and keyboard, and reads what the game is doing |
+| `plugin/` | The small part inside the game (32-bit C++, `DryDock.asi`): draws the windows, passes them the mouse and keyboard, reads what the game is doing, and can keep it from saving |
 | `host/` | The tray app beside the game (Electron and Node): runs the apps, the Node mods and the themes |
 | `ui/` | The UI kit: web components that follow the theme |
 | `themes/`, `apps/` | The built-in themes and apps |
@@ -52,6 +52,7 @@ Needs Visual Studio Build Tools 2022 with C++, and Node 22 or newer. Run `build.
 |---|---|
 | `plugin\build.bat` | Builds `plugin\build\DryDock.asi` and the test programs |
 | `plugin\build\game_test.exe` | Checks the game reader against a made-up `AI.exe` |
+| `plugin\build\saves_test.exe [<AI.exe>]` | Checks the switch that keeps the game from saving, with a made-up `AI.exe`. With the real one it also runs the game's own save queue, in the test's memory only |
 | `cd host` and `npm test` | The host's own tests |
 | `node tests\run.mjs <empty folder>` | The stand-in game, the plugin and the host together; saves pictures. Add `input` for mouse and keyboard (only messages to its own hidden window), and `srgb`, `msaa`, `plain`, `4k`, `theme=terminal` or `loader=<dll>` for those cases |
 | `node tests\mods.mjs <empty folder>` | Node mods, notices, hot reload and the Mod Manager, with a made-up game. Needs no graphics card |

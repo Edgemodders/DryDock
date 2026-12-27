@@ -7,7 +7,7 @@ const os = require('node:os');
 const { Decoder, encode, TYPE } = require('../link');
 const { Themes, parseTheme, TOKENS } = require('../themes');
 const { parseApp, findApps, fileInside } = require('../apps');
-const { keyEvent, mouseEvents, moved } = require('../input');
+const { keyEvent, mouseEvents, moved, sameTop } = require('../input');
 const { trayMenu, tooltip } = require('../tray');
 const ROOT = path.join(__dirname, '..', '..');
 
@@ -75,6 +75,15 @@ test('a dragged window stays on the screen and keeps its anchor', () => {
   assert.deepEqual(moved({ ...win, anchor: 'top', x: 0, y: 24 }, 10, 0, screen), { x: 10, y: 24 }); assert.deepEqual(moved({ ...win, anchor: 'right', x: 16, y: 0 }, 0, 5, screen), { x: 16, y: 5 });
   assert.deepEqual(moved({ ...win, anchor: 'top-left' }, 1e6, 1e6, screen), { x: 1520, y: 780 });
   assert.deepEqual(moved({ ...win, anchor: 'top-left', width: 3000 }, 50, -500, screen), { x: 0, y: 0 });
+});
+test('a window that rolls up keeps its title bar where it is', () => {
+  const screen = { width: 1920, height: 1080 };
+  for (const anchor of ['top-left', 'top', 'right', 'center', 'bottom', 'bottom-left']) {
+    const top = (y, height) => (anchor.includes('bottom') ? 1080 - height - y : ['right', 'center'].includes(anchor) ? (1080 - height) / 2 + y : y);
+    const y = sameTop(anchor, 40, 300, 38);
+    assert.equal(top(y, 38), top(40, 300), anchor); assert.equal(sameTop(anchor, y, 38, 300), 40, anchor);
+    assert.deepEqual(moved({ anchor, width: 400, height: 38, x: 0, y }, 0, 0, screen).y, Math.round(y), anchor);
+  }
 });
 test('keys become the right page events', () => {
   assert.deepEqual(keyEvent({ kind: 'down', code: 65, mods: 2, repeat: false }), { type: 'rawKeyDown', windowsVirtualKeyCode: 65, key: 'a', code: 'KeyA', modifiers: 2, autoRepeat: false });
