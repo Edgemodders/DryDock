@@ -1,0 +1,8 @@
+{
+  "id": "low-health",
+  "name": "Low health",
+  "version": "1.0.0",
+  "author": "DryDock",
+  "description": "Warns you when your health drops below 30%.",
+  "main": "mod.mjs"
+}

@@ -1,9 +1,9 @@
 {
   "id": "launcher",
   "name": "Launcher",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "author": "DryDock",
-  "description": "Opens and closes apps, and picks the theme.",
+  "description": "The DryDock button: opens and closes apps, and picks the theme.",
   "open": true,
-  "window": { "page": "index.html", "width": 440, "height": 485, "anchor": "top-left", "x": 40, "y": 40 }
+  "window": { "page": "index.html", "width": 190, "height": 44, "anchor": "bottom-left", "x": 16, "y": 16 }
 }

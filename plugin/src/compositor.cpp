@@ -242,8 +242,11 @@ HRESULT STDMETHODCALLTYPE HookedPresent(IDXGISwapChain* chain, UINT interval, UI
     if (!(flags & DXGI_PRESENT_TEST)) {
         std::scoped_lock _{g_mutex};
         LARGE_INTEGER a, b; QueryPerformanceCounter(&a);
+        Doing("drawing");
         Render(chain);
+        Doing("reading the game");
         GameFrame();
+        Doing(nullptr);
         QueryPerformanceCounter(&b);
         const double ms = Seconds(a, b) * 1000;
         g_frames++; g_cost += ms; g_worst = std::max(g_worst, ms);

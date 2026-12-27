@@ -22,9 +22,10 @@ A windowed overlay for *Alien: Isolation* (PC) that runs its own apps on top of 
 | Folder | What it is |
 |---|---|
 | `plugin/` | The small part inside the game (32-bit C++, `DryDock.asi`): draws the windows, passes them the mouse and keyboard, and reads what the game is doing |
-| `host/` | The tray app beside the game (Electron and Node): runs the apps and themes |
+| `host/` | The tray app beside the game (Electron and Node): runs the apps, the Node mods and the themes |
 | `ui/` | The UI kit: web components that follow the theme |
 | `themes/`, `apps/` | The built-in themes and apps |
+| `examples/` | A small Node mod to start from |
 | `tests/` | A stand-in for the game, so all of this can be tested without it |
 | `docs/` | The docs site |
 | `tools/` | The download, the release scripts and the brand pictures |
@@ -51,13 +52,14 @@ Needs Visual Studio Build Tools 2022 with C++, and Node 22 or newer. Run `build.
 | `plugin\build.bat` | Builds `plugin\build\DryDock.asi` and the test programs |
 | `plugin\build\game_test.exe` | Checks the game reader against a made-up `AI.exe` |
 | `cd host` and `npm test` | The host's own tests |
-| `node tests\run.mjs <empty folder>` | The stand-in game, the plugin and the host together; saves pictures. Add `input` for mouse and keyboard (only messages to its own hidden window), and `srgb`, `msaa`, `plain`, `theme=terminal` or `loader=<dll>` for those cases |
+| `node tests\run.mjs <empty folder>` | The stand-in game, the plugin and the host together; saves pictures. Add `input` for mouse and keyboard (only messages to its own hidden window), and `srgb`, `msaa`, `plain`, `4k`, `theme=terminal` or `loader=<dll>` for those cases |
+| `node tests\mods.mjs <empty folder>` | Node mods, notices, hot reload and the Mod Manager, with a made-up game. Needs no graphics card |
 | `node tools\nexus\check.mjs` | Tests the Nexus upload against a stand-in for Nexus |
 | `cd tools`, `npm ci`, `node release\package.mjs` | Builds the download, `build\release\DryDock-<version>.zip` |
 | `node tests\packaged.mjs build\release\game <empty folder>` | Checks that download: the plugin starts `DryDock.exe`, which closes after the game |
 | `host\node_modules\electron\dist\electron.exe tools\brand\render.cjs` | Draws the brand pictures and icons again |
 
-The two tests with the stand-in need a real graphics card, so GitHub does not run them.
+`run.mjs` and `packaged.mjs` need a real graphics card, so GitHub does not run them.
 
 ## Release
 

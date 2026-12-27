@@ -1,0 +1,42 @@
+// What a Node mod gets from `import { game, page, notify, mod } from 'drydock'`. See docs/mods.md.
+const host = globalThis[Symbol.for('drydock.mod')];
+if (!host) throw new Error("'drydock' only works inside a DryDock mod");
+const call = (fns, ...args) => { for (const fn of [...fns]) fn(...args); };
+
+// ---- the game: reading only
+const onGame = { update: new Set(), state: new Set(), level: new Set() };
+let now = null;
+export const game = {
+  get now() { return now; }, // the newest reading, or null while the game is not there
+  // 'update' (game), four times a second. 'state' (state, before) and 'level' (level, before), when they change.
+  on(event, fn) {
+    if (!onGame[event]) throw new Error(`game.on knows ${Object.keys(onGame).join(', ')}, not "${event}"`);
+    onGame[event].add(fn);
+    return () => onGame[event].delete(fn);
+  },
+};
+
+// ---- this mod's own window
+const onPage = new Set();
+export const page = {
+  send: (data) => host.send({ t: 'page', data }), // the page gets { event: 'mod', data }
+  on(fn) { onPage.add(fn); return () => onPage.delete(fn); }, // what the page sent with drydock.send(data)
+  open: () => host.send({ t: 'open', open: true }),
+  close: () => host.send({ t: 'open', open: false }),
+};
+
+// A short message at the top of the screen, seen while playing. tone: ok, warn or danger.
+export const notify = (text, { title = '', tone = '', seconds = 6 } = {}) => host.send({ t: 'notify', text: String(text), title: String(title), tone, seconds });
+
+// id, folder: this mod's files. data: a folder for what it saves; it stays when the mod is updated.
+export const mod = Object.freeze({ id: host.id, folder: host.folder, data: host.data });
+
+host.listen((m) => {
+  if (m.t === 'page') call(onPage, m.data);
+  if (m.t !== 'game') return;
+  const before = now;
+  now = m.game;
+  if (now?.state !== before?.state) call(onGame.state, now?.state ?? null, before?.state ?? null);
+  if (now?.level !== before?.level) call(onGame.level, now?.level ?? null, before?.level ?? null);
+  call(onGame.update, now);
+});

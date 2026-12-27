@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' drydock://ui; style-src 'self' 'unsafe-inline' drydock://theme">
+<title>Mod Manager</title>
+<script src="drydock://ui/drydock-ui.js"></script>
+<style>
+  .cols { flex: 1; min-height: 0; display: grid; grid-template-columns: 252px 1fr; gap: 12px; }
+  .side, .main { min-height: 0; display: flex; flex-direction: column; gap: 10px; }
+  #list { flex: 1; min-height: 0; overflow: auto; scrollbar-color: var(--dd-line) transparent; }
+  .item { display: flex; align-items: center; gap: 9px; width: 100%; padding: 8px 9px; border: 0; border-left: 3px solid transparent; background: none; color: var(--dd-fg); font: 600 15px var(--dd-display); letter-spacing: .03em; text-align: left; cursor: pointer; }
+  .item:hover, .item:focus-visible { background: var(--dd-panel); outline: none; } .item[aria-current="true"] { background: var(--dd-panel); border-left-color: var(--dd-accent); }
+  .item span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .item.off { color: var(--dd-dim); }
+  .dot { flex: none; width: 9px; height: 9px; border: 1px solid var(--dd-dim); border-radius: 50%; }
+  .ok .dot { background: var(--dd-ok); border-color: var(--dd-ok); } .bad .dot { background: var(--dd-danger); border-color: var(--dd-danger); }
+  .group { padding: 10px 9px 4px; color: var(--dd-dim); font: 600 12px var(--dd-display); letter-spacing: .16em; text-transform: var(--dd-title-case); } .group:first-child { padding-top: 0; }
+  h1 { margin: 0; font: 600 21px var(--dd-display); letter-spacing: .04em; text-shadow: var(--dd-glow); } h1 small { margin-left: 8px; color: var(--dd-dim); font: 13px var(--dd-mono); }
+  p { margin: 6px 0 0; } .dim { color: var(--dd-dim); } .warn { color: var(--dd-warn); }
+  .error { margin: 8px 0 0; padding: 8px 10px; max-height: 96px; overflow: auto; border-left: 3px solid var(--dd-danger); background: var(--dd-panel); color: var(--dd-danger); font: 13px/1.4 var(--dd-mono); white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }
+  .buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; } [hidden] { display: none !important; }
+  .log { flex: 1; min-height: 0; display: flex; flex-direction: column; } .bar { display: flex; gap: 8px; margin-bottom: 8px; }
+  #lines { flex: 1; min-height: 0; overflow: auto; scrollbar-color: var(--dd-line) transparent; font: 13px/1.5 var(--dd-mono); user-select: text; }
+  #lines div { white-space: pre-wrap; overflow-wrap: anywhere; } #lines time, #lines i { color: var(--dd-dim); font-style: normal; } #lines .error-line { color: var(--dd-danger); } #lines .warning-line { color: var(--dd-warn); }
+</style>
+<dd-window title="Mod Manager">
+  <div class="cols">
+    <div class="side"><div id="list"></div><dd-button id="mine">Open mods folder</dd-button></div>
+    <div class="main">
+      <dd-panel><div id="details"></div></dd-panel>
+      <dd-panel label="Log" class="log-panel" style="flex:1;min-height:0;display:flex;flex-direction:column"><div class="log" style="height:100%">
+        <div class="bar"><dd-button id="all">All mods</dd-button><dd-button id="errors">Problems only</dd-button></div>
+        <div id="lines" tabindex="0"></div>
+      </div></dd-panel>
+    </div>
+  </div>
+</dd-window>
+<script src="app.js"></script>
+</html>

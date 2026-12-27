@@ -13,6 +13,7 @@ namespace drydock {
 inline constexpr char kVersion[] = "0.1.0";
 
 void Log(const char* format, ...);
+void Doing(const char* what); // inside the game's frame: what we are busy with, null when done. For the log, if the game stops there
 std::wstring DataFolder(); // the DryDock folder beside the plugin
 void* PatchImport(const char* dll, const char* name, void* replacement); // returns what was there, or null
 

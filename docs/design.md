@@ -29,13 +29,14 @@ Sizes are REDnode's, in lines, to show what "small" has to beat.
 | Pipe format, GPU pictures | - | Same format, new code for 32-bit Direct3D 11 | Done |
 | Themes | 3, fixed in the code | Files anyone can add | Done |
 | UI kit | 1,845 | A small kit that grows as apps need parts | Started |
-| Launcher | 1,046 | An app: open and close apps, pick a theme | Started |
-| Node mods, hot reload | `mods.js`, 603 | Yes: the reason to have a Node host | Step 3 |
-| Mod Manager and log | 1,239 | One app: installed mods, on and off, details, log | Step 4 |
-| Mod Editor | 1,587 | An app: edit a mod's files in the game, with templates | Step 5 |
+| Launcher | 1,046 | An app: a button that opens a panel with the apps and themes | Done |
+| Node mods, hot reload | `mods.js`, 603 | Yes: one process for each mod | Done |
+| Mod Manager and log | 1,239 | One app: installed mods, on and off, details, log | Done |
+| AI assistant | REDagent, 1,900 | An app, MUTHUR: writes, runs and fixes mods with you | Step 5 |
+| Mod Editor | 1,587 | An app: edit a mod's files in the game, with templates | Step 7 |
 | App hotkeys, saved window places | 291 + | Yes, small | Step 2 |
 
-**Left out unless we find we need them:** AI agents and the MCP server, map pins, in-world surfaces, spaces and solo mode, the sound tools, the save manager. The Cyberpunk-only parts (TweakDB, ink, quests, quickhacks, RTTI) do not apply.
+**Left out unless we find we need them:** map pins, in-world surfaces, spaces and solo mode, the sound tools, the save manager. The Cyberpunk-only parts (TweakDB, ink, quests, quickhacks, RTTI) do not apply.
 
 ## Steps
 
@@ -43,10 +44,12 @@ Sizes are REDnode's, in lines, to show what "small" has to beat.
 |---|---|---|
 | 1. Draw | Live pages drawn over the game | **Works in the real game** (2026-12-27, main menu, 3840 x 2160, beside MotherVR and GRAND, SteamVR off) |
 | 2. Input | F10 gives the mouse and keyboard to the windows, and the game ignores them. Windows can be moved and pinned | **Works in the real game** (same test). App hotkeys wait until an app needs one |
-| 3. Mods and the game (**next**) | Node mods run in their own process, and one of them reads or triggers something in the game | Reading is built and tested outside the game; not yet tried in it. Node mods are next |
-| 4. Mod Manager | | |
-| 5. Mod Editor | | |
-| 6. Headset | The same windows as SteamVR panels, so they show in MotherVR | |
+| 3. Mods | The launcher button. Node mods run in their own process, read the game, and show notices and HUDs | Built and tested outside the game (2026-12-27); not yet tried in it |
+| 4. Mod Manager | Mods on and off, their errors and their log | The same |
+| 5. MUTHUR (**next**) | An assistant in the game that writes, runs and fixes mods with the player | |
+| 6. Game commands | Mods can change something in the game. First a switch that keeps it from saving, so a test cannot harm a campaign | |
+| 7. Mod Editor | | |
+| 8. Headset | The same windows as SteamVR panels, so they show in MotherVR | |
 
 ## Mouse and keyboard
 
@@ -71,7 +74,7 @@ The engine (CATHODE) has no list of its own functions to call by name, as Cyberp
 | A game-wide "do not write saves" switch | Good, and needed before any mod may change something: a test cannot harm a real campaign |
 | Pause, step and game speed | Good: pausing while the windows have the input is an obvious wish |
 | Restart the level, load a level, jump to a checkpoint | Good, as an app for modders |
-| Script objects: call, trigger, and hear what they do | The heart of step 3 |
+| Script objects: call, trigger, and hear what they do | The heart of step 6 |
 | Free camera, inventory, cheats, AI views, renderer switches | Apps others can make once mods can do things. Not the core |
 | Editing levels, scripts and assets | Left to OpenCAGE itself |
 
@@ -93,6 +96,7 @@ DryDock changes nothing on disk. In memory it takes over the creation of the Dir
 | Risk | What we do |
 |---|---|
 | With SteamVR running, MotherVR may set up the picture differently | Not tested yet. If the log stops at "waiting for the game's Direct3D device", we find the swap chain another way |
-| The overlay may show only on the monitor, not in the headset | Expected. Step 6 |
+| The overlay may show only on the monitor, not in the headset | Expected. Step 8 |
 | The game is 32-bit and has limited memory | The plugin is tiny; pages live in the host |
-| Mods can run any code, like all Node programs | Pages are sandboxed. Node mods will not be, so the manager must say so plainly |
+| Mods can run any code, like all Node programs | Pages are sandboxed. Node mods are not, so one stays off until the player turns it on, and the Mod Manager says why |
+| One start of the game ended after four seconds (2026-12-27, 11:22), with DryDock's first picture just drawn | Not explained, and not seen again in the stand-in. The log now tells how the game ended and keeps the one before |

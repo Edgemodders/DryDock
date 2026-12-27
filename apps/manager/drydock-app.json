@@ -1,0 +1,8 @@
+{
+  "id": "manager",
+  "name": "Mod Manager",
+  "version": "0.1.0",
+  "author": "DryDock",
+  "description": "Your mods and apps: on or off, what went wrong, and what they say.",
+  "window": { "page": "index.html", "width": 820, "height": 640, "anchor": "center", "x": 0, "y": 0 }
+}

@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' drydock://ui; style-src 'self' 'unsafe-inline' drydock://theme">
+<title>Notices</title>
+<script src="drydock://ui/drydock-ui.js"></script>
+<style>
+  body { display: flex; flex-direction: column; gap: 8px; }
+  .n { position: relative; flex: none; padding: 9px 16px 11px 18px; background: linear-gradient(var(--dd-panel), var(--dd-panel)), var(--dd-bg); border: 1px solid var(--dd-edge); border-left: 4px solid var(--tone, var(--dd-accent)); }
+  .n b { display: block; font: 600 13px var(--dd-display); letter-spacing: .14em; text-transform: var(--dd-title-case); color: var(--tone, var(--dd-accent)); text-shadow: var(--dd-glow); }
+  .n span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; font-size: 17px; overflow-wrap: anywhere; }
+  .ok { --tone: var(--dd-ok); } .warn { --tone: var(--dd-warn); } .danger { --tone: var(--dd-danger); }
+</style>
+<body><script src="app.js"></script></body>
+</html>

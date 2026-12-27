@@ -15,7 +15,7 @@ constexpr size_t kMaxWindows = 32;
 struct Window {
     std::string anchor = "top-left";
     float x = 0, y = 0, width = 0, height = 0;
-    bool hidden = false, pinned = false;
+    bool hidden = false, pinned = false, hud = false; // hud: drawn, but the mouse goes through it
     uint32_t order = 0; // higher is on top
     SharedFrame shared;
     bool has_shared = false;
@@ -41,7 +41,8 @@ View Place(uint32_t id, const Window& w, float sw) {
     View v{id, w.x, w.y, w.width, w.height};
     if (w.anchor.find("right") != std::string::npos) v.x = sw - w.width - w.x;
     if (w.anchor.find("bottom") != std::string::npos) v.y = sh - w.height - w.y;
-    if (w.anchor == "center") { v.x = (sw - w.width) / 2 + w.x; v.y = (sh - w.height) / 2 + w.y; }
+    if (w.anchor == "center" || w.anchor == "top" || w.anchor == "bottom") v.x = (sw - w.width) / 2 + w.x;
+    if (w.anchor == "center" || w.anchor == "left" || w.anchor == "right") v.y = (sh - w.height) / 2 + w.y;
     return v;
 }
 } // namespace
@@ -62,7 +63,7 @@ void OnHostJson(const std::string& j) {
         w.anchor = json::String(j, "anchor");
         w.x = (float)json::Number(j, "x"); w.y = (float)json::Number(j, "y");
         w.width = (float)json::Number(j, "width"); w.height = (float)json::Number(j, "height");
-        w.hidden = json::Bool(j, "hidden"); w.pinned = json::Bool(j, "pinned");
+        w.hidden = json::Bool(j, "hidden"); w.pinned = json::Bool(j, "pinned"); w.hud = json::Bool(j, "hud");
     } else if (cmd == "window.close") {
         if (auto it = g_windows.find(id); it != g_windows.end()) { DropShared(it->second); g_windows.erase(it); }
     }
@@ -124,7 +125,7 @@ bool WindowAt(float x, float y, float sw, View& out) {
     uint32_t best = 0;
     for (auto& [id, w] : g_windows) {
         const View v = Place(id, w, sw);
-        if (w.hidden || w.order <= best || x < v.x || y < v.y || x >= v.x + v.width || y >= v.y + v.height) continue;
+        if (w.hidden || w.hud || w.order <= best || x < v.x || y < v.y || x >= v.x + v.width || y >= v.y + v.height) continue;
         best = w.order; out = v;
     }
     return best != 0;

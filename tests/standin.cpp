@@ -64,6 +64,8 @@ static void InputTest(HWND wnd, const std::vector<uint8_t>& empty) {
     Check("before F10: the game gets keys and clicks", Got(WM_KEYDOWN, 'Q') && Got(WM_CHAR, 'q') && Got(WM_KEYDOWN, 'W') && Got(WM_LBUTTONDOWN, MK_LBUTTON));
     got.clear(); toggle();
     POINT a{}, b{}; GetCursorPos(&a);
+    { auto closed = Picture(*new UINT, *new UINT); click(110, 1044); frames(30); auto open = Save(L"6a-launcher.bmp"); click(110, 1044); frames(30); auto again = Picture(*new UINT, *new UINT);
+      Check("the launcher button opens the launcher, and closes it", Different(closed, open) > 150000 && Different(closed, again) < 30000); }
     click(800, 675); key('H', L'h'); key('I', L'i'); key('E', L'\u00e9'); key('E', L'\u20ac'); key(VK_BACK, 8); key('Z', L'z'); key(VK_RETURN, 13); frames(20);
     click(990, 675); mouse(WM_MOUSEMOVE, 0, 800, 740); mouse(WM_MOUSEWHEEL, MAKEWPARAM(0, (WORD)-120), 800, 740); frames(60);
     click(1180, 880); click(1000, 800); // the window below, by its free corner, then where the two overlap
@@ -80,7 +82,8 @@ static void InputTest(HWND wnd, const std::vector<uint8_t>& empty) {
     Check("F10 again: the game gets keys", Got(WM_KEYDOWN, 'Q') && Got(WM_KEYUP, 'Q'));
     toggle(); auto on = Save(L"9-open-again.bmp"); Check("F10 once more: the windows are back", Different(on, empty) > 60000);
     click(600 + 400 - 52, 568); // the pin in the title bar of the moved window
-    toggle(); auto pinned = Save(L"10-pinned.bmp"); const size_t n = Different(pinned, empty); Check("a pinned window stays", n > 60000 && n < 140000);
+    toggle(); auto pinned = Save(L"10-pinned.bmp"); const size_t n = Different(pinned, empty) / (pinned.size() / (1920 * 1080 * 4)); // as on a 1080p screen
+    Check("a pinned window stays", n > 60000 && n < 140000);
     toggle(); // leave the input with the windows: the host stops next
     wchar_t path[MAX_PATH]{}; DWORD pid = 0, size = MAX_PATH; GetWindowThreadProcessId(GetForegroundWindow(), &pid);
     if (HANDLE p = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid)) { QueryFullProcessImageNameW(p, 0, path, &size); CloseHandle(p); }
@@ -88,15 +91,15 @@ static void InputTest(HWND wnd, const std::vector<uint8_t>& empty) {
 }
 int wmain(int argc, wchar_t** argv) {
     if (argc < 4) return 2;
-    out = std::wstring(argv[2]) + L"\\"; const int seconds = _wtoi(argv[3]); bool srgb = false, msaa = false, input = false;
-    for (int i = 4; i < argc; i++) { srgb |= !wcscmp(argv[i], L"srgb"); msaa |= !wcscmp(argv[i], L"msaa"); input |= !wcscmp(argv[i], L"input"); }
+    out = std::wstring(argv[2]) + L"\\"; const int seconds = _wtoi(argv[3]); bool srgb = false, msaa = false, input = false, uhd = false;
+    for (int i = 4; i < argc; i++) { srgb |= !wcscmp(argv[i], L"srgb"); msaa |= !wcscmp(argv[i], L"msaa"); input |= !wcscmp(argv[i], L"input"); uhd |= !wcscmp(argv[i], L"4k"); }
     timeBeginPeriod(1); // like the game, this program needs winmm.dll, so an ASI loader with that name is loaded too
     if (!wcscmp(argv[argc - 1], L"loader")) Check("the ASI loader has loaded DryDock.asi by itself", GetModuleHandleW(L"DryDock.asi") != nullptr);
     if (!wcscmp(argv[argc - 1], L"loader")) Check("another .asi beside the game is left alone", GetModuleHandleW(L"Decoy.asi") == nullptr);
     Check("DryDock.asi loads", LoadLibraryW(argv[1]) != nullptr);
     WNDCLASSW wc{}; wc.lpfnWndProc = GameProc; wc.lpszClassName = L"standin"; RegisterClassW(&wc);
     HWND wnd = CreateWindowW(L"standin", L"standin", WS_OVERLAPPEDWINDOW, 0, 0, 1920, 1080, nullptr, nullptr, nullptr, nullptr); // never shown
-    DXGI_SWAP_CHAIN_DESC d{}; d.BufferDesc = {1920, 1080, {60, 1}, srgb ? DXGI_FORMAT_R8G8B8A8_UNORM_SRGB : DXGI_FORMAT_R8G8B8A8_UNORM};
+    DXGI_SWAP_CHAIN_DESC d{}; d.BufferDesc = {uhd ? 3840u : 1920u, uhd ? 2160u : 1080u, {60, 1}, srgb ? DXGI_FORMAT_R8G8B8A8_UNORM_SRGB : DXGI_FORMAT_R8G8B8A8_UNORM};
     d.SampleDesc = {msaa ? 4u : 1u, 0}; d.BufferUsage = DXGI_USAGE_RENDER_TARGET_OUTPUT; d.BufferCount = 1; d.OutputWindow = wnd; d.Windowed = TRUE;
     d.SwapEffect = msaa ? DXGI_SWAP_EFFECT_DISCARD : DXGI_SWAP_EFFECT_SEQUENTIAL;
     D3D_FEATURE_LEVEL want = D3D_FEATURE_LEVEL_11_0;

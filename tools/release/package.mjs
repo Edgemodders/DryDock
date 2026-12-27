@@ -48,7 +48,7 @@ cpSync(join(cache, 'dinput8.dll'), join(stage, 'winmm.dll'));
 // 2. The tray app. Its code lies in resources/app, and the apps, themes and UI kit in resources/, one folder up, as in the repo.
 const app = join(out, 'app');
 mkdirSync(app);
-for (const f of readdirSync(join(root, 'host'))) if (f.endsWith('.js') || f === 'icons') cpSync(join(root, 'host', f), join(app, f), { recursive: true });
+for (const f of readdirSync(join(root, 'host'))) if (/\.m?js$/.test(f) || f === 'icons') cpSync(join(root, 'host', f), join(app, f), { recursive: true });
 writeFileSync(join(app, 'package.json'), JSON.stringify({ name, version, description, license: 'MIT', main: 'main.js' }, null, 2));
 const [built] = await packager({
   dir: app, out: join(out, 'electron'), name: 'DryDock', executableName: 'DryDock', platform: 'win32', arch: 'x64', electronVersion: devDependencies.electron, appVersion: version,

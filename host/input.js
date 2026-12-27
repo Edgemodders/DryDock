@@ -74,10 +74,10 @@ function moved(win, dx, dy, screen) {
     start = Math.max(0, Math.min(total - size, start + delta));
     return Math.round(anchorEnd ? total - size - start : center ? start - (total - size) / 2 : start);
   };
-  const center = win.anchor === 'center';
+  const middle = (...anchors) => anchors.includes(win.anchor);
   return {
-    x: axis(win.anchor.includes('right'), center, win.x, win.width, screen.width, dx),
-    y: axis(win.anchor.includes('bottom'), center, win.y, win.height, screen.height, dy),
+    x: axis(win.anchor.includes('right'), middle('top', 'center', 'bottom'), win.x, win.width, screen.width, dx),
+    y: axis(win.anchor.includes('bottom'), middle('left', 'center', 'right'), win.y, win.height, screen.height, dy),
   };
 }
 

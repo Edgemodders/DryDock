@@ -55,6 +55,10 @@ Start=1          ; 0: do not start DryDock.exe with the game
 2. Is the icon beside the clock? If not, look at `scripts\DryDock\drydock.log` in the game's folder. If that file does not exist, the game did not load DryDock: check that `winmm.dll` is next to the `AI.exe` that really runs. With two copies of the game, it is easy to pick the wrong one.
 3. If the log stops at "waiting for the game's Direct3D device", please [open an issue](https://github.com/Edgemodders/DryDock/issues) with the log.
 
+## The game stopped or crashed
+
+Before you start it again twice, keep `scripts\DryDock\drydock.log`. Each start moves the log to `drydock-previous.log`, so the one from before that is gone. A log that does not end with "the game closed" means that the game crashed or was ended.
+
 ## Take it out
 
 Close the game, then delete `winmm.dll` and the `scripts` folder. If other mods have files in `scripts`, delete only `DryDock.asi`, `global.ini` and the `DryDock` folder there. Your settings and your own apps are in `%APPDATA%\drydock-host`.

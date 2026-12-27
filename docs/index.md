@@ -25,6 +25,7 @@ DryDock draws windows over *Alien: Isolation* while you play. Each window is a w
 |---|---|
 | [Install](install.html) | Putting it in, other mods, settings, taking it out, and what to do when it does not show |
 | [Apps](apps.html) | Making an app, and what the game tells it |
+| [Mods](mods.html) | Making a Node mod, notices and HUDs |
 | [Themes](themes.html) | Making a theme |
 | [Design](design.html) | How it works, what is planned, and the known risks |
 | [Changelog](changelog.html) | What changed |

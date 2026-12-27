@@ -49,7 +49,13 @@ test('a player\'s theme file is found, can replace a built-in one, and a broken 
 });
 test('the built-in apps are valid', () => {
   const problems = []; const apps = findApps([{ folder: path.join(ROOT, 'apps'), builtin: true }], (p) => problems.push(p));
-  assert.deepEqual(problems, []); assert.deepEqual([...apps.keys()], ['launcher', 'status', 'telemetry']);
+  assert.deepEqual(problems, []); assert.deepEqual([...apps.keys()], ['launcher', 'manager', 'notices', 'status', 'telemetry']);
+});
+test('an app is a page, a Node mod, or both', () => {
+  assert.equal(parseApp({ id: 'a', name: 'x', main: 'mod.mjs' }).window, null); assert.equal(parseApp({ id: 'a', name: 'x', window: { page: 'a.html' } }).main, null);
+  assert.equal(parseApp({ id: 'a', name: 'x', main: 'm.js', window: { page: 'a.html', hud: true } }).window.hud, true);
+  assert.throws(() => parseApp({ id: 'a', name: 'x' }), /it needs/); assert.throws(() => parseApp({ id: 'a', name: 'x', main: '../m.mjs' }), /"main"/); assert.throws(() => parseApp({ id: 'a', name: 'x', main: 'm.exe' }), /"main"/);
+  assert.deepEqual([...findApps([{ folder: path.join(ROOT, 'examples'), builtin: false }], (p) => assert.fail(p)).keys()], ['low-health']);
 });
 test('bad app files are refused', () => {
   assert.throws(() => parseApp({ id: 'A B', name: 'x', window: { page: 'a.html' } })); assert.throws(() => parseApp({ id: 'a', name: 'x', window: { page: '../a.html' } }));
@@ -66,6 +72,7 @@ test('a dragged window stays on the screen and keeps its anchor', () => {
   assert.deepEqual(moved({ ...win, anchor: 'top-right' }, -100, 50, screen), { x: 140, y: 90 });
   assert.deepEqual(moved({ ...win, anchor: 'bottom-right' }, 10, 10, screen), { x: 30, y: 30 });
   assert.deepEqual(moved({ ...win, anchor: 'center', x: 0, y: 0 }, 25, -25, screen), { x: 25, y: -25 });
+  assert.deepEqual(moved({ ...win, anchor: 'top', x: 0, y: 24 }, 10, 0, screen), { x: 10, y: 24 }); assert.deepEqual(moved({ ...win, anchor: 'right', x: 16, y: 0 }, 0, 5, screen), { x: 16, y: 5 });
   assert.deepEqual(moved({ ...win, anchor: 'top-left' }, 1e6, 1e6, screen), { x: 1520, y: 780 });
   assert.deepEqual(moved({ ...win, anchor: 'top-left', width: 3000 }, 50, -500, screen), { x: 0, y: 0 });
 });

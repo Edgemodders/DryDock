@@ -1,4 +1,4 @@
-// Runs the stand-in game and the real host together, without Alien: Isolation. Usage: node run.mjs <output folder> [srgb] [msaa] [plain] [input] [theme=<id>] [loader=<an ASI loader dll>]
+// Runs the stand-in game and the real host together, without Alien: Isolation. Usage: node run.mjs <output folder> [srgb] [msaa] [plain] [input] [4k] [theme=<id>] [loader=<an ASI loader dll>]
 import { spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync, readFileSync, copyFileSync } from 'node:fs';
 import path from 'node:path';
@@ -24,12 +24,12 @@ let exe = path.join(root, 'plugin', 'build', 'standin.exe');
 if (loader) { copyFileSync(exe, path.join(out, 'standin.exe')); exe = path.join(out, 'standin.exe'); copyFileSync(loader, path.join(out, 'winmm.dll'));
   if (!flags.includes('noini')) copyFileSync(path.join(root, 'plugin', 'install', 'global.ini'), path.join(folder, 'global.ini')); copyFileSync('C:\\Windows\\SysWOW64\\version.dll', path.join(out, 'Decoy.asi')); } // the way it is installed in the game
 let host; let hostLog = '';
-const game = spawn(exe, [plugin, out, '4', ...flags.filter((f) => ['srgb', 'msaa', 'input'].includes(f)), ...(loader ? ['loader'] : [])], { env });
+const game = spawn(exe, [plugin, out, '4', ...flags.filter((f) => ['srgb', 'msaa', 'input', '4k'].includes(f)), ...(loader ? ['loader'] : [])], { env });
 const limit = setTimeout(() => { console.log('FAIL took too long'); host?.kill(); game.kill(); }, 50_000);
 game.stdout.on('data', (d) => {
   process.stdout.write(d);
   if (String(d).includes('READY')) {
-    host = spawn(electron, [path.join(root, 'host'), ...(flags.includes('plain') ? ['--plain'] : [])], { env });
+    host = spawn(electron, [process.env.DRYDOCK_TEST_HOST ?? path.join(root, 'host'), ...(flags.includes('plain') ? ['--plain'] : [])], { env });
     for (const s of [host.stdout, host.stderr]) s.on('data', (x) => { hostLog += x; });
   }
   if (String(d).includes('HOST-MAY-STOP') && host) { const from = Date.now(); host.once('exit', () => console.log(`host closed after ${Date.now() - from} ms`)); host.kill(); }

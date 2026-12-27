@@ -1,0 +1,9 @@
+{
+  "id": "notices",
+  "name": "Notices",
+  "version": "0.1.0",
+  "author": "DryDock",
+  "description": "Short messages from mods, at the top of the screen.",
+  "hidden": true,
+  "window": { "page": "index.html", "width": 520, "height": 400, "anchor": "top", "x": 0, "y": 24, "hud": true }
+}

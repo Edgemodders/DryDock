@@ -5,15 +5,25 @@
 <title>Launcher</title>
 <script src="drydock://ui/drydock-ui.js"></script>
 <style>
+  /* Closed, the window is only the button. Open, the panel stands above it. */
+  #panel { position: absolute; inset: 0 0 52px; } #panel[hidden] { display: none; }
+  .tab { box-sizing: border-box; position: absolute; left: 0; bottom: 0; width: 190px; height: 44px; display: flex; align-items: center; gap: 8px; padding: 5px 7px; background: linear-gradient(var(--dd-frame-edge), var(--dd-frame-edge)); clip-path: var(--shape); --shape: polygon(9px 0, 100% 0, 100% calc(100% - 9px), calc(100% - 9px) 100%, 0 100%, 0 9px); }
+  .tab::before { content: ""; position: absolute; inset: 1px; background: var(--dd-frame-bg), #000; clip-path: var(--shape); }
+  .tab > * { position: relative; }
+  .grip { flex: none; width: 13px; height: 28px; margin-left: 4px; cursor: move; background: var(--dd-stripe), var(--dd-line); }
+  .tab dd-button { flex: 1; } .key { margin-left: 6px; padding: 0 5px; border: 1px solid currentColor; font: 600 11px var(--dd-mono); opacity: .75; } .key:empty { display: none; }
+  .list { flex: 1; min-height: 0; overflow: auto; scrollbar-color: var(--dd-line) transparent; }
   .app { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; align-items: center; padding: 8px 0; border-top: 1px solid var(--dd-line); }
   .app:first-child { border-top: 0; padding-top: 0; }
-  .app b { font: 600 16px var(--dd-display); letter-spacing: .04em; } .app small { color: var(--dd-dim); grid-column: 1; }
+  .app b { font: 600 16px var(--dd-display); letter-spacing: .04em; } .app small { color: var(--dd-dim); grid-column: 1; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
   .app dd-button { grid-area: 1 / 2 / 3 / 3; width: 92px; }
+  .app .wrong { color: var(--dd-danger); } #off { margin: 8px 0 0; padding-top: 8px; border-top: 1px solid var(--dd-line); color: var(--dd-warn); font-size: 14px; } #off[hidden] { display: none; }
   #themes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } #blink { width: 100%; margin-top: 8px; } #blink[hidden] { display: none; }
 </style>
-<dd-window title="DryDock" fixed>
-  <dd-panel label="Apps"><div id="apps"></div></dd-panel>
+<div id="panel" hidden><dd-window title="DryDock" fixed>
+  <dd-panel label="Apps" class="list"><div id="apps"></div><p id="off" hidden></p></dd-panel>
   <dd-panel label="Theme"><div id="themes"></div><dd-button id="blink" hidden>Blinking lamps</dd-button></dd-panel>
-</dd-window>
+</dd-window></div>
+<div class="tab"><div class="grip" title="Drag to move"></div><dd-button id="toggle" aria-expanded="false">DryDock<span class="key" id="key"></span></dd-button></div>
 <script src="app.js"></script>
 </html>

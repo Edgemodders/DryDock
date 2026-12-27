@@ -3,7 +3,7 @@ title: Apps
 ---
 # Make an app
 
-An app is a folder with two files. Put it in `%APPDATA%\drydock-host\apps` (the icon beside the clock opens the folder above it), then restart DryDock.
+An app is a folder with two files. Put it in `%APPDATA%\drydock-host\apps` (the Mod Manager has a button that opens it). DryDock notices it at once, and loads the page again when you save a file. For code that runs all the time, add a [Node mod](mods.html).
 
 `apps/hello/drydock-app.json`:
 
@@ -35,7 +35,7 @@ An app is a folder with two files. Put it in `%APPDATA%\drydock-host\apps` (the 
 
 The `Content-Security-Policy` line keeps the page from loading anything from the internet. Add what your app needs to it.
 
-Sizes and places count on a screen 1080 high, whatever the real one is. `anchor` is `top-left`, `top-right`, `bottom-left`, `bottom-right` or `center`. `"open": true` opens the app the first time.
+Sizes and places count on a screen 1080 high, whatever the real one is. `anchor` is `top-left`, `top`, `top-right`, `left`, `center`, `right`, `bottom-left`, `bottom` or `bottom-right`. `"open": true` opens the app the first time. `"hud": true` makes the window [a HUD](mods.html#a-hud).
 
 ## The UI kit
 
@@ -47,7 +47,9 @@ These follow the player's theme: `dd-window`, `dd-panel` (`label`), `dd-readout`
 |---|---|
 | `drydock.on(fn)` | Calls `fn` with every message below. The newest `state`, `window` and `game` come at once |
 | `drydock.state()` | The same as the `state` message, when you ask |
+| `drydock.send(data)` | Sends something to this app's own Node mod |
 | `drydock.close()` | Closes the window |
+| `drydock.resize(400, 300)` | Changes the window's size |
 | `drydock.pin(true)` | Keeps the window visible while the player plays |
 
 | Message | What it holds |
@@ -55,6 +57,7 @@ These follow the player's theme: `dd-window`, `dd-panel` (`label`), `dd-readout`
 | `{ event: 'state', state }` | `connected`, `screen`, `stats` (frame rate, and what the overlay costs), `theme`, `blink`, `version` |
 | `{ event: 'game', game }` | What the game is doing (below), four times a second. `null` when the game is gone |
 | `{ event: 'shown', input, all }` | `input`: the windows have the mouse and keyboard. `all`: not only the pinned ones show |
+| `{ event: 'mod', data }` | What this app's Node mod sent |
 | `{ event: 'window', pinned }` | This window was pinned or let go |
 | `{ event: 'theme', id, css }` | Another theme. The UI kit uses it for you |
 
