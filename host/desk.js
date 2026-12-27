@@ -42,8 +42,8 @@ module.exports = ({ mine, docs, data, keysFile, list, broken, lines, setOn, setO
     },
     // The player's own key for Claude. Windows encrypts it for this Windows user. It is read from the clipboard here, so no page ever holds it.
     key: () => { const k = readKeys().anthropic; try { return k ? safeStorage.decryptString(Buffer.from(k, 'base64')) : null; } catch { return null; } },
-    pasteKey: () => {
-      const key = clipboard().trim();
+    pasteKey: async () => {
+      const key = (await clipboard()).trim();
       if (!/^sk-ant-[\w-]{20,}$/.test(key)) throw new Error('What you copied is not an Anthropic API key. They start with sk-ant-.');
       if (!safeStorage.isEncryptionAvailable()) throw new Error('Windows cannot encrypt the key right now, so it was not saved.');
       fs.writeFileSync(keysFile, JSON.stringify({ ...readKeys(), anthropic: safeStorage.encryptString(key).toString('base64') }));

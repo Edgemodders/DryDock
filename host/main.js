@@ -426,7 +426,7 @@ const listApps = () => [...apps.values()].filter((a) => !a.hidden).map(describe)
 const restart = (id) => { const a = apps.get(id); if (!a?.main || !isOn(a)) return false; mods.start(a); return true; };
 const desk = makeDesk({
   mine: MINE, docs: path.join(ROOT, 'docs'), data: DATA, keysFile: path.join(DATA, 'keys.json'), list: listApps, broken: () => broken, lines: () => mods.lines, setOn, setOpen, restart, windowOf, isRolled, roll,
-  seen: () => shown.all && !!windowOf('muthur'), safeStorage, clipboard: () => (process.env.DRYDOCK_DATA && process.env.DRYDOCK_CLIPBOARD) || clipboard.readText(), // a test must not touch the player's clipboard
+  seen: () => shown.all && !!windowOf('muthur'), safeStorage, clipboard: async () => (process.env.DRYDOCK_DATA && process.env.DRYDOCK_CLIPBOARD) || clipboard.readText(), // Electron answers later, so the stand-in does too; a test must not touch the player's clipboard
 });
 ipcMain.handle('drydock:files', (event, what, ...args) => { const w = caller(event); if (!w) throw new Error('this window is closing'); return files.run(w.app.id, String(what), args); });
 ipcMain.handle('drydock:apps:originals', builtin((id) => files.run(String(id), 'reset', [])));
