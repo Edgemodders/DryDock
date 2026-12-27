@@ -18,7 +18,7 @@ Remove
 
 No game file is changed.
 
-Guide:  https://edgemodders.github.io/DryDock/install.html
+Guide:  https://aliendrydock.ai/install.html
 Source: https://github.com/Edgemodders/DryDock (MIT)
 
 DryDock is a fan project. It is not made or supported by Creative Assembly, SEGA or

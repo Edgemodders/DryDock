@@ -1,5 +1,5 @@
 # Builds the docs site with Jekyll and deploys it to the address in Settings > Pages: the custom domain when one is set there, else
-# https://edgemodders.github.io/DryDock/. After changing the domain there, run this again.
+# the github.io one. After changing the domain there, run this again.
 # Needs Settings > Pages > Source: GitHub Actions.
 name: Docs site
 

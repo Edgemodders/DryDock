@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="https://edgemodders.github.io/DryDock/"><img src="docs/assets/brand/badges/docs.svg" alt="docs: read the docs"></a>
+  <a href="https://aliendrydock.ai/"><img src="docs/assets/brand/badges/docs.svg" alt="docs: read the docs"></a>
   <img src="docs/assets/brand/badges/status.svg" alt="status: 0.1.0 in development">
   <img src="docs/assets/brand/badges/game.svg" alt="game: Alien: Isolation">
   <img src="docs/assets/brand/badges/windows.svg" alt="Windows: 10 / 11">
@@ -12,7 +12,7 @@
 
 A windowed overlay for *Alien: Isolation* (PC) that runs its own apps on top of the game. It is to this game what [REDnode](https://github.com/Edgemodders/REDnode) is to Cyberpunk 2077.
 
-**[Read the docs](https://edgemodders.github.io/DryDock/)** &middot; [Make an app](https://edgemodders.github.io/DryDock/apps.html) &middot; [Make a theme](https://edgemodders.github.io/DryDock/themes.html) &middot; [Design and plan](https://edgemodders.github.io/DryDock/design.html)
+**[Read the docs](https://aliendrydock.ai/)** &middot; [Make an app](https://aliendrydock.ai/apps.html) &middot; [Make a theme](https://aliendrydock.ai/themes.html) &middot; [Design and plan](https://aliendrydock.ai/design.html)
 
 > [!NOTE]
 > **Status: 0.1.0 in development, not released yet.** Drawing, mouse, keyboard and themes work in the real game, at the main menu, beside MotherVR with SteamVR off. The tray app and the game readings pass their tests outside the game. Not tested yet: those two in the real game, playing a level, and VR.

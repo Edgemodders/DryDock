@@ -18,7 +18,7 @@ const windowed = process.argv.includes('--window'); // ordinary desktop windows,
 const only = process.argv.find((a) => a.startsWith('--open='))?.slice(7).split(','); // open just these apps
 const fromGame = process.argv.includes('--from-game'); // the plugin started it: it goes when the game goes
 const FPS = 60;
-const SITE = 'https://edgemodders.github.io/DryDock/';
+const SITE = 'https://aliendrydock.ai/';
 
 if (process.env.DRYDOCK_DATA) app.setPath('userData', process.env.DRYDOCK_DATA); // tests keep their own settings
 const DATA = app.getPath('userData');

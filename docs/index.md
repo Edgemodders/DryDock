@@ -11,7 +11,7 @@ DryDock draws windows over *Alien: Isolation* while you play. Each window is a w
 
 ## What it does
 
-| | |
+| Part | What you get |
 |---|---|
 | **Windows in the game** | Press **F10** and the mouse and keyboard belong to the windows; press it again and they belong to the game. Drag a window by its title bar, or pin it to keep it visible while you play |
 | **Apps** | A launcher, Ship status, and Telemetry: the level, your health and stance, and how close the Alien is. Add your own by dropping in a folder |

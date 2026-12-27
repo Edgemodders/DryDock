@@ -30,6 +30,6 @@ if (!body) fail(`the section for ${version} is empty`);
 if (nexus && !summary?.[1].trim()) fail(`the section for ${version} has no Nexus summary (<!-- nexus ... -->)`);
 
 const text = nexus
-  ? `${summary[1].trim()}\nFull changelog: https://edgemodders.github.io/DryDock/changelog.html`
-  : `${body}\n\n**Install:** extract the zip into the game's folder, the one with AI.exe. Guide: https://edgemodders.github.io/DryDock/install.html`;
+  ? `${summary[1].trim()}\nFull changelog: https://aliendrydock.ai/changelog.html`
+  : `${body}\n\n**Install:** extract the zip into the game's folder, the one with AI.exe. Guide: https://aliendrydock.ai/install.html`;
 if (out) writeFileSync(out, `${text}\n`); else console.log(text);
