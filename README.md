@@ -29,6 +29,7 @@ A windowed overlay for *Alien: Isolation* (PC) that runs its own apps on top of 
 | `tests/` | A stand-in for the game, so all of this can be tested without it |
 | `docs/` | The docs site |
 | `tools/` | The download, the release scripts and the brand pictures |
+| `tools/look/` | Looks into the game's files, and what we know of them |
 | `nexus/` | The Nexus Mods page |
 
 ## Try it without the game
