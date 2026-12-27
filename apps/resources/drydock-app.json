@@ -1,0 +1,9 @@
+{
+  "id": "resources",
+  "name": "Resources",
+  "version": "0.1.0",
+  "author": "DryDock",
+  "description": "How much the station hides: ammo, fuel, scrap and parts, and how much of it you can carry.",
+  "changesGame": true,
+  "window": { "page": "index.html", "width": 880, "height": 760, "anchor": "center" }
+}

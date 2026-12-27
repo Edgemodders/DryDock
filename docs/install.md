@@ -61,4 +61,4 @@ Before you start it again twice, keep `scripts\DryDock\drydock.log`. Each start 
 
 ## Take it out
 
-Close the game, then delete `winmm.dll` and the `scripts` folder. If other mods have files in `scripts`, delete only `DryDock.asi`, `global.ini` and the `DryDock` folder there. Your settings and your own apps are in `%APPDATA%\drydock-host`.
+First use **Put originals back** in the apps that [change the game](tuning.html). Then close the game, and delete `winmm.dll` and the `scripts` folder. If other mods have files in `scripts`, delete only `DryDock.asi`, `global.ini` and the `DryDock` folder there. Your settings and your own apps are in `%APPDATA%\drydock-host`.

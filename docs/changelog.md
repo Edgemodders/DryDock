@@ -10,6 +10,10 @@ Newest first. What waits for the next release is under Unreleased.
 **New**
 
 - Windows over the game: web pages, drawn on the game's own picture, shared on the graphics card.
+- **Alien**, an app for how it behaves: how close it stays, how long it hunts, its senses, eyes, body and habits, what each difficulty adds, and its behaviour trees step by step. With styles to start from, such as Breathing room and Relentless.
+- **Resources**, **Ammo** and **Weapons**: how much the station hides and you can carry, endless ammo for the weapons you pick, and what each weapon does.
+- Mods can change the game's settings files. DryDock keeps the originals, and a mod that is turned off leaves nothing behind.
+- The Mod Manager says whether an app's window is open, opens it with the first button, and brings an open one to the front.
 - The DryDock button at the bottom left opens and closes the launcher. Drag it by its grip.
 - F10 gives the mouse and keyboard to the windows. Windows can be moved and pinned.
 - DryDock is a tray app: its icon beside the clock opens apps, picks the theme and quits. It starts and closes with the game.

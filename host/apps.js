@@ -16,7 +16,7 @@ function parseApp(data) {
   if (w && (typeof w.page !== 'string' || !/^[\w-]+\.html$/.test(w.page))) throw new Error('"window.page" must be an .html file in the app\'s folder');
   return {
     id: data.id, name: data.name.trim(), version: String(data.version ?? '0.0.0'), author: String(data.author ?? ''), description: String(data.description ?? ''),
-    open: data.open === true, main,
+    open: data.open === true, main, changesGame: data.changesGame === true, // a built-in app that can be turned off, to take its changes out
     window: w && { hud: w.hud === true, // drawn while playing too, and the mouse goes through it
       page: w.page, width: number(w.width, 480, 80, 2048), height: number(w.height, 320, 40, 1080), anchor: ANCHORS.includes(w.anchor) ? w.anchor : 'top-left', x: number(w.x, 40, -4000, 4000), y: number(w.y, 40, -4000, 4000) },
   };

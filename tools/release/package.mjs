@@ -58,7 +58,7 @@ const [built] = await packager({
   win32metadata: { CompanyName: 'Edgemodders', ProductName: 'DryDock', FileDescription: 'DryDock', OriginalFilename: 'DryDock.exe' },
 });
 mkdirSync(join(built, 'resources', 'docs')); // MUTHUR reads these
-for (const f of ['apps.md', 'mods.md', 'themes.md']) cpSync(join(root, 'docs', f), join(built, 'resources', 'docs', f));
+for (const f of ['apps.md', 'mods.md', 'files.md', 'themes.md']) cpSync(join(root, 'docs', f), join(built, 'resources', 'docs', f));
 for (const f of readdirSync(join(built, 'locales'))) if (f !== 'en-US.pak') rmSync(join(built, 'locales', f));
 
 // 3. Together.

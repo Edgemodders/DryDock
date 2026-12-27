@@ -66,7 +66,7 @@ async function run(name, input) {
 }
 
 // ---------- a turn ----------
-const briefing = () => ['briefing.md', ...['apps.md', 'mods.md', 'themes.md'].map((f) => join(docs, f))].map((f, i) => (i ? readFileSync(f, 'utf8').replace(/^---[\s\S]*?---\s*/, '') : readFileSync(join(mod.folder, f), 'utf8'))).join('\n\n---\n\n');
+const briefing = () => ['briefing.md', ...['apps.md', 'mods.md', 'files.md', 'themes.md'].map((f) => join(docs, f))].map((f, i) => (i ? readFileSync(f, 'utf8').replace(/^---[\s\S]*?---\s*/, '') : readFileSync(join(mod.folder, f), 'utf8'))).join('\n\n---\n\n');
 
 async function turn(text) {
   if (running || !text.trim()) return;

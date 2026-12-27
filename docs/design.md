@@ -33,7 +33,8 @@ Sizes are REDnode's, in lines, to show what "small" has to beat.
 | Node mods, hot reload | `mods.js`, 603 | Yes: one process for each mod | Done |
 | Mod Manager and log | 1,239 | One app: installed mods, on and off, details, log | Done |
 | AI assistant | REDagent, 1,900 | An app, MUTHUR: writes, runs and fixes mods with you | Done |
-| Mod Editor | 1,587 | An app: edit a mod's files in the game, with templates | Step 7 |
+| Settings files, originals kept | - | In the core, on a thread of its own. The Alien, Resources, Ammo and Weapons apps use it | Done |
+| Mod Editor | 1,587 | An app: edit a mod's files in the game, with templates | Step 8 |
 | App hotkeys, saved window places | 291 + | Yes, small | Step 2 |
 
 **Left out unless we find we need them:** map pins, in-world surfaces, spaces and solo mode, the sound tools, the save manager. The Cyberpunk-only parts (TweakDB, ink, quests, quickhacks, RTTI) do not apply.
@@ -44,12 +45,13 @@ Sizes are REDnode's, in lines, to show what "small" has to beat.
 |---|---|---|
 | 1. Draw | Live pages drawn over the game | **Works in the real game** (2026-12-27, main menu, 3840 x 2160, beside MotherVR and GRAND, SteamVR off) |
 | 2. Input | F10 gives the mouse and keyboard to the windows, and the game ignores them. Windows can be moved and pinned | **Works in the real game** (same test). App hotkeys wait until an app needs one |
-| 3. Mods | The launcher button. Node mods run in their own process, read the game, and show notices and HUDs | Built and tested outside the game (2026-12-27); not yet tried in it |
-| 4. Mod Manager | Mods on and off, their errors and their log | The same |
-| 5. MUTHUR | An assistant in the game that writes, runs and fixes mods with the player | Built and tested with stand-ins (2026-12-27); not yet used with the real Claude or OpenCode's models |
-| 6. Game commands (**next**) | Mods can change something in the game. First a switch that keeps it from saving, so a test cannot harm a campaign | |
-| 7. Mod Editor | | |
-| 8. Headset | The same windows as SteamVR panels, so they show in MotherVR | |
+| 3. Mods | The launcher button. Node mods run in their own process, read the game, and show notices and HUDs | **The button works in the real game** (2026-12-27); Node mods are tested outside it |
+| 4. Mod Manager | Mods on and off, their errors and their log | **Works in the real game** (same test) |
+| 5. MUTHUR | An assistant in the game that writes, runs and fixes mods with the player | Its window works in the real game. Tested with stand-ins; not yet used with the real Claude or OpenCode's models |
+| 6. Settings | Apps change the game's settings files: the Alien, loot, ammo and weapons. The originals are kept | Tested on copies of the real files (2026-12-27); not yet played with |
+| 7. Game commands (**next**) | Mods can change something in the game. First a switch that keeps it from saving, so a test cannot harm a campaign. Then settings that count at once, without a restart | |
+| 8. Mod Editor | | |
+| 9. Headset | The same windows as SteamVR panels, so they show in MotherVR | |
 
 ## Mouse and keyboard
 
@@ -74,8 +76,9 @@ The engine (CATHODE) has no list of its own functions to call by name, as Cyberp
 | A game-wide "do not write saves" switch | Good, and needed before any mod may change something: a test cannot harm a real campaign |
 | Pause, step and game speed | Good: pausing while the windows have the input is an obvious wish |
 | Restart the level, load a level, jump to a checkpoint | Good, as an app for modders |
-| Script objects: call, trigger, and hear what they do | The heart of step 6 |
+| Script objects: call, trigger, and hear what they do | The heart of step 7 |
 | Free camera, inventory, cheats, AI views, renderer switches | Apps others can make once mods can do things. Not the core |
+| Editing settings files and behaviour trees | **Built**, as far as four apps need it. How much a level hides is the only thing we change in its scripts |
 | Editing levels, scripts and assets | Left to OpenCAGE itself |
 
 ## Loading beside other mods
@@ -89,14 +92,15 @@ The game loads several system DLLs by name, and each name can be used by one mod
 | `d3d11.dll` | OpenCAGE's runtime tools (an ASI loader) and Alias Isolation |
 | `winmm.dll` | Free: for the ASI loader that loads DryDock and any other `.asi` mod |
 
-DryDock changes nothing on disk. In memory it takes over the creation of the Direct3D device, `Present`, the game's window procedure and seven input calls, and passes all of them on to whatever was there before.
+On disk DryDock changes only the settings files its apps are asked to change, and keeps the originals ([how](files.html)). In memory it takes over the creation of the Direct3D device, `Present`, the game's window procedure and seven input calls, and passes all of them on to whatever was there before.
 
 ## Known risks
 
 | Risk | What we do |
 |---|---|
 | With SteamVR running, MotherVR may set up the picture differently | Not tested yet. If the log stops at "waiting for the game's Direct3D device", we find the swap chain another way |
-| The overlay may show only on the monitor, not in the headset | Expected. Step 8 |
+| The overlay may show only on the monitor, not in the headset | Expected. Step 9 |
 | The game is 32-bit and has limited memory | The plugin is tiny; pages live in the host |
+| A game update, Steam or another tool replaces a settings file we changed | We notice, take the new one as the original and put the changes into it. If something is no longer there, that change is left out and the app says so |
 | Mods can run any code, like all Node programs | Pages are sandboxed. Node mods are not, so one stays off until the player turns it on, and the Mod Manager says why |
 | One start of the game ended after four seconds (2026-12-27, 11:22), with DryDock's first picture just drawn | Not explained, and not seen again in the stand-in. The log now tells how the game ended and keeps the one before |

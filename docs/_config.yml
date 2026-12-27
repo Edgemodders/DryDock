@@ -23,6 +23,8 @@ nav:
     url: /
   - title: Install
     url: /install.html
+  - title: Change the game
+    url: /tuning.html
   - title: Apps
     url: /apps.html
   - title: Mods

@@ -1,4 +1,4 @@
-// What a Node mod gets from `import { game, page, notify, mod } from 'drydock'`. See docs/mods.md.
+// What a Node mod gets from `import { game, files, page, notify, mod } from 'drydock'`. See docs/mods.md.
 const host = globalThis[Symbol.for('drydock.mod')];
 if (!host) throw new Error("'drydock' only works inside a DryDock mod");
 const call = (fns, ...args) => { for (const fn of [...fns]) fn(...args); };
@@ -34,6 +34,9 @@ export const mod = Object.freeze({ id: host.id, folder: host.folder, data: host.
 // For built-in mods only: asks DryDock something (host/desk.js).
 const asked = new Map(); let next = 1;
 export const ask = (what, ...args) => new Promise((resolve, reject) => { const n = next++; asked.set(n, { resolve, reject }); host.send({ t: 'ask', n, what, args }); });
+
+// The game's own settings files. See docs/files.md.
+export const files = Object.freeze(Object.fromEntries(['get', 'set', 'tree', 'loot', 'reset', 'status'].map((what) => [what, (...args) => ask('files', what, ...args)])));
 
 host.listen((m) => {
   if (m.t === 'answer') { const a = asked.get(m.n); asked.delete(m.n); if (m.error === undefined) a?.resolve(m.value); else a?.reject(new Error(m.error)); return; }

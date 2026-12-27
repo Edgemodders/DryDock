@@ -59,7 +59,7 @@ void OnHostJson(const std::string& j) {
     if (cmd == "window.open") {
         if (!g_windows.count(id) && g_windows.size() >= kMaxWindows) { Log("windows: too many, ignored one"); return; }
         Window& w = g_windows[id];
-        if (!w.order) w.order = ++g_order;
+        if (!w.order || json::Bool(j, "raise")) w.order = ++g_order;
         w.anchor = json::String(j, "anchor");
         w.x = (float)json::Number(j, "x"); w.y = (float)json::Number(j, "y");
         w.width = (float)json::Number(j, "width"); w.height = (float)json::Number(j, "height");

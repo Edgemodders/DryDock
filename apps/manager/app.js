@@ -3,7 +3,7 @@ const $ = (id) => document.getElementById(id);
 const el = (tag, text, cls) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; return e; };
 let apps = [], broken = [], picked = null, lines = [], all = true, errors = false, sure = false;
 
-const WORDS = { running: 'Running', ended: 'Ended by itself', crashed: 'Crashed', stuck: 'Not answering', off: 'Off' };
+const WORDS = { running: 'Running in the background', ended: 'Ended by itself', crashed: 'Crashed', stuck: 'Not answering', off: 'Off' };
 const bad = (a) => a.on && (a.status === 'crashed' || a.status === 'stuck');
 const kind = (a) => [a.node && 'Node mod', a.hud ? 'HUD' : a.window && 'window'].filter(Boolean).join(' and ');
 
@@ -34,12 +34,18 @@ function drawDetails() {
   if (!a) { $('details').replaceChildren(); return; }
   const title = el('h1', a.name); title.append(el('small', a.version));
   const out = [title, el('p', `${kind(a)}${a.author ? ` by ${a.author}` : ''}${a.node ? `. ${WORDS[a.status]}` : ''}`, 'dim'), el('p', a.description)];
+  if (a.on && a.window && a.id !== 'manager' && !a.hud) out.push(el('p', a.open ? 'Its window is open.' : 'Its window is closed.', a.open ? 'dim' : 'warn'));
+  if (a.changes) out.push(el('p', `${a.changes} ${a.changes === 1 ? 'change' : 'changes'} in the game's files${a.on ? '' : ', while it is on'}.`));
   if (a.node && !a.on) out.push(el('p', 'A Node mod can read and change anything on this PC. Turn it on only if you trust who made it.', 'warn'));
   if (bad(a) && a.error) out.push(el('div', a.error, 'error'));
   const row = el('div', undefined, 'buttons');
-  if (!a.builtin || a.node) row.append(button(a.on ? 'Turn off' : 'Turn on', () => drydock.apps.setOn(a.id, !a.on), !a.on));
+  if (a.on && a.window && a.id !== 'manager') { // first: it is what most people want here
+    row.append(button(a.open ? 'Bring to front' : 'Open window', () => drydock.apps.setOpen(a.id, true), !a.open));
+    if (a.open) row.append(button('Close window', () => drydock.apps.setOpen(a.id, false)));
+  }
+  if (!a.builtin || a.node || a.changesGame) row.append(button(a.on ? 'Turn off' : 'Turn on', () => drydock.apps.setOn(a.id, !a.on), !a.on));
   if (a.on && a.node) row.append(button('Restart', () => drydock.apps.restart(a.id)));
-  if (a.on && a.window && a.id !== 'manager') row.append(button(a.open ? 'Close window' : 'Open window', () => drydock.apps.setOpen(a.id, !a.open)));
+  if (a.changes) row.append(button('Put originals back', () => drydock.apps.originals(a.id)));
   if (!a.builtin) row.append(button('Folder', () => drydock.apps.openFolder(a.id)), button(sure ? 'Yes, remove it' : 'Remove', async () => {
     if (!sure) { sure = true; drawDetails(); return; }
     sure = false; await drydock.apps.remove(a.id).catch((e) => { throw new Error(`Could not remove ${a.name}: ${e.message}`); });

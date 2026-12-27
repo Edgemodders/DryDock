@@ -1,0 +1,9 @@
+{
+  "id": "ammo",
+  "name": "Ammo",
+  "version": "0.1.0",
+  "author": "DryDock",
+  "description": "Endless ammo for the weapons you pick, how fast fuel burns, and how much ammo you can carry.",
+  "changesGame": true,
+  "window": { "page": "index.html", "width": 780, "height": 700, "anchor": "center" }
+}

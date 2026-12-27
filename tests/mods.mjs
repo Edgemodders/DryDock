@@ -26,7 +26,7 @@ put('talker', { 'mod.mjs': "import { page, mod } from 'drydock';\nimport { write
 { main: 'mod.mjs', window: { page: 'index.html', width: 300, height: 100, anchor: 'top', y: 500, hud: true } });
 mkdirSync(path.join(mine, 'broken')); writeFileSync(path.join(mine, 'broken', 'drydock-app.json'), '{ "id": "broken", }');
 const on = Object.fromEntries(['low-health', 'crasher', 'typo', 'hang', 'noisy', 'talker'].map((id) => [id, 'node']));
-writeFileSync(path.join(data, 'settings.json'), JSON.stringify({ ...(theme && { theme }), on, open: { manager: true, status: false } }));
+writeFileSync(path.join(data, 'settings.json'), JSON.stringify({ ...(theme && { theme }), on, places: { launcher: { x: 1393, y: 505 } }, open: { manager: true, status: false } }));
 
 const game = madeUpGame(pipe, out), { sized, save, click } = game;
 
@@ -39,6 +39,7 @@ const log = () => read('mods.log'), hostLog = () => read('host.log');
 await soon('a mod runs and its page and it can talk', () => log().includes('[talker] page said 21') && hostLog().includes('mod said 42'), 15_000);
 check('a mod can save in a folder of its own', readFileSync(path.join(data, 'data', 'talker', 'saved.txt'), 'utf8') === 'kept');
 check('a page that did not come with DryDock cannot manage apps', hostLog().includes('refused:'));
+check('the launcher button is in the lower left, also when an old version kept another place', [...game.windows.values()].some((w) => w.height === 44 && w.anchor === 'bottom-left' && w.x === 16 && w.y === 16));
 check('a HUD is placed as one', sized(300, 100)?.hud === true && sized(300, 100)?.pinned === true && sized(300, 100)?.anchor === 'top');
 await soon('a crash is caught, with its place in the file', () => /\[crasher\] error: Crashed: TypeError: .*boom/.test(log()) && log().includes('mod.mjs:2:'));
 await soon('a typing mistake is named, with its line', () => /\[typo\] error: Crashed: SyntaxError/.test(log()) && log().includes('mod.mjs:1'));

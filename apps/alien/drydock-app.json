@@ -1,0 +1,9 @@
+{
+  "id": "alien",
+  "name": "Alien",
+  "version": "0.1.0",
+  "author": "DryDock",
+  "description": "How the Alien behaves: how close it stays, how long it hunts, what it hears and sees, how it changes with the difficulty, and its behaviour trees.",
+  "changesGame": true,
+  "window": { "page": "index.html", "width": 980, "height": 780, "anchor": "center" }
+}

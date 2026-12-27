@@ -51,6 +51,7 @@ These follow the player's theme: `dd-window`, `dd-panel` (`label`), `dd-readout`
 | `drydock.close()` | Closes the window |
 | `drydock.resize(400, 300)` | Changes the window's size |
 | `drydock.pin(true)` | Keeps the window visible while the player plays |
+| `drydock.files` | [Changes the game's settings](files.html) |
 
 | Message | What it holds |
 |---|---|

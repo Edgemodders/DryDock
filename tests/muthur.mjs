@@ -87,6 +87,7 @@ async function start(url) {
   const at = (selector) => js(`(() => { const r = document.querySelector('${selector}').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()`);
   const muthur = game.sized(560, 760), ask = async (text) => { await game.click(muthur, ...(await at('#prompt'))); await game.type(muthur, text); await game.key(muthur, 13); };
 
+  await js("drydock.apps.setOpen('muthur', true)"); check('opening a window that is open brings it to the front', game.sized(560, 760).raise === true);
   await soon('it asks what to build', () => sees('Tell me what you would like to see'));
   await press('Model');
   await soon('without a key it offers both ways to start', async () => (await sees('Paste my key')) && (await sees('big pickle')), 12_000);

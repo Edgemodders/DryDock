@@ -40,7 +40,7 @@ Then open the **Mod Manager** from the DryDock button and turn the mod on. When 
 
 ## What a mod can use
 
-`import { game, page, notify, mod } from 'drydock'`
+`import { game, files, page, notify, mod } from 'drydock'`
 
 | Call | What it does |
 |---|---|
@@ -51,10 +51,11 @@ Then open the **Mod Manager** from the DryDock button and turn the mod on. When 
 | `page.send(data)` | Sends something to the mod's own page, which gets `{ event: 'mod', data }` |
 | `page.on(fn)` | Calls `fn(data)` with what the page sent with `drydock.send(data)` |
 | `page.open()`, `page.close()` | Opens or closes the mod's window |
+| `files.get`, `files.set` ... | [Changes the game's settings](files.html), from its next start |
 | `mod.id`, `mod.folder`, `mod.data` | Its id, its files, and a folder for what it saves |
 | `console.log`, `console.error` | Go to the log in the Mod Manager, and to `mods.log` |
 
-The mod reads the game. It cannot change anything in it yet.
+A mod reads the running game, and can change its settings files. It cannot do anything in the running game yet.
 
 ## A HUD
 

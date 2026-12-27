@@ -5,6 +5,7 @@ DryDock is MIT licensed (LICENSE). It uses the work of others:
 | What | Where | Licence |
 |---|---|---|
 | [OpenCAGE](https://github.com/MattFiler/OpenCAGE) RuntimeUtils, Copyright (c) 2020 Matt Filer | `plugin/src/game_read.hpp`: where the game keeps its level, player and characters in memory. The facts are from OpenCAGE; the code is DryDock's | MIT |
+| [OpenCAGE](https://github.com/MattFiler/OpenCAGE) and [CathodeLib](https://github.com/OpenCAGE/CathodeLib), Copyright (c) Matt Filer | `host/bml.js`, `host/loot.js`, `apps/alien`: the formats of the game's settings files and level scripts, and what some of the Alien's numbers mean. The facts are from there; the code is DryDock's | MIT |
 | [Ultimate ASI Loader](https://github.com/ThirteenAG/Ultimate-ASI-Loader) 10.1.4, Copyright (c) 2023 ThirteenAG | `winmm.dll` in the download, not changed | MIT |
 | [Electron](https://github.com/electron/electron), with Chromium and Node.js | `scripts/DryDock/host` in the download | MIT and others: `LICENSE` and `LICENSES.chromium.html` in that folder |
 | [Anthropic's SDK](https://github.com/anthropics/anthropic-sdk-typescript) 1.25.0, Copyright Anthropic, PBC, with [OpenTelemetry API](https://github.com/open-telemetry/opentelemetry-js), Copyright The OpenTelemetry Authors | `apps/muthur/vendor` in the download, bundled into one file | Apache-2.0: `LICENSE.txt` in that folder |

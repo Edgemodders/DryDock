@@ -38,7 +38,7 @@ It cannot reach other files on your PC, run commands, or browse the web. Every c
 
 A Node mod that is on runs its new code as soon as a file changes. With **Allow all**, you do not see that code first.
 
-MUTHUR cannot change anything in the game yet: mods can only read it. That comes with a [later step](design.html).
+Its mods can read the running game and [change the game's settings](files.html) from the next start. They cannot do anything in the running game yet. That comes with a [later step](design.html).
 
 ## What is sent, and to whom
 

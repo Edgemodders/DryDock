@@ -1,0 +1,9 @@
+{
+  "id": "weapons",
+  "name": "Weapons",
+  "version": "0.1.0",
+  "author": "DryDock",
+  "description": "What each weapon and thrown device does to people, androids and the Alien, how far, and how exactly it shoots.",
+  "changesGame": true,
+  "window": { "page": "index.html", "width": 880, "height": 720, "anchor": "center" }
+}
