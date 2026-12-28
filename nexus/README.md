@@ -7,10 +7,11 @@ The page's text lives here, so an update is an edit in the repo. The release wor
 | `description.bbcode` | The page's description. Check it with `node tools/release/check-bbcode.mjs nexus/description.bbcode` |
 | `nexus.json` | The page, and how a release uploads |
 
-## Before the first release there
+## The page
 
-1. Make the page by hand (below), and put the number from its URL in `nexus.json` as `"page"`. Until then a release with Nexus ticked stops before it builds.
-2. Run `node tools/nexus/nexus.mjs pull --ids-only` and commit. It needs the Nexus key; the top of `tools/nexus/api.mjs` says where it goes.
+https://www.nexusmods.com/alienisolation/mods/209, not published yet. Its number and ids are in `nexus.json`.
+
+After an edit made on Nexus itself, run `node tools/nexus/nexus.mjs pull --ids-only` and commit, or the next release stops. It needs the Nexus key; the top of `tools/nexus/api.mjs` says where it goes.
 
 ## The form
 
