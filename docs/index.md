@@ -1,9 +1,9 @@
 ---
 title: Home
 ---
-<div class="hero"><img src="assets/brand/banner.png" width="2560" height="640" alt="DryDock: live windows, apps and themes over Alien: Isolation, built from ordinary web pages."></div>
+<div class="hero"><img src="assets/brand/banner.png" width="2560" height="640" alt="DryDock: A modding platform and UI that runs on top of the game. Make apps, widgets, mods using the MUTHUR AI app."></div>
 
-DryDock draws windows over *Alien: Isolation* while you play. Each window is a web page, so making an app takes one folder with an HTML file. It is to this game what [REDnode](https://edgemodders.github.io/REDnode/) is to Cyberpunk 2077.
+The DryDock interface runs on top of the game and gives you access to "mod apps" and tools to create your own. Add new game interfaces, customize your playthrough, manage resources, change Steve's behavior and AI behavior.
 
 ![alt text](<Screenshot 2026-12-27 161753.png>)
 ![alt text](<Screenshot 2026-12-27 161826.png>)
