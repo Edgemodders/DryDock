@@ -56,6 +56,13 @@ test('every app and mod has a place in the library', () => {
   for (const id of ids) assert.ok(page.includes(`](#${id}) |`) && page.includes(` {#${id}}`) && page.includes(`shot.html id="${id}"`), `docs/library.md needs a row, a section and a picture's place for ${id}`);
   for (const f of fs.readdirSync(path.join(ROOT, 'docs', 'assets', 'library')).filter((x) => !x.startsWith('.'))) assert.ok(ids.includes(path.parse(f).name), `docs/assets/library/${f} is not named after an app: ${ids.join(', ')}`);
 });
+test('what a page says while its mod restarts reaches the new one', () => {
+  const { Mods } = require('../mods'), { EventEmitter } = require('node:events'), dir = fs.mkdtempSync(path.join(os.tmpdir(), 'drydock-')), procs = [];
+  const fork = () => { const p = Object.assign(new EventEmitter(), { got: [], postMessage: (m) => p.got.push(m), kill() {} }); procs.push(p); return p; };
+  const mods = new Mods({ fork, logFile: path.join(dir, 'log'), dataRoot: dir, onChange() {}, onLog() {}, onMessage() {} }), app = { id: 'a', dir, main: 'mod.mjs' }, said = (p) => p.got.filter((m) => m.t === 'page').map((m) => m.data);
+  mods.start(app); mods.send('a', { t: 'page', data: 1 }); mods.start(app); mods.send('a', { t: 'page', data: 2 }); procs[0].emit('exit', 0);
+  assert.deepEqual(procs.map(said), [[1], [2]]); mods.stopAll(); fs.rmSync(dir, { recursive: true });
+});
 test('an app is a page, a Node mod, or both', () => {
   assert.equal(parseApp({ id: 'a', name: 'x', main: 'mod.mjs' }).window, null); assert.equal(parseApp({ id: 'a', name: 'x', window: { page: 'a.html' } }).main, null);
   assert.equal(parseApp({ id: 'a', name: 'x', main: 'm.js', window: { page: 'a.html', hud: true } }).window.hud, true);

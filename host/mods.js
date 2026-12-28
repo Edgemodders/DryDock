@@ -66,7 +66,7 @@ class Mods {
     if (m.stopping) {
       this.mods.delete(id);
       this.log(id, 'info', 'Stopped');
-      if (m.again) this.start(m.again); else this.onChange();
+      if (m.again) { this.start(m.again); for (const message of m.late ?? []) this.send(id, message); } else this.onChange();
     } else if (code === 0 && !m.error) { m.status = 'ended'; this.log(id, 'info', 'It ended by itself'); this.onChange(); }
     else {
       const steady = Date.now() - m.since > STEADY;
@@ -84,7 +84,12 @@ class Mods {
       m.proc.postMessage({ t: 'ping' });
     }
   }
-  send(id, message) { const m = this.mods.get(id); if (!m?.proc) return false; m.proc.postMessage(message); return true; }
+  send(id, message) {
+    const m = this.mods.get(id);
+    if (!m?.proc) return false;
+    if (m.stopping && m.again) (m.late ??= []).push(message); else m.proc.postMessage(message); // it is restarting: for the new one
+    return true;
+  }
   setGame(game) { this.game = game; for (const m of this.mods.values()) m.proc?.postMessage({ t: 'game', game }); }
 
   log(id, level, text, from) {

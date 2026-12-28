@@ -18,9 +18,13 @@ export const game = {
 
 // ---- this mod's own window
 const onPage = new Set();
+let early = []; // what the page sent before this mod had a page.on
 export const page = {
   send: (data) => host.send({ t: 'page', data }), // the page gets { event: 'mod', data }
-  on(fn) { onPage.add(fn); return () => onPage.delete(fn); }, // what the page sent with drydock.send(data)
+  on(fn) {
+    if (early && !onPage.size) setImmediate(() => { const all = early; early = null; for (const data of all) call(onPage, data); }); // once the mod's own code has run
+    onPage.add(fn); return () => onPage.delete(fn); // what the page sent with drydock.send(data)
+  },
   open: () => host.send({ t: 'open', open: true }),
   close: () => host.send({ t: 'open', open: false }),
 };
@@ -40,7 +44,7 @@ export const files = Object.freeze(Object.fromEntries(['get', 'set', 'tree', 'lo
 
 host.listen((m) => {
   if (m.t === 'answer') { const a = asked.get(m.n); asked.delete(m.n); if (m.error === undefined) a?.resolve(m.value); else a?.reject(new Error(m.error)); return; }
-  if (m.t === 'page') call(onPage, m.data);
+  if (m.t === 'page') { if (!early) call(onPage, m.data); else if (early.length < 100) early.push(m.data); }
   if (m.t !== 'game') return;
   const before = now;
   now = m.game;

@@ -29,9 +29,9 @@ function crash(e) {
 process.on('uncaughtException', crash);
 process.on('unhandledRejection', crash);
 
-const listeners = new Set();
-port.on('message', ({ data: m }) => { if (m.t === 'ping') send({ t: 'pong' }); else for (const fn of listeners) fn(m); });
-globalThis[Symbol.for('drydock.mod')] = { id, folder, data, send, listen: (fn) => listeners.add(fn) };
+const listeners = new Set(), early = []; // early: what came before 'drydock' was loaded
+port.on('message', ({ data: m }) => { if (m.t === 'ping') send({ t: 'pong' }); else if (!listeners.size) early.push(m); else for (const fn of listeners) fn(m); });
+globalThis[Symbol.for('drydock.mod')] = { id, folder, data, send, listen: (fn) => { listeners.add(fn); for (const m of early.splice(0)) fn(m); } };
 
 const sdk = pathToFileURL(path.join(__dirname, 'drydock.mjs')).href;
 registerHooks({ resolve: (name, context, next) => (name === 'drydock' ? { url: sdk, format: 'module', shortCircuit: true } : next(name, context)) });

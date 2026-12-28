@@ -49,7 +49,7 @@ Then open the **Mod Manager** from the DryDock button and turn the mod on. When 
 | `game.on('state', fn)`, `game.on('level', fn)` | Calls `fn(now, before)` when it changes |
 | `notify(text, { title, tone, seconds })` | A short message at the top of the screen, seen while playing. `tone` is `ok`, `warn` or `danger` |
 | `page.send(data)` | Sends something to the mod's own page, which gets `{ event: 'mod', data }` |
-| `page.on(fn)` | Calls `fn(data)` with what the page sent with `drydock.send(data)` |
+| `page.on(fn)` | Calls `fn(data)` with what the page sent with `drydock.send(data)`. What it sent while the mod was still starting waits for this |
 | `page.open()`, `page.close()` | Opens or closes the mod's window |
 | `files.get`, `files.set` ... | [Changes the game's settings](files.html), from its next start |
 | `mod.id`, `mod.folder`, `mod.data` | Its id, its files, and a folder for what it saves |
