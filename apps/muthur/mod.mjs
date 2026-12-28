@@ -11,7 +11,13 @@ const testing = !!process.env.DRYDOCK_DATA; // DryDock's own tests put stand-ins
 const CHATS = join(mod.data, 'chats'), SETTINGS = join(mod.data, 'settings.json');
 mkdirSync(CHATS, { recursive: true });
 const readJson = (file, fallback) => { try { return JSON.parse(readFileSync(file, 'utf8')); } catch { return fallback; } };
-const writeJson = (file, value) => { writeFileSync(`${file}.new`, JSON.stringify(value)); renameSync(`${file}.new`, file); };
+function writeJson(file, value) { // as host/replace.js: Windows refuses for a moment while another program reads the file
+  writeFileSync(`${file}.new`, JSON.stringify(value));
+  for (let left = 50; ; left--) {
+    try { renameSync(`${file}.new`, file); return; } catch (e) { if (!left || !['EPERM', 'EACCES', 'EBUSY'].includes(e.code)) throw e; }
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 10);
+  }
+}
 
 const settings = { model: claude.MODELS[0].id, ...readJson(SETTINGS, {}) };
 const opencode = new OpenCode({ folder: join(mod.data, 'opencode'), tools: TOOLS, command: testing && process.env.DRYDOCK_OPENCODE ? JSON.parse(process.env.DRYDOCK_OPENCODE) : null });

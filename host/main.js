@@ -14,6 +14,7 @@ const { TrayIcon } = require('./tray');
 const { Mods } = require('./mods');
 const { Files, findGame } = require('./files');
 const makeDesk = require('./desk');
+const replaceFile = require('./replace');
 
 const VERSION = require('./package.json').version;
 const ROOT = path.join(__dirname, '..');
@@ -44,8 +45,7 @@ try { settings = JSON.parse(fs.readFileSync(settingsFile, 'utf8')); } catch { /*
 settings = { theme: DEFAULT, open: {}, on: {}, places: {}, pinned: {}, rolled: {}, ...settings }; // all but the theme: by app id
 function saveSettings() {
   fs.mkdirSync(DATA, { recursive: true });
-  fs.writeFileSync(`${settingsFile}.new`, JSON.stringify(settings, null, 2));
-  fs.renameSync(`${settingsFile}.new`, settingsFile);
+  replaceFile(settingsFile, JSON.stringify(settings, null, 2));
 }
 
 // ---------- themes and apps ----------

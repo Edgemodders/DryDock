@@ -11,15 +11,12 @@ const path = require('node:path');
 const { createHash } = require('node:crypto');
 const bml = require('./bml');
 const loot = require('./loot');
+const replaceFile = require('./replace');
 
 const LOOT = 'LOOT';
 const sha = (b) => createHash('sha1').update(b).digest('hex');
 const readJson = (f, or) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return or; } };
-function replace(file, data) { // never half a file
-  fs.mkdirSync(path.dirname(file), { recursive: true });
-  fs.writeFileSync(`${file}.drydock-new`, data);
-  try { fs.renameSync(`${file}.drydock-new`, file); } catch (e) { fs.rmSync(`${file}.drydock-new`, { force: true }); throw e; }
-}
+const replace = (file, data) => { fs.mkdirSync(path.dirname(file), { recursive: true }); replaceFile(file, data); };
 
 // ---------- addresses
 function parse(address) {

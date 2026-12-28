@@ -63,6 +63,12 @@ test('what a page says while its mod restarts reaches the new one', () => {
   mods.start(app); mods.send('a', { t: 'page', data: 1 }); mods.start(app); mods.send('a', { t: 'page', data: 2 }); procs[0].emit('exit', 0);
   assert.deepEqual(procs.map(said), [[1], [2]]); mods.stopAll(); fs.rmSync(dir, { recursive: true });
 });
+test('a file is replaced also while another program reads it', async () => {
+  const replace = require('../replace'), dir = fs.mkdtempSync(path.join(os.tmpdir(), 'drydock-')), file = path.join(dir, 'a.json'); fs.writeFileSync(file, '0');
+  const reader = require('node:child_process').spawn(process.execPath, ['-e', 'console.log(1); for (;;) try { fs.readFileSync(process.argv[1]); } catch {}', file]); await new Promise((r) => reader.stdout.once('data', r));
+  try { for (let i = 1; i <= 40; i++) { replace(file, String(i)); assert.equal(fs.readFileSync(file, 'utf8'), String(i)); } } finally { reader.kill(); await new Promise((r) => reader.once('exit', r)); }
+  assert.deepEqual(fs.readdirSync(dir), ['a.json']); fs.rmSync(dir, { recursive: true });
+});
 test('an app is a page, a Node mod, or both', () => {
   assert.equal(parseApp({ id: 'a', name: 'x', main: 'mod.mjs' }).window, null); assert.equal(parseApp({ id: 'a', name: 'x', window: { page: 'a.html' } }).main, null);
   assert.equal(parseApp({ id: 'a', name: 'x', main: 'm.js', window: { page: 'a.html', hud: true } }).window.hud, true);
