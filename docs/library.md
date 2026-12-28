@@ -51,6 +51,7 @@ The button at the bottom left, and the panel above it. Everything else starts he
 4. Under **Saving**, **Stop saving** keeps the game from writing saves, so you can try something out. [Read this first](tuning.html#try-it-without-risking-your-campaign).
 
 Drag the button by its striped grip if it is in the way.
+![alt text](image-3.png)
 
 ## Mod Manager {#manager}
 
@@ -64,7 +65,7 @@ All your mods and apps in one list, with a lamp that is green when one runs and 
 4. **Put originals back** takes a mod's changes out of the game's files.
 
 **Open mods folder** is where new mods go. See [Mods](mods.html).
-
+![alt text](image-5.png)
 ## Ship status {#status}
 
 A small window that says whether all is well.
@@ -77,7 +78,7 @@ A small window that says whether all is well.
 - The bar at the bottom moves as long as windows are being drawn.
 
 It is open the first time. Close it if you do not need it.
-
+![alt text](image-4.png)
 ## MUTHUR {#muthur}
 
 Tell it what you would like to see while you play. It writes the mod, turns it on, looks at the result and fixes what is wrong.
@@ -89,6 +90,7 @@ Tell it what you would like to see while you play. It writes the mod, turns it o
 3. MUTHUR shows each file before it writes it. Press **Allow** or **Deny**. Every change has an **Undo**.
 4. Turn on **Original Effect** to have answers typed out as on the ship's own terminal.
 
+![alt text](f0fb2444-f9db-496e-a5d0-2111951cb69c.gif)
 [More about MUTHUR](muthur.html): keys, costs, what it may do, and what is sent.
 
 ## Telemetry {#telemetry}
@@ -103,6 +105,7 @@ What the game knows about you and the Alien, four times a second. **It gives thi
 - **Crew member** has your health, whether you stand, crouch or hide, and how much light falls on you.
 - **Contact** has the distance to the Alien and whether it is in the vents. **Menace** fills up while it is close to you. Each time it is full counts once, and after enough of them it goes back into the vents for a while. **Others alive** counts everyone else.
 
+![alt text](image-6.png)
 ## Alien {#alien}
 
 How the Alien behaves, from a ready-made style down to single steps of its behaviour.
@@ -114,6 +117,7 @@ How the Alien behaves, from a ready-made style down to single steps of its behav
 3. For more, go through the other pages: **Habits** turns whole parts of its behaviour off, **Senses**, **Eyes** and **Body** are its numbers, and **Behaviour trees** shows how it decides.
 4. **Restart the game.** It reads its settings when it starts.
 
+![alt text](image-7.png)
 [More about the Alien's pages](tuning.html#the-alien).
 
 ## Resources {#resources}
@@ -126,6 +130,7 @@ How much there is to find on Sevastopol.
 2. **How much** is what one find gives. **Carry limits** is how much fits into your pockets.
 3. **Restart the game.** Missions you already started keep what is in them.
 
+![alt text](image-8.png)
 ## Ammo {#ammo}
 
 For when you would rather not count bullets.
@@ -137,6 +142,7 @@ For when you would rather not count bullets.
 3. **How much you can carry** has the limits for each kind of ammo, flares and batteries.
 4. **Restart the game.**
 
+![alt text](image-9.png)
 ## Weapons {#weapons}
 
 What each weapon and thrown device does, and to whom.
@@ -150,6 +156,7 @@ What each weapon and thrown device does, and to whom.
 
 > Alien, Resources, Ammo and Weapons are checked against the real files, but not yet played with. DryDock keeps the originals, and **Put originals back** undoes everything. See [Change the game](tuning.html).
 
+![alt text](image-10.png)
 ## Low health {#low-health}
 
 A short message at the top of the screen when your health falls below 30%. It is also the example to start your own mod from.
