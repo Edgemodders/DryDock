@@ -2,6 +2,7 @@
 title: Home
 ---
 <div class="hero"><img src="assets/brand/banner.png" width="2560" height="640" alt="DryDock: A modding platform and UI that runs on top of the game. Make apps, widgets, mods using the MUTHUR AI app."></div>
+DryDock: A modding platform and UI that runs on top of the game. Make apps, widgets, mods using the MUTHUR AI app.
 
 The DryDock interface runs on top of the game and gives you access to "mod apps" and tools to create your own. Add new game interfaces, customize your playthrough, manage resources, change Steve's behavior and AI behavior.
 
