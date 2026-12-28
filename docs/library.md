@@ -101,7 +101,7 @@ What the game knows about you and the Alien, four times a second. **It gives thi
 - **Crew member** has your health, whether you stand, crouch or hide, and how much light falls on you.
 - **Contact** has the distance to the Alien and whether it is in the vents. **Menace** fills up while it is close to you. Each time it is full counts once, and after enough of them it goes back into the vents for a while. **Others alive** counts everyone else.
 
-![alt text](image-3.png)
+{% include shot.html id="telemetry" name="Telemetry" %}
 
 ## Alien {#alien}
 
