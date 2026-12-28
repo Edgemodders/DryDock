@@ -43,9 +43,9 @@ Sizes are REDnode's, in lines, to show what "small" has to beat.
 
 | Step | Result | State |
 |---|---|---|
-| 1. Draw | Live pages drawn over the game | **Works in the real game** (2026-12-27, main menu, 3840 x 2160, beside MotherVR and GRAND, SteamVR off) |
+| 1. Draw | Live pages drawn over the game | **Works in the real game** (2026-12-27, 3840 x 2160, beside MotherVR and GRAND), and in VR with SteamVR on (2026-12-28, 2688 x 1344) |
 | 2. Input | F10 gives the mouse and keyboard to the windows, and the game ignores them. Windows can be moved and pinned | **Works in the real game** (same test). App hotkeys wait until an app needs one |
-| 3. Mods | The launcher button. Node mods run in their own process, read the game, and show notices and HUDs | **The button works in the real game** (2026-12-27); Node mods are tested outside it |
+| 3. Mods | The launcher button. Node mods run in their own process, read the game, and show notices and HUDs | **The button works in the real game** (2026-12-27), and so do the readings in Telemetry: level, position, health, stance and light (2026-12-28, a level without the Alien). The Alien's readings and Node mods are tested outside it |
 | 4. Mod Manager | Mods on and off, their errors and their log | **Works in the real game** (same test) |
 | 5. MUTHUR | An assistant in the game that writes, runs and fixes mods with the player | **Works in the real game** with Claude: it wrote a first mod there (2026-12-27). OpenCode's models are tested only with stand-ins |
 | 6. Settings | Apps change the game's settings files: the Alien, loot, ammo and weapons. The originals are kept | Tested on copies of the real files (2026-12-27); not yet played with |
@@ -99,7 +99,7 @@ On disk DryDock changes only the settings files its apps are asked to change, an
 
 | Risk | What we do |
 |---|---|
-| With SteamVR running, MotherVR may set up the picture differently | Not tested yet. If the log stops at "waiting for the game's Direct3D device", we find the swap chain another way |
+| With SteamVR running, MotherVR may set up the picture differently | It does: the picture is 2688 x 1344, and DryDock draws on it without trouble (2026-12-28). If a log ever stops at "waiting for the game's Direct3D device", we find the swap chain another way |
 | The overlay may show only on the monitor, not in the headset | Expected. Step 9 |
 | The game is 32-bit and has limited memory | The plugin is tiny; pages live in the host |
 | A game update, Steam or another tool replaces a settings file we changed | We notice, take the new one as the original and put the changes into it. If something is no longer there, that change is left out and the app says so |

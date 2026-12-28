@@ -4,7 +4,7 @@ title: MUTHUR
 # MUTHUR
 
 MUTHUR is an assistant in a window over the game. Tell it what you would like to see while you play, and it writes the mod, turns it on, looks at the result and fixes what is wrong. It can also explain the mods you have, or find out why one does not work.
-
+![MUTHUR answers in the game, typed out letter by letter](f0fb2444-f9db-496e-a5d0-2111951cb69c.gif)
 Open it from the DryDock button. **Enter** sends, **Shift+Enter** starts a new line.
 
 > **New.** MUTHUR has written a first mod with Claude in the real game. OpenCode's models are so far tested only with stand-ins.
