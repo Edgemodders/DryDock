@@ -4,7 +4,7 @@
 
 <p align="center">
   <a href="https://aliendrydock.ai/"><img src="docs/assets/brand/badges/docs.svg" alt="docs: read the docs"></a>
-  <img src="docs/assets/brand/badges/status.svg" alt="status: 0.1.0 in development">
+  <img src="docs/assets/brand/badges/status.svg" alt="status: 0.1.0 preview">
   <img src="docs/assets/brand/badges/game.svg" alt="game: Alien: Isolation">
   <img src="docs/assets/brand/badges/windows.svg" alt="Windows: 10 / 11">
   <a href="LICENSE"><img src="docs/assets/brand/badges/license.svg" alt="license: MIT"></a>
@@ -15,7 +15,7 @@ A windowed overlay for *Alien: Isolation* (PC) that runs its own apps on top of 
 **[Read the docs](https://aliendrydock.ai/)** &middot; [Library: every app](https://aliendrydock.ai/library.html) &middot; [Change the game](https://aliendrydock.ai/tuning.html) &middot; [Make an app](https://aliendrydock.ai/apps.html) &middot; [Make a theme](https://aliendrydock.ai/themes.html) &middot; [MUTHUR](https://aliendrydock.ai/muthur.html) &middot; [Design and plan](https://aliendrydock.ai/design.html)
 
 > [!NOTE]
-> **Status: 0.1.0 in development, not released yet.** Drawing, mouse, keyboard and themes work in the real game, at the main menu, beside MotherVR with SteamVR off. So do the tray app, the launcher button and the Mod Manager, and MUTHUR has written a first mod there with Claude. The other game readings, Node mods, and the apps that change the Alien, loot, ammo and weapons pass their tests outside the game. Not tested in the real game yet: the switch that keeps it from saving, playing with those changes, MUTHUR with OpenCode's models, playing a level, and VR.
+> **Status: 0.1.0 released, a preview.** Get it from the [releases page](https://github.com/Edgemodders/DryDock/releases) or [Nexus Mods](https://www.nexusmods.com/alienisolation/mods/209). Drawing, mouse, keyboard and themes work in the real game, at the main menu, beside MotherVR with SteamVR off. So do the tray app, the launcher button and the Mod Manager, and MUTHUR has written a first mod there with Claude. The other game readings, Node mods, and the apps that change the Alien, loot, ammo and weapons pass their tests outside the game. Not tested in the real game yet: the switch that keeps it from saving, playing with those changes, MUTHUR with OpenCode's models, playing a level, and VR.
 
 **F10** gives the mouse and keyboard to the windows, and F10 again gives them back to the game. Drag a window by its title bar, and double-click the bar to roll the window up. The pin keeps a window visible while you play.
 

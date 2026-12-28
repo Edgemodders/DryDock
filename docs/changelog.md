@@ -3,9 +3,9 @@ title: Changelog
 ---
 # Changelog
 
-Newest first. What waits for the next release is under Unreleased.
+Newest first.
 
-## Unreleased
+## 0.1.0
 
 <!-- nexus
 New: live windows over the game, on F10. Drag them, pin them, or double-click the title bar to roll them up

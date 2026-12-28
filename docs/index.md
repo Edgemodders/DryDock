@@ -13,7 +13,7 @@ The DryDock interface runs on top of the game and gives you access to "mod apps"
 ![MUTHUR answers in the game, typed out letter by letter](f0fb2444-f9db-496e-a5d0-2111951cb69c.gif)
 <p class="go"><a href="install.html">Install</a><a href="library.html">See the apps</a><a href="apps.html">Make an app</a></p>
 
-> **In development.** There is no release yet. The windows, the themes, the Mod Manager and MUTHUR work in the real game at the main menu. Playing a level, the apps that change the game, the switch that stops saving, and VR are not tested there yet.
+> **0.1.0 is a preview.** [Get it here](install.html). The windows, the themes, the Mod Manager and MUTHUR work in the real game at the main menu. Playing a level, the apps that change the game, the switch that stops saving, and VR are not tested there yet.
 
 ## What it does
 

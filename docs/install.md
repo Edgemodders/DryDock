@@ -3,7 +3,7 @@ title: Install
 ---
 # Install
 
-> There is no release yet. When there is, it will be on the [releases page](https://github.com/Edgemodders/DryDock/releases). Until then, [build it](https://github.com/Edgemodders/DryDock#build-and-test).
+**Download the zip** from the [releases page](https://github.com/Edgemodders/DryDock/releases) or from [Nexus Mods](https://www.nexusmods.com/alienisolation/mods/209).
 
 You need the PC version of *Alien: Isolation* and 64-bit Windows 10 or 11.
 
