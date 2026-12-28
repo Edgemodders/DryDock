@@ -51,6 +51,11 @@ test('the built-in apps are valid', () => {
   const problems = []; const apps = findApps([{ folder: path.join(ROOT, 'apps'), builtin: true }], (p) => problems.push(p));
   assert.deepEqual(problems, []); assert.deepEqual([...apps.keys()], ['alien', 'ammo', 'launcher', 'manager', 'muthur', 'notices', 'resources', 'status', 'telemetry', 'weapons']);
 });
+test('every app and mod has a place in the library', () => {
+  const page = fs.readFileSync(path.join(ROOT, 'docs', 'library.md'), 'utf8'), ids = [...findApps([{ folder: path.join(ROOT, 'apps'), builtin: true }, { folder: path.join(ROOT, 'examples'), builtin: false }], () => {}).values()].filter((a) => !a.hidden).map((a) => a.id);
+  for (const id of ids) assert.ok(page.includes(`](#${id}) |`) && page.includes(` {#${id}}`) && page.includes(`shot.html id="${id}"`), `docs/library.md needs a row, a section and a picture's place for ${id}`);
+  for (const f of fs.readdirSync(path.join(ROOT, 'docs', 'assets', 'library')).filter((x) => !x.startsWith('.'))) assert.ok(ids.includes(path.parse(f).name), `docs/assets/library/${f} is not named after an app: ${ids.join(', ')}`);
+});
 test('an app is a page, a Node mod, or both', () => {
   assert.equal(parseApp({ id: 'a', name: 'x', main: 'mod.mjs' }).window, null); assert.equal(parseApp({ id: 'a', name: 'x', window: { page: 'a.html' } }).main, null);
   assert.equal(parseApp({ id: 'a', name: 'x', main: 'm.js', window: { page: 'a.html', hud: true } }).window.hud, true);

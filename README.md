@@ -12,7 +12,7 @@
 
 A windowed overlay for *Alien: Isolation* (PC) that runs its own apps on top of the game. It is to this game what [REDnode](https://github.com/Edgemodders/REDnode) is to Cyberpunk 2077.
 
-**[Read the docs](https://aliendrydock.ai/)** &middot; [Change the game](https://aliendrydock.ai/tuning.html) &middot; [Make an app](https://aliendrydock.ai/apps.html) &middot; [Make a theme](https://aliendrydock.ai/themes.html) &middot; [MUTHUR](https://aliendrydock.ai/muthur.html) &middot; [Design and plan](https://aliendrydock.ai/design.html)
+**[Read the docs](https://aliendrydock.ai/)** &middot; [Library: every app](https://aliendrydock.ai/library.html) &middot; [Change the game](https://aliendrydock.ai/tuning.html) &middot; [Make an app](https://aliendrydock.ai/apps.html) &middot; [Make a theme](https://aliendrydock.ai/themes.html) &middot; [MUTHUR](https://aliendrydock.ai/muthur.html) &middot; [Design and plan](https://aliendrydock.ai/design.html)
 
 > [!NOTE]
 > **Status: 0.1.0 in development, not released yet.** Drawing, mouse, keyboard and themes work in the real game, at the main menu, beside MotherVR with SteamVR off. The tray app, the launcher button, the Mod Manager and MUTHUR's window work there too. The game readings, Node mods, and the apps that change the Alien, loot, ammo and weapons pass their tests outside the game. Not tested yet: the switch that keeps the game from saving, playing with those changes, MUTHUR with the real Claude and OpenCode, playing a level, and VR.

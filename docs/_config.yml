@@ -23,6 +23,8 @@ nav:
     url: /
   - title: Install
     url: /install.html
+  - title: Library
+    url: /library.html
   - title: Change the game
     url: /tuning.html
   - title: Apps

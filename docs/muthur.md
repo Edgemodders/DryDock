@@ -7,7 +7,7 @@ MUTHUR is an assistant in a window over the game. Tell it what you would like to
 
 Open it from the DryDock button. **Enter** sends, **Shift+Enter** starts a new line.
 
-> **New.** MUTHUR passes its tests with stand-ins for Claude and OpenCode. It has not been used with the real services yet.
+> **New.** MUTHUR has answered with Claude in the real game. Making a whole mod there, and OpenCode's models, are so far tested only with stand-ins.
 
 ## Original Effect
 

@@ -10,7 +10,7 @@ DryDock draws windows over *Alien: Isolation* while you play. Each window is a w
 ![alt text](<Screenshot 2026-12-27 161855.png>)
 ![alt text](<Screenshot 2026-12-27 161923.png>)
 ![alt text](f0fb2444-f9db-496e-a5d0-2111951cb69c.gif)
-<p class="go"><a href="install.html">Install</a><a href="apps.html">Make an app</a></p>
+<p class="go"><a href="install.html">Install</a><a href="library.html">See the apps</a><a href="apps.html">Make an app</a></p>
 
 > **In development.** There is no release yet. Drawing, mouse, keyboard and themes work in the real game at the main menu. Playing a level, and VR, are not tested yet.
 
@@ -30,6 +30,7 @@ DryDock draws windows over *Alien: Isolation* while you play. Each window is a w
 | Page | What it covers |
 |---|---|
 | [Install](install.html) | Putting it in, other mods, settings, taking it out, and what to do when it does not show |
+| [Library](library.html) | Every app and mod there is, what it does, and how to use it |
 | [Apps](apps.html) | Making an app, and what the game tells it |
 | [Mods](mods.html) | Making a Node mod, notices and HUDs |
 | [MUTHUR](muthur.html) | The assistant that writes mods with you: Claude or free models, what it may do, and what is sent |
