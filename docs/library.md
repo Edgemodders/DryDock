@@ -90,7 +90,6 @@ Tell it what you would like to see while you play. It writes the mod, turns it o
 3. MUTHUR shows each file before it writes it. Press **Allow** or **Deny**. Every change has an **Undo**.
 4. Turn on **Original Effect** to have answers typed out as on the ship's own terminal.
 
-![alt text](f0fb2444-f9db-496e-a5d0-2111951cb69c.gif)
 [More about MUTHUR](muthur.html): keys, costs, what it may do, and what is sent.
 
 ## Telemetry {#telemetry}
