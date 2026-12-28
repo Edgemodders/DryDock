@@ -9,6 +9,7 @@ DryDock draws windows over *Alien: Isolation* while you play. Each window is a w
 ![alt text](<Screenshot 2026-12-27 161826.png>)
 ![alt text](<Screenshot 2026-12-27 161855.png>)
 ![alt text](<Screenshot 2026-12-27 161923.png>)
+![alt text](f0fb2444-f9db-496e-a5d0-2111951cb69c.gif)
 <p class="go"><a href="install.html">Install</a><a href="apps.html">Make an app</a></p>
 
 > **In development.** There is no release yet. Drawing, mouse, keyboard and themes work in the real game at the main menu. Playing a level, and VR, are not tested yet.
