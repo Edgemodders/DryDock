@@ -19,7 +19,7 @@ After an edit made on Nexus itself, run `node tools/nexus/nexus.mjs pull --ids-o
 |---|---|
 | Game | Alien: Isolation |
 | Mod name | DryDock |
-| Brief overview | Live windows, apps and themes over Alien: Isolation, built from ordinary web pages. F10 opens them. Comes with a launcher and Telemetry: your level, health and stance, and how close the Alien is. No game file is changed. |
+| Brief overview | Live windows, apps and themes over Alien: Isolation, built from ordinary web pages. F10 opens them. Comes with a launcher and Telemetry: your level, health and stance, and how close the Alien is. Other apps change how the Alien hunts, loot, ammo and weapons, and keep the original files. |
 | Author | Edgemodders |
 | Main picture | `docs/assets/brand/nexus.png` |
 | Permissions | MIT |

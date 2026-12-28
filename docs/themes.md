@@ -4,16 +4,16 @@ title: Themes
 # Themes
 
 DryDock Theme
-![alt text](image-11.png)
+![The DryDock theme over the game](image-11.png)
 
 MUTHUR Theme
-![alt text](image-12.png)
+![The MUTHUR theme over the game](image-12.png)
 
 Loader Theme
-![alt text](image-13.png)
+![The Loader theme over the game](image-13.png)
 
 Terminal Theme
-![alt text](image-14.png)
+![The Terminal theme over the game](image-14.png)
 
 A theme is one file, `<id>.json`, in `themes/` or in the player's own folder, `%APPDATA%\drydock-host\themes`. A player's file with the same name replaces a built-in theme. Saving a file changes every open window at once. (If the player's folder is new, restart the host once.)
 

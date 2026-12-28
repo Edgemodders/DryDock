@@ -47,7 +47,7 @@ Sizes are REDnode's, in lines, to show what "small" has to beat.
 | 2. Input | F10 gives the mouse and keyboard to the windows, and the game ignores them. Windows can be moved and pinned | **Works in the real game** (same test). App hotkeys wait until an app needs one |
 | 3. Mods | The launcher button. Node mods run in their own process, read the game, and show notices and HUDs | **The button works in the real game** (2026-12-27); Node mods are tested outside it |
 | 4. Mod Manager | Mods on and off, their errors and their log | **Works in the real game** (same test) |
-| 5. MUTHUR | An assistant in the game that writes, runs and fixes mods with the player | Its window works in the real game, and it has answered there with Claude. Making a whole mod, and OpenCode's models, are tested only with stand-ins |
+| 5. MUTHUR | An assistant in the game that writes, runs and fixes mods with the player | **Works in the real game** with Claude: it wrote a first mod there (2026-12-27). OpenCode's models are tested only with stand-ins |
 | 6. Settings | Apps change the game's settings files: the Alien, loot, ammo and weapons. The originals are kept | Tested on copies of the real files (2026-12-27); not yet played with |
 | 7. Game commands (**now**) | Mods can change something in the game. First a switch that keeps it from saving, so a test cannot harm a campaign. **Next:** settings that count at once, without a restart | The switch is built, and tested on the game's own code outside the game (2026-12-27); not yet seen in the game |
 | 8. Mod Editor | | |

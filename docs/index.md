@@ -6,14 +6,14 @@ DryDock: A modding platform and UI that runs on top of the game. Make apps, widg
 
 The DryDock interface runs on top of the game and gives you access to "mod apps" and tools to create your own. Add new game interfaces, customize your playthrough, manage resources, change Steve's behavior and AI behavior.
 
-![alt text](<Screenshot 2026-12-27 161753.png>)
-![alt text](<Screenshot 2026-12-27 161826.png>)
-![alt text](<Screenshot 2026-12-27 161855.png>)
-![alt text](<Screenshot 2026-12-27 161923.png>)
-![alt text](f0fb2444-f9db-496e-a5d0-2111951cb69c.gif)
+![DryDock's windows over the game, in the DryDock theme](<Screenshot 2026-12-27 161753.png>)
+![DryDock's windows over the game, in the MUTHUR theme](<Screenshot 2026-12-27 161826.png>)
+![DryDock's windows over the game, in the Loader theme](<Screenshot 2026-12-27 161855.png>)
+![DryDock's windows over the game, in the Terminal theme](<Screenshot 2026-12-27 161923.png>)
+![MUTHUR answers in the game, typed out letter by letter](f0fb2444-f9db-496e-a5d0-2111951cb69c.gif)
 <p class="go"><a href="install.html">Install</a><a href="library.html">See the apps</a><a href="apps.html">Make an app</a></p>
 
-> **In development.** There is no release yet. Drawing, mouse, keyboard and themes work in the real game at the main menu. Playing a level, and VR, are not tested yet.
+> **In development.** There is no release yet. The windows, the themes, the Mod Manager and MUTHUR work in the real game at the main menu. Playing a level, the apps that change the game, the switch that stops saving, and VR are not tested there yet.
 
 ## What it does
 
@@ -24,7 +24,8 @@ The DryDock interface runs on top of the game and gives you access to "mod apps"
 | **MUTHUR** | An assistant in the game. Tell it what you want to see, and it writes the mod with you, with Claude or a free model |
 | **Themes** | Four come with it, one of them the MUTHUR computer room. A theme is one small file, and saving it changes every open window at once |
 | **Tray app** | DryDock lives beside the Windows clock. It starts with the game and closes with it |
-| **Out of the way** | No game file is changed. If an app or DryDock itself crashes, the game goes on. It loads beside MotherVR |
+| **Change the game** | Four apps for how the Alien hunts, what the station hides, ammo and weapons. DryDock keeps the original files, and one button puts them back. [How it works](tuning.html) |
+| **Out of the way** | DryDock itself changes no game file; only those four apps, and mods you add, can. If an app or DryDock itself crashes, the game goes on. It loads beside MotherVR |
 
 ## Pages
 
