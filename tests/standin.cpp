@@ -73,8 +73,9 @@ static void InputTest(HWND wnd, const std::vector<uint8_t>& empty) {
     mouse(WM_MOUSEMOVE, 0, 800, 618); mouse(WM_LBUTTONDOWN, MK_LBUTTON, 800, 618); frames(15); mouse(WM_MOUSEMOVE, MK_LBUTTON, 850, 640); frames(5); mouse(WM_MOUSEMOVE, MK_LBUTTON, 700, 568); frames(15); mouse(WM_LBUTTONUP, 0, 700, 568); frames(20);
     auto whole = Save(L"7-moved.bmp"); GetCursorPos(&b);
     { auto twice = [&] { for (int i = 0; i < 2; i++) { mouse(WM_LBUTTONDOWN, MK_LBUTTON, 700, 568); mouse(WM_LBUTTONUP, 0, 700, 568); } frames(45); };
+      auto differs = [](const std::vector<uint8_t>& p, const std::vector<uint8_t>& q) { const size_t w = size_t(sqrt(p.size() / 4 * 16.0 / 9) + .5); size_t n = 0; for (size_t i = 0; i < p.size(); i += 4) n += i / 4 % w < w * 7 / 10 && memcmp(&p[i], &q[i], 3) != 0; return n; }; // not Ship status at the right: its bar always moves
       twice(); auto rolled = Save(L"7b-rolled-up.bmp"); twice(); auto again = Save(L"7c-down-again.bmp"); const size_t dot = whole.size() / (1920 * 1080 * 4);
-      Check("a double-click on a title bar rolls the window up to it, and the next one down", Different(whole, rolled) / dot > 40000 && Different(rolled, empty) > 1000 && Different(whole, again) / dot < 3000); }
+      Check("a double-click on a title bar rolls the window up to it, and the next one down", differs(whole, rolled) / dot > 40000 && differs(rolled, empty) > 1000 && differs(whole, again) / dot < 1000); }
     Check("while the windows have the input: the game gets nothing", got.empty());
     Check("the game sees the mouse standing still", a.x == b.x && a.y == b.y);
     PostMessageW(wnd, WM_KEYUP, 'W', 0xC0000001); frames(5);

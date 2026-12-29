@@ -81,7 +81,7 @@ void Start(HMODULE self) {
     if (!g_create) return;
     HookInputCalls();
     auto* base = reinterpret_cast<uint8_t*>(GetModuleHandleW(nullptr));
-    if (g_config.save_switch) HookSaves(base, game::FindBuild(base)); else SavesOff("It is turned off in drydock.ini.");
+    if (g_config.save_switch) { HookSaves(base, game::FindBuild(base)); HookScores(base, game::FindBuild(base)); } else SavesOff("It is turned off in drydock.ini.");
     AddVectoredExceptionHandler(0, OnFault);
 }
 } // namespace

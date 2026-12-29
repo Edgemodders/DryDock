@@ -33,7 +33,7 @@ Sizes are REDnode's, in lines, to show what "small" has to beat.
 | Node mods, hot reload | `mods.js`, 603 | Yes: one process for each mod | Done |
 | Mod Manager and log | 1,239 | One app: installed mods, on and off, details, log | Done |
 | AI assistant | REDagent, 1,900 | An app, MUTHUR: writes, runs and fixes mods with you | Done |
-| Settings files, originals kept | - | In the core, on a thread of its own. The Alien, Resources, Ammo and Weapons apps use it | Done |
+| Settings files, originals kept | - | In the core, on a thread of its own. The Alien, Resources, Ammo, Weapons and Challenges apps use it | Done |
 | Mod Editor | 1,587 | An app: edit a mod's files in the game, with templates | Step 8 |
 | App hotkeys, saved window places | 291 + | Yes, small | Step 2 |
 
@@ -48,8 +48,8 @@ Sizes are REDnode's, in lines, to show what "small" has to beat.
 | 3. Mods | The launcher button. Node mods run in their own process, read the game, and show notices and HUDs | **The button works in the real game** (2026-12-27), and so do the readings in Telemetry: level, position, health, stance and light (2026-12-28, a level without the Alien). The Alien's readings and Node mods are tested outside it |
 | 4. Mod Manager | Mods on and off, their errors and their log | **Works in the real game** (same test) |
 | 5. MUTHUR | An assistant in the game that writes, runs and fixes mods with the player | **Works in the real game** with Claude: it wrote a first mod there (2026-12-27). OpenCode's models are tested only with stand-ins |
-| 6. Settings | Apps change the game's settings files: the Alien, loot, ammo and weapons. The originals are kept | Tested on copies of the real files (2026-12-27); not yet played with |
-| 7. Game commands (**now**) | Mods can change something in the game. First a switch that keeps it from saving, so a test cannot harm a campaign. **Next:** settings that count at once, without a restart | The switch is built, and tested on the game's own code outside the game (2026-12-27); not yet seen in the game |
+| 6. Settings | Apps change the game's settings files: the Alien, loot, ammo, weapons and the survivor challenges. The originals are kept | **Endless ammo and weapon damage work in the real game** (2026-12-28). The rest is tested on copies of the real files, not yet played with |
+| 7. Game commands (**now**) | Mods can change something in the game. First a switch that keeps it from saving, so a test cannot harm a campaign. **Next:** settings that count at once, without a restart | **The switch works in the real game** (2026-12-28): it kept back checkpoints and progress |
 | 8. Mod Editor | | |
 | 9. Headset | The same windows as SteamVR panels, so they show in MotherVR | |
 
@@ -67,6 +67,7 @@ The engine (CATHODE) has no list of its own functions to call by name, as Cyberp
 
 - **Built: reading.** `plugin/src/game_read.hpp` reads the level, the player and the nearest Alien four times a second, on the Steam, GOG and Epic releases, and changes nothing. An `AI.exe` it does not know is left unread.
 - **Built: the no-save switch.** `plugin/src/saves.cpp` puts a jump at the start of up to 15 of the game's functions, before any of the game's code runs, and passes everything on until the switch is on. If one of them does not look as expected, none is changed and the launcher says why.
+- **Built: honest leaderboards.** While DryDock changes the game's files, or the switch is on, a challenge score is not sent. When Steam has found the leaderboard, we tell the game that it failed, and the game takes its own way out. The host asks for it, and the plugin keeps to it until the game closes.
 - **Later: script commands.** OpenCAGE's runtime tools can call the methods of a level's script objects while it runs (`start`, `trigger`...). Mods will need the same.
 
 ### What we took from OpenCAGE, and what we could take next
@@ -79,7 +80,7 @@ The engine (CATHODE) has no list of its own functions to call by name, as Cyberp
 | Restart the level, load a level, jump to a checkpoint | Good, as an app for modders |
 | Script objects: call, trigger, and hear what they do | The heart of step 7 |
 | Free camera, inventory, cheats, AI views, renderer switches | Apps others can make once mods can do things. Not the core |
-| Editing settings files and behaviour trees | **Built**, as far as four apps need it. How much a level hides is the only thing we change in its scripts |
+| Editing settings files and behaviour trees | **Built**, as far as five apps need it. In a level's scripts we change only how much it hides, and the scores and clock of a challenge |
 | Editing levels, scripts and assets | Left to OpenCAGE itself |
 
 ## Loading beside other mods
@@ -103,6 +104,6 @@ On disk DryDock changes only the settings files its apps are asked to change, an
 | The overlay may show only on the monitor, not in the headset | Expected. Step 9 |
 | The game is 32-bit and has limited memory | The plugin is tiny; pages live in the host |
 | A game update, Steam or another tool replaces a settings file we changed | We notice, take the new one as the original and put the changes into it. If something is no longer there, that change is left out and the app says so |
-| The no-save switch lets something through, or upsets the game | It stops saving at four levels, is off at every start, and `SaveSwitch=0` in `drydock.ini` leaves it out. OpenCAGE stops saves at the same places. Not yet seen in the real game, so back up your saves first |
+| The no-save switch lets something through, or upsets the game | It stops saving at four levels, is off at every start, and `SaveSwitch=0` in `drydock.ini` leaves it out. OpenCAGE stops saves at the same places. It works in the real game (2026-12-28). What the game loads after a death with it on is not known yet |
 | Mods can run any code, like all Node programs | Pages are sandboxed. Node mods are not, so one stays off until the player turns it on, and the Mod Manager says why |
 | One start of the game ended after four seconds (2026-12-27, 11:22), with DryDock's first picture just drawn | Not explained, and not seen again in the stand-in. The log now tells how the game ended and keeps the one before |

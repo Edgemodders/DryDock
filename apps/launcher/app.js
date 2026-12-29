@@ -52,9 +52,9 @@ function drawSaves() {
   $('hold').hidden = !!problem;
   $('hold').textContent = !on ? 'Stop saving' : sure ? 'Yes, save again' : 'Save again'; $('hold').toggleAttribute('active', on);
   $('saves').textContent = problem ? `The game saves as usual. DryDock cannot stop it: ${problem}`
-    : sure ? 'Load your last real save first. Otherwise the next checkpoint keeps what you did since.'
+    : sure ? 'Load your last real save first. Otherwise the next save keeps what you did since.'
     : wanted !== held ? 'One moment: the game finishes what it is doing.'
-    : held ? `Nothing is saved until you close the game: no checkpoints, no progress, no settings.${kept ? ` Kept back: ${kept}, the last one: ${last}.` : ''}`
+    : held ? `Nothing is saved until you close the game: no checkpoints, progress or settings, and nothing at a save station.${kept ? ` Kept back: ${kept}, the last one: ${last}.` : ''}`
     : 'The game saves as usual. Stop it before you try something out, and your campaign stays as it is.';
 }
 $('hold').onclick = () => {

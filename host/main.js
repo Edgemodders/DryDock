@@ -127,8 +127,11 @@ let gameSince = fromGame ? Date.now() : 0;
 const files = new Files({
   game: process.env.DRYDOCK_GAME || findGame(__dirname), store: path.join(DATA, 'game-files'), log,
   active: () => [...apps.values()].filter(isOn).map((a) => a.id), connected: () => gameSince,
-  onChange: () => { for (const w of windows.values()) if (!w.win.isDestroyed()) w.win.webContents.send('drydock', { event: 'files', files: files.status(w.app.id) }); appsChanged(); },
+  onChange: () => { for (const w of windows.values()) if (!w.win.isDestroyed()) w.win.webContents.send('drydock', { event: 'files', files: files.status(w.app.id) }); appsChanged(); holdScores(); },
 });
+// Scores from a changed game stay off the online leaderboards. The plugin keeps to it until the game closes, for the game may have read the changed files already.
+let scoresHeld = false;
+function holdScores() { if (!scoresHeld && link.connected && files.changed()) { scoresHeld = true; link.json({ cmd: 'scores' }); } }
 const appsChanged = () => setImmediate(() => { toAll({ event: 'apps' }); tray?.refresh(); });
 
 // Short messages at the top of the screen, shown by an app of their own that is open only while there are any.
@@ -347,6 +350,7 @@ link.on('connected', () => {
   log('Connected to the game');
   gameSince ||= Date.now();
   link.json({ cmd: 'host', pid: process.pid, version: VERSION });
+  scoresHeld = false; holdScores();
   for (const w of windows.values()) openInGame(w);
   sendState(); tray?.refresh();
 });
@@ -359,6 +363,7 @@ link.on('message', (m) => {
   if (m.event === 'frame-done') release((f) => f === shared.get(m.frame));
   else if (m.event === 'game') setGame(m.game ?? null);
   else if (m.event === 'saves') setSaves(m.saves ?? null);
+  else if (m.event === 'score') notice({ from: 'DryDock', title: 'Score not sent', text: `Your score is not on the online leaderboard, because ${files.changed() ? 'DryDock changes the game’s files' : 'of what you changed since the game started'}.`, tone: 'warn', seconds: 10 });
   else if (m.event === 'stats') { stats = { fps: m.fps, cpuMs: m.cpuMs, cpuMsMax: m.cpuMsMax }; sendState(); }
   else if (m.event === 'screen') {
     screen = { width: m.width, height: m.height, backBufferWidth: m.backBufferWidth, backBufferHeight: m.backBufferHeight };
