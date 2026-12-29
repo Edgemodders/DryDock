@@ -75,11 +75,12 @@ The engine (CATHODE) has no list of its own functions to call by name, as Cyberp
   - **Stunned by the shotgun**: on or off. **Cooldown on save**: one stun, and the next only after a save point was used; without it, every hit stuns. **Stun duration** in seconds. A hit while it is stunned adds nothing.
   - What is there: each kind of ammunition has an `AlienStun` that fills the Alien's stun gauge, and a full gauge starts the stun branch (44) with its own animation (`STUN_DAMAGE_TREE`). `+0x2D5` says that a character is stunned. Not known: how to make the stun last longer than its animation, and how to tell a used save point from a checkpoint of the story.
   - These need the plugin while the game runs, not only the game's files, so they would work at once and in the Steam release only.
-- **Researched, not built: the Alien attacks androids** (the owner's wish, 2026-12-29). The game has nearly all of it; facts in `tools/look/README.md`. First a switch in the Test Bench, to see what happens when they meet, then a setting in the Alien app.
+- **The Alien attacks androids** (the owner's wish, 2026-12-29). Built as a switch in the Test Bench, not yet seen in the real game: androids are the Alien's enemies, not the other way round, and its attacks on people count for them. Facts in `tools/look/README.md`. To see: whether it goes for them, whether they die, and what they do meanwhile. Then it becomes a setting in the Alien app.
 - **Researched, not built: X-ray vision** (the owner's wish, 2026-12-29). While a button is held, the screen goes dark, and the Alien's skeleton and outline show in bright green through walls, but not while it is in a vent or out of the level. In steps:
   1. The dark tint and the skeleton, drawn by our compositor from the Alien's bones and the game's camera, with a soft body around the bones as a first outline.
-  2. The key: any key or controller button, held or pressed, set in DryDock. In the game's default layout the right bumper is the motion tracker, so we keep that press from the game, or the player picks another button.
+  2. The key: any key or controller button, held or pressed, set in DryDock. It begins as **D-pad up**, which the game's default layout leaves free (the owner's choice); the right bumper stays the motion tracker.
   3. The exact outline, from the Alien's own model, read from the player's game files while it runs. Only if the first one is not good enough.
+  - **It uses up the flashlight's batteries**, and does not come on without any (the owner's rule). To find out first: where the game keeps the charge of the torch and the number of batteries, and how it takes from them.
   - Not in a VR headset: our picture goes onto the flat screen only. That waits for the headset panels.
 - **Later: script commands.** OpenCAGE's runtime tools can call the methods of a level's script objects while it runs (`start`, `trigger`...). Mods will need the same.
 

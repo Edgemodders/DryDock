@@ -85,15 +85,17 @@ Guesses: how it looks, lamps and pipes it goes through, and whether its hit boxe
 
 Guesses until seen in the game: how the jump looks, whether the action lets it finish, and that `ActionBreakout` is the run to the nearest vent.
 
-## The Alien against androids, and seeing it through walls (read on 2026-12-29, nothing built)
+## The Alien against androids, and seeing it through walls (read on 2026-12-29; the androids are built, the X-ray is not)
 
 **Who is whose enemy** is a table: the game's globals (`0x12F0C88`), then `+0x34`: one number for each of nine groups, with a bit for each group that is its enemy. 0 neutral, 1 player, 2 the player's allies, 3 Alien, 4 androids, 5 civilians, 6 security, 7 dead, 8 as good as dead. A character's group is at `+0x2E4`.
 
-- **It begins as** the list at `0x123EA50` (nine by nine; 1 neutral, 2 enemies), put in by `0x371FD0`. The Alien has 2 for everybody but androids: for those it has 1. That one number is why it leaves them alone.
-- **To change it:** `0x372090` (`this` = the table; group, group, 2 for enemies) sets both directions; the script `ALLIANCE_SetDisposition` does that. Setting only the androids' bit in the Alien's number makes it one-sided. Level scripts can set and reset the table, so it has to be put back each frame.
+- **It begins as** the list at `0x123EA50` (nine by nine; 1 neutral, 2 enemies), put in by `0x371FD0`. Only its upper half is filled in; when the game starts, `0x371F80` copies that to the lower half. The Alien has 2 for everybody but androids: for those it has 1. That one number is why it leaves them alone.
+- **To change it:** `0x372090` (`this` = the table; group, group, 2 for enemies) sets both directions; the script `ALLIANCE_SetDisposition` does that. Setting only the androids' bit in the Alien's number makes it one-sided. Level scripts can set and reset the table, so it has to be put back each frame. `Enemies` in `plugin/src/alien.cpp` does.
 - **The attack is there:** `ALIEN_ATTACK_DATA.TXT` has two attacks on `npc_humanoid`, and the Alien has nine clips `KILL_NPC_...`. The victim's half is in the tree `HUMANOID` (`ACT_MELEE_GRAB_MATCHED_PAIR_WITH_ALIEN_VS_NPC`), which all humanoids share, and its three clips are in the set of the androids too (`1874269580_ANIM_CLIP_DB.BIN`).
 - **A rule in the code:** `0x37A800` always says yes when an android (class 2, or 7 the heavy one) asks about an Alien or a facehugger (class 1, 5). It is used where characters sense each other.
-- Not known: whether the code takes an android for `npc_humanoid`, whether it dies of the attack, and what it does meanwhile. Androids that a level marks as showroom dummies (flag `0x17`) never die.
+- **The table alone is not enough:** the Alien would hunt androids and never strike. To pick an attack, `0x2E3960` says what the target is: 1 the player, 4 an android, 5 other people, 8 an Alien. `0x2D5DC0` then takes only attacks for just that number (`+0x0C` in each attack of 0x84 bytes), and the Alien has them for 1 and 5. So with the switch on, we tell `0x2D5DC0` 5 instead of 4, when it is the Alien that asks (attack search `+4`, then `+0x128`: the character).
+- **The tree does not mind:** `alien_target_is_npc` goes to any enemy that is not the player and attacks when an attack fits. The victim's action (`0x275F10`) takes the clip above for everybody but the player.
+- Not known: whether an android dies of the attack, and what it does meanwhile. `0x2D47D0`, called from three places in the attack code, only takes targets of class 3, 4, 6 and 9, so no androids; we do not know what for. Androids that a level marks as showroom dummies (flag `0x17`) never die.
 
 **The Alien's bones** (from OpenCAGE's `ANIM_DEBUG.cpp`): the last of eight poses at `+0x620` in the character; in it the rig (`+0`), and the bones relative to the character (`+0x10`, 48 bytes each: place, turn, size; `+0x28` says that they are up to date). The rig has each bone's parent (`+0x0C`, two bytes each) and their number (`+0x1C`). `+0x400` in the character puts them into the world.
 

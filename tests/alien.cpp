@@ -23,12 +23,12 @@ static bool Has(const std::string& text, const char* part) { return text.find(pa
 struct Level {
     std::vector<uint8_t> globals = std::vector<uint8_t>(0x100), manager = globals, player = std::vector<uint8_t>(0x5000), alien = player, human_kind = globals, alien_kind = globals, action = globals, tree = globals, motion = std::vector<uint8_t>(0x400),
         sound = std::vector<uint8_t>(0x400), search = globals, behaviour = globals, targeting = globals, record = std::vector<uint8_t>(0x500);
-    void* players[1]; void* table[8]; uint8_t* base; double* clock;
+    uint32_t groups[9] = {0, 8, 0, 0x66, 2, 0, 0, 0, 0}; void* players[1]; void* table[8]; uint8_t* base; double* clock;
     static void* __fastcall NoName(void*) { return nullptr; }
     explicit Level(uint8_t* b) : base(b) {
         DWORD old; const uint32_t g = game::kBuilds[0].globals, c = game::kBuilds[0].clock;
         VirtualProtect(b + g, 8, PAGE_READWRITE, &old); VirtualProtect(b + c, 0x40, PAGE_READWRITE, &old);
-        At<void*>(b, g) = globals.data(); At<uint8_t>(b, g + 4) = 1; At<void*>(globals.data(), 8) = manager.data();
+        At<void*>(b, g) = globals.data(); At<uint8_t>(b, g + 4) = 1; At<void*>(globals.data(), 8) = manager.data(); At<void*>(globals.data(), kGroups) = groups;
         players[0] = player.data(); At<void*>(manager.data(), 0x80) = players; At<uint32_t>(manager.data(), 0x84) = 1;
         clock = &At<double>(b, c); *clock = 100;
         for (auto& t : table) t = reinterpret_cast<void*>(&NoName);
@@ -170,6 +170,34 @@ static void Notices(Level& l) {
     ForgetAlien(); Check("notice: as always when the host goes away", senses() == 0xFF); At<void*>(l.alien.data(), kBehaviour + 0xF4) = nullptr; Order("{\"do\":\"set\",\"notice\":2}"); l.Step(l.alien); Check("notice: an Alien without a memory has nothing to forget", forgot == f); ForgetAlien(); sensed = posted = 0;
 }
 
+// The Alien against androids
+struct Attacks { // an attack search of one character, with one attack for the player, one for people and one for androids
+    std::vector<uint8_t> self = std::vector<uint8_t>(0x1D8), brain = std::vector<uint8_t>(0x140), list = std::vector<uint8_t>(0x10), each = std::vector<uint8_t>(3 * 0x84);
+    explicit Attacks(void* owner) {
+        At<void*>(self.data(), 4) = brain.data(); At<void*>(brain.data(), kOwner) = owner; At<void*>(self.data(), 0x1C0) = list.data(); At<void*>(list.data(), 4) = each.data(); At<int>(list.data(), 8) = 3;
+        for (int i = 0; i < 3; i++) { At<int>(each.data(), i * 0x84 + 8) = 1; At<int>(each.data(), i * 0x84 + 0xC) = i == 0 ? 1 : i == 1 ? kNpcTarget : kAndroidTarget; each[i * 0x84 + 0x12] = 1; }
+    }
+    int Fit(int target) { Call<void>(kPlace[Match].at, self.data(), 1u, 1u, target); int n = 0; for (int i = 0; i < 3; i++) n |= (self[0x20 + i * 0x10] & 4 ? 1 : 0) << i; return n; } // which of the three fit
+};
+static void Androids(Level& l, const std::string& w) {
+    uint32_t(&g)[9] = l.groups; Attacks alien(l.alien.data()), other(l.player.data()), nobody(nullptr); uint32_t all[9]; memcpy(all, g, sizeof(all)); const uint32_t before = g[3]; const int held = held_scores; lines.clear();
+    l.Step(l.alien); Check(w + "without the switch the table is left alone, and no attack fits an android but its own", g[3] == before && alien.Fit(4) == 4 && alien.Fit(5) == 2 && alien.Fit(1) == 1);
+    Order("{\"do\":\"set\",\"androids\":true}"); l.Step(l.player); uint32_t rest = 0; for (int i = 0; i < 9; i++) if (i != 3) rest |= g[i] ^ all[i];
+    Check(w + "with it, androids are its enemies, and nothing else changes", g[3] == (before | 16) && !rest && Has(Told(), "\"androids\":true") && held_scores > held && Said("androids are its enemies"));
+    Check(w + "its attacks on people fit an android then, and the others as before", alien.Fit(4) == 2 && alien.Fit(5) == 2 && alien.Fit(1) == 1 && alien.Fit(8) == 0 && Said("looks for an attack on an android"));
+    Check(w + "for anybody else an android stays an android", other.Fit(4) == 4 && nobody.Fit(4) == 4);
+    g[3] = before; l.Step(l.alien); Check(w + "when a level's script puts the table back, it is changed again", g[3] == (before | 16) && Said("the game had put that back"));
+    uint32_t fresh[9]{}; fresh[3] = before; At<void*>(l.globals.data(), kGroups) = fresh; l.Step(l.alien); Check(w + "and in another table too", fresh[3] == (before | 16)); At<void*>(l.globals.data(), kGroups) = g; g[3] = before; l.Step(l.alien);
+    Order("{\"do\":\"set\",\"androids\":false}"); l.Step(l.alien); Check(w + "turned off, all is as before", g[3] == before && alien.Fit(4) == 4 && Has(Told(), "\"androids\":false"));
+    g[3] = before | 16; Order("{\"do\":\"set\",\"androids\":true}"); l.Step(l.alien); Order("{\"do\":\"set\",\"androids\":false}"); l.Step(l.alien); Check(w + "a level that made them enemies itself keeps that", g[3] == (before | 16)); g[3] = before;
+    Order("{\"do\":\"set\",\"androids\":true}"); l.Step(l.alien); ForgetAlien(); l.Step(l.alien); Check(w + "and it ends when the host goes away", g[3] == before && alien.Fit(4) == 4);
+    Order("{\"do\":\"set\",\"androids\":true}"); At<void*>(l.globals.data(), kGroups) = nullptr; l.Step(l.alien); At<void*>(l.globals.data(), kGroups) = g; ForgetAlien(); l.Step(l.alien); Check(w + "without a table nothing breaks", g[3] == before);
+}
+static void __fastcall MadeMatch(uint8_t* self, void*, uint32_t side, uint32_t stance, int target) { // as the game's own
+    auto* list = At<uint8_t*>(self, 0x1C0); auto* each = At<uint8_t*>(list, 4);
+    for (int i = 0; i < At<int>(list, 8); i++) { uint8_t* a = each + i * 0x84; self[0x20 + i * 0x10] = At<uint32_t>(a, 8) == stance && (a[0x12] & side) && At<int>(a, 0xC) == target ? 4 : 0; }
+}
+
 static uint32_t Play(uint8_t* base, void* self, const char* name, uint32_t id) { struct { uint32_t id; const char* name; } e{id, name}; return Call<uint32_t>(kPlace[Sound].at, self, static_cast<const void*>(&e), static_cast<const void*>(nullptr), static_cast<void*>(nullptr), static_cast<void*>(nullptr), 0); (void)base; }
 
 // With either game: what an order does to an Alien
@@ -203,7 +231,7 @@ static void MadeUp() {
     memset(l.search.data() + 8, 1, 7); Call<void>(kPlace[Search].at, l.search.data()); Check("a function that begins with a call still works when it is moved", l.search[8] == 0 && l.search[14] == 0);
     g_before[Step] = (void*)&MadeStep; g_before[Feet] = (void*)&MadeFeet; g_before[Sound] = (void*)&MadeSound; g_before[Ambush] = (void*)&MadeAmbush;
     Check("the call that says where it is drawn goes to us, and we know where it went", base[kDrawCall] == 0xE8 && kDrawCall + 5 + At<int32_t>(base, kDrawCall + 1) == uint32_t(uintptr_t(&OurWhere) - uintptr_t(base)) && g_where_before == base + 0x292210);
-    g_before[Draw] = (void*)&MadeDraw; g_before[Notice] = (void*)&MadeNotice; Jump(base + kForget, (void*)&MadeForget); g_where_before = (void*)&MadeWhere; Jump(base + kRay, (void*)&MadeRay); Jump(base + kRayState, (void*)&MadeState); Jump(base + kRayAnswer, (void*)&MadeAnswer); Jump(base + kRayEnd, (void*)&MadeEnd);
+    g_before[Draw] = (void*)&MadeDraw; g_before[Notice] = (void*)&MadeNotice; g_before[Match] = (void*)&MadeMatch; Jump(base + kForget, (void*)&MadeForget); g_where_before = (void*)&MadeWhere; Jump(base + kRay, (void*)&MadeRay); Jump(base + kRayState, (void*)&MadeState); Jump(base + kRayAnswer, (void*)&MadeAnswer); Jump(base + kRayEnd, (void*)&MadeEnd);
     Jump(base + kCrouch, (void*)&MadeCrouch); Jump(base + kStand, (void*)&MadeStand); Jump(base + kMakeSensed, (void*)&MadeSensed); Jump(base + kPostSensed, (void*)&MadePost);
     Jump(base + kPlayClip, (void*)&MadePlay); Jump(base + kClipSet, (void*)&MadeSet); Jump(base + kSetLoaded, (void*)&MadeSetLoaded); Jump(base + kSetEnd, (void*)&MadeSetEnd); Jump(base + kClipKnown, (void*)&MadeKnown); Jump(base + kClipLoaded, (void*)&MadeLoaded); Jump(base + kLoadClip, (void*)&MadeLoad); Jump(base + kSetFlag, (void*)&MadeFlag);
     Crawl(l, "made up"); Check("  the game's own step always runs, and each crouch had its stand", steps > 15 && crouches == 3 && stands == 3);
@@ -225,7 +253,7 @@ static void MadeUp() {
     Order("{\"do\":\"set\",\"rise\":false}"); At<int>(l.tree.data(), 0x54) = 2; l.Step(l.alien); Check("it can also be told to stay down in an attack", l.Crouched() && Has(Told(), "\"rise\":false"));
     Order("{\"do\":\"stand\"}"); l.Step(l.alien); Order("{\"do\":\"set\",\"rise\":true}"); At<int>(l.tree.data(), 0x54) = 11;
 
-    High(l); Jumps(l); Notices(l); *l.clock = 3;
+    High(l); Jumps(l); Notices(l); Androids(l, "androids: "); *l.clock = 3;
     Order("{\"do\":\"suspicious\"}"); *l.clock = 100; l.Step(l.alien); l.Step(l.alien); Check("it can be made suspicious, once", sensed == 1 && sensed_how == 1 && posted == 1 && posted_to == l.alien.data() + kSenses);
     Order("{\"do\":\"alerted\"}"); l.Step(l.player); Check("the player is not told", posted == 1); l.Step(l.alien); Check("or alerted", sensed == 2 && sensed_how == 2 && posted == 2);
 
@@ -274,6 +302,13 @@ static void RealGame(const char* path) {
         static int reset; reset = 0; void* clock[8]; for (auto& t : clock) t = (void*)static_cast<void(__fastcall*)(void*)>([](void*) { reset++; }); // its memory has a clock of its own
         At<void*>(s.memory.data(), 0x94) = clock; s.memory[0xC4] = 1; At<float>(s.memory.data(), 0xB0) = 3; Order("{\"do\":\"set\",\"notice\":2}"); l.Step(l.alien); ForgetAlien();
         Check("  its own code: told that nothing is noticed, it clears its memory", reset == 1 && !s.memory[0xC4] && At<float>(s.memory.data(), 0xB0) == 0); At<void*>(l.alien.data(), kBehaviour + 0xF4) = nullptr;
+    }
+    { // its own enemy tests and its own search for attacks that fit
+        std::vector<uint8_t> joe(0x5000), kind(0x100); At<int>(kind.data(), 4) = 2; At<void*>(joe.data(), 0x64) = kind.data(); At<int>(joe.data(), 0x2E4) = 4; At<int>(l.alien.data(), 0x2E4) = kAlienGroup; At<int>(l.player.data(), 0x2E4) = 1; At<void*>(l.alien.data(), 0x280) = l.alien.data(); At<void*>(joe.data(), 0x280) = joe.data();
+        auto hates = [&](std::vector<uint8_t>& a, std::vector<uint8_t>& b) { return (Call<uint32_t>(0x37A790, a.data() + 0x280, static_cast<void*>(b.data())) & 0xFF) != 0 && (Call<uint32_t>(0x37A800, a.data() + 0x280, static_cast<void*>(b.data())) & 0xFF) != 0; };
+        { DWORD old; VirtualProtect(base + 0x123EA50, 0x168, PAGE_READWRITE, &old); } Call<void>(0x371F80, nullptr); Call<void>(0x371FD0, l.groups); Check("  its own code: from the start the Alien hates the player and leaves androids alone", hates(l.alien, l.player) && !hates(l.alien, joe));
+        Order("{\"do\":\"set\",\"androids\":true}"); l.Step(l.alien); const bool on = hates(l.alien, joe) && hates(l.alien, l.player); const bool back = (Call<uint32_t>(0x37A790, joe.data() + 0x280, static_cast<void*>(l.alien.data())) & 0xFF) != 0;
+        Order("{\"do\":\"set\",\"androids\":false}"); l.Step(l.alien); Check("  its own code: with the switch it hates androids, they not it, and after it all is as before", on && !back && !hates(l.alien, joe)); Androids(l, "  its own code: ");
     }
     { // its own action takes our order for a clip apart
         std::vector<uint8_t> a(0x200); ClipOrder o{}; o.set = kAlienClips.name; o.clip = kJumpUp.name; o.last = 40; o.times = 1; o.speed = 1; o.flags[0] = kGravity | kCollision | kStays; o.flags[1] = kNoIk | kNoFootIk;

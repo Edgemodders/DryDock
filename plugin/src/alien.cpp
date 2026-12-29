@@ -1,4 +1,5 @@
 // Orders for the Alien, to try things out: crawl on the floor as it does in vents, stand up again, silent footsteps, and "it senses you".
+// It can also be made an enemy of the androids.
 // Everything here is off until the host asks, and ends when the host goes away. Steam release only, so far.
 //
 // Where the Alien's attacks, its senses and a character's fields are comes from OpenCAGE's RuntimeUtils (MIT, Copyright (c) 2020 Matt Filer,
@@ -30,7 +31,7 @@
 
 namespace drydock {
 namespace {
-enum { Step, Feet, Sound, Search, Ambush, Draw, Notice, kHooks };
+enum { Step, Feet, Sound, Search, Ambush, Draw, Notice, Match, kHooks };
 struct Place { const char* what; uint32_t at; int take, call; const char* code; }; // take 0: only called, never changed
 constexpr Place kPlace[] = { // Steam. If something else is at any of them, we leave the game alone
     {"character step", 0x3D2AD0, 6, 0, "56 8B F1 8A 46 0E 57 8B 7C 24 0C 3A 46 1A 74 3D 84 C0 0F 95 C0"},
@@ -40,6 +41,7 @@ constexpr Place kPlace[] = { // Steam. If something else is at any of them, we l
     {"vent ambush", 0x00B8F0, 6, 0, "55 8B EC 83 E4 F0 64 A1 00 00 00 00 6A FF 68 ?? ?? ?? ?? 50 64 89 25"},
     {"last animation step", 0x2A5040, 6, 0, "64 A1 00 00 00 00 6A FF 68 ?? ?? ?? ?? 50 64 89 25 00 00 00 00 83 EC 30 53 56 8B F1 83 BE 00 03 00 00"},
     {"what is sensed", 0x329120, 6, 0, "64 A1 00 00 00 00 6A FF 68 ?? ?? ?? ?? 50 64 89 25 00 00 00 00 83 EC 34 53 56 8B F1 8A 5E 72 84 DB"},
+    {"which attacks fit", 0x2D5DC0, 9, 0, "55 8B E9 8B 95 C0 01 00 00 56 33 F6 39 72 08 76 56"},
     {"where it is drawn", 0x2A5095, 0, 0, "6A 07 8B CE E8 ?? ?? ?? ?? 8D 86 D0 00 00 00 50 6A 07 6A 00"},
     {"ray", 0x3F9AD0, 0, 0, "64 A1 00 00 00 00 6A FF 68 ?? ?? ?? ?? 50 64 89 25 00 00 00 00 56 8B F1 8B 06 57 C1 E8 1C"},
     {"ray's answer", 0x3EBA70, 0, 0, "8B 01 C1 E8 1C 50 8B 44 24 08 50 51 E8"},
@@ -81,6 +83,10 @@ std::atomic_bool g_rustle{false}, g_safe{false}, g_rise{true}, g_news{false}; //
 enum { NoticesAll, OnlyHears, NoticesNothing }; // what others notice of the player. "Only hears": all but the two senses that see
 constexpr int kSight = 0, kTorchLight = 6;
 std::atomic_int g_notice{NoticesAll}; std::atomic<uint32_t> g_unnoticed{0}; std::atomic<DWORD> g_told_at{0}; // told: when we last said "you sense the player"
+// Who is whose enemy: a number for each of nine groups, with a bit for each group that is its enemy. The game has the Alien leave androids alone.
+constexpr uint32_t kGroups = 0x34, kOwner = 0x128; constexpr int kAlienGroup = 3; constexpr uint32_t kAndroidBit = 1u << 4; // groups: in the game's globals. owner: in the behaviour an attack search belongs to
+constexpr int kAndroidTarget = 4, kNpcTarget = 5; // whom an attack is for. The Alien has some for the player (1) and for people (5), and none for androids
+std::atomic_bool g_androids{false}; std::atomic<uint32_t> g_fits{0}; void* g_changed = nullptr; // whether it is to be their enemy; how often an attack was looked for on one; the table with our bit in it (the game's thread only)
 std::atomic<const void*> g_crawlers[4]; // those we made crawl
 std::atomic<uint32_t> g_steps{0}, g_rustles{0}, g_again{0}, g_attacks{0}; // kept silent; stood up by the game and sent down again; attacks held back
 
@@ -280,8 +286,8 @@ void Orders(uint8_t* c) { // for each Alien, each frame, on the game's thread
     if (g_forget) { g_forget = false; g_forget_until = now + 0.1; }
     if (now < g_forget_until && Ptr(c, kBehaviour + 0xF4)) Call<void>(kForget, c + kBehaviour);
     s.ours = Crawls(c);
-    static int branch = -1, action = -1; const bool watch = now < g_watch;
-    if ((s.ours || watch) && (s.branch != branch || (watch && s.action != action))) Log("alien: now in branch %d (action %d, awareness %d, %.0f m)%s", s.branch, s.action, s.aware, s.distance, s.vent ? ", in a vent" : s.backstage ? ", out of the level" : "");
+    static int branch = -1, action = -1; const bool watch = now < g_watch, tell = s.ours || watch || g_androids;
+    if (tell && (s.branch != branch || (watch && s.action != action))) Log("alien: now in branch %d (action %d, awareness %d, %.0f m)%s", s.branch, s.action, s.aware, s.distance, s.vent ? ", in a vent" : s.backstage ? ", out of the level" : "");
     branch = s.branch; action = s.action;
     const bool fights = g_rise && std::find(std::begin(kFights), std::end(kFights), s.branch) != std::end(kFights);
     if (g_on && s.ours && fights) { g_on = false; Log("alien: it attacks or defends itself, so its crawl ends"); }
@@ -306,7 +312,18 @@ void Orders(uint8_t* c) { // for each Alien, each frame, on the game's thread
     if (g_seen_who == c || !g_seen.there || s.distance < g_seen.distance || ms - g_seen_at > 500) { g_seen = s; g_seen_who = c; g_seen_at = ms; }
 }
 
+void Enemies() { // each frame, for the level's scripts and a load can put the table back
+    if (!g_androids && !g_changed) return;
+    __try {
+        auto* groups = At<uint32_t*>(At<uint8_t*>(g_base, g_build->globals), kGroups); if (!groups) return;
+        uint32_t& alien = groups[kAlienGroup];
+        if (!g_androids) { if (g_changed == groups) alien &= ~kAndroidBit; g_changed = nullptr; Log("alien: it leaves androids alone again; attacks on them were looked for %u times", g_fits.load()); }
+        else if (!(alien & kAndroidBit)) { alien |= kAndroidBit; Log("alien: androids are its enemies%s", g_changed ? ", again: the game had put that back" : ""); g_changed = groups; }
+    } __except (EXCEPTION_EXECUTE_HANDLER) {}
+}
+
 void __fastcall OurStep(void* self, void* edx, uint8_t* c) {
+    Enemies();
     if (c && IsAlien(c)) Orders(c);
     reinterpret_cast<void(__fastcall*)(void*, void*, uint8_t*)>(g_before[Step])(self, edx, c);
 }
@@ -367,6 +384,13 @@ void __fastcall OurAmbush(void* self, void* edx, const void* vent, void* victim)
     reinterpret_cast<void(__fastcall*)(void*, void*, const void*, void*)>(g_before[Ambush])(self, edx, vent, victim);
 }
 
+// Which of its attacks fit a target: on which side it is, how it stands and what it is. For an android, the Alien takes those it has for people.
+const uint8_t* Owner(const uint8_t* attacks) { __try { return Ptr(Ptr(attacks, 4), kOwner); } __except (EXCEPTION_EXECUTE_HANDLER) { return nullptr; } }
+void __fastcall OurMatch(uint8_t* self, void* edx, uint32_t side, uint32_t stance, int target) {
+    if (target == kAndroidTarget && g_androids) if (const auto* owner = Owner(self); owner && IsAlien(owner)) { target = kNpcTarget; if (!g_fits++) Log("alien: looks for an attack on an android"); }
+    reinterpret_cast<void(__fastcall*)(uint8_t*, void*, uint32_t, uint32_t, int)>(g_before[Match])(self, edx, side, stance, target);
+}
+
 // One character is about to sense another: `self` is one of its senses for that one. The nine values are the game's; the fourth is the sense.
 bool OfPlayer(const uint8_t* self) {
     __try {
@@ -402,7 +426,7 @@ void __fastcall OurDraw(uint8_t* animation, void* edx) {
     reinterpret_cast<void(__fastcall*)(void*, void*)>(g_before[Draw])(animation, edx);
     if (g_moved == animation) { std::memcpy(&At<float>(animation, kDrawAt), g_real, 16); std::memcpy(&At<float>(animation, kDrawTurn), g_real + 4, 16); g_moved = nullptr; }
 }
-void* const kOurs[kHooks] = {(void*)&OurStep, (void*)&OurFeet, (void*)&OurSound, (void*)&OurSearch, (void*)&OurAmbush, (void*)&OurDraw, (void*)&OurNotice};
+void* const kOurs[kHooks] = {(void*)&OurStep, (void*)&OurFeet, (void*)&OurSound, (void*)&OurSearch, (void*)&OurAmbush, (void*)&OurDraw, (void*)&OurNotice, (void*)&OurMatch};
 } // namespace
 
 // Before the game's own code runs. All of it or nothing.
@@ -424,7 +448,7 @@ void HookAlien(uint8_t* base, const game::Build* build) {
 static void CallOff() { if (g_jump.step == Flies) g_jump.off = true; else g_jump.step = NoJump; } // one that has begun ends in a fall
 void AlienOff(const char* why) { g_problem = why; }
 
-// {"cmd":"alien","do":"crawl","seconds":10} (0: until told), "stand", "jump" with "seconds" (up to the ceiling, and crawl there), "away" (back into a vent), "suspicious", "alerted", or "set" with "feet", "rustle", "safe", "rise", "where" (0 the floor, 1 the ceiling, 2 a wall) and "notice" (0 all, 1 only what is heard or felt, 2 nothing of the player).
+// {"cmd":"alien","do":"crawl","seconds":10} (0: until told), "stand", "jump" with "seconds" (up to the ceiling, and crawl there), "away" (back into a vent), "suspicious", "alerted", or "set" with "feet", "rustle", "safe", "rise", "where" (0 the floor, 1 the ceiling, 2 a wall), "notice" (0 all, 1 only what is heard or felt, 2 nothing of the player) and "androids" (it attacks them).
 void AlienOrder(const std::string& j) {
     g_news = true;
     if (g_problem) return;
@@ -442,17 +466,18 @@ void AlienOrder(const std::string& j) {
     else if (what == "suspicious") g_sense = 1;
     else if (what == "alerted") g_sense = 2;
     else if (what == "set") { g_feet = std::clamp(int(json::Number(j, "feet", g_feet)), int(AsAlways), int(Never)); g_rustle = json::Bool(j, "rustle", g_rustle); g_safe = json::Bool(j, "safe", g_safe); g_rise = json::Bool(j, "rise", g_rise); g_where = std::clamp(int(json::Number(j, "where", g_where)), int(cling::Floor), int(cling::Wall));
+        if (const bool androids = json::Bool(j, "androids", g_androids); androids && !g_androids.exchange(androids)) g_fits = 0; else g_androids = androids;
         const int notice = std::clamp(int(json::Number(j, "notice", g_notice)), int(NoticesAll), int(NoticesNothing)), before = g_notice.exchange(notice);
         if (notice != before) Log("alien: others notice %s of the player; so far %u times they did not", notice == NoticesAll ? "all" : notice == OnlyHears ? "only what they hear or feel" : "nothing", g_unnoticed.load());
         if (notice > before) { std::scoped_lock _{g_mutex}; g_forget = true; } // or it goes on hunting for what it knows already
     }
     else return;
-    if (what != "stand" && (what != "set" || g_safe || g_notice || g_feet == Never)) HoldScores(); // this is no fair game any more
+    if (what != "stand" && (what != "set" || g_safe || g_notice || g_androids || g_feet == Never)) HoldScores(); // this is no fair game any more
 }
 
 void ForgetAlien() { // the host went away: nobody could end it
     { std::scoped_lock _{g_mutex}; g_on = g_away = g_forget = false; CallOff(); }
-    g_notice = NoticesAll; g_feet = WhileCrawling; g_rustle = g_safe = false; g_rise = true; g_sense = 0; g_where = cling::Floor;
+    g_notice = NoticesAll; g_feet = WhileCrawling; g_rustle = g_safe = g_androids = false; g_rise = true; g_sense = 0; g_where = cling::Floor;
 }
 
 void TellAlien() { g_news = true; }
@@ -467,9 +492,9 @@ void AlienFrame() {
     last = now; was = s.there;
     const char* problem = g_problem; const auto yes = [](bool b) { return b ? "true" : "false"; };
     float high; { std::scoped_lock _{g_cling_mutex}; high = g_cling.much; }
-    char text[800];
-    int at = snprintf(text, sizeof(text), "{\"event\":\"alien\",\"alien\":{\"problem\":\"%s\",\"on\":%s,\"left\":%.1f,\"feet\":%d,\"rustle\":%s,\"safe\":%s,\"rise\":%s,\"notice\":%d,\"where\":%d,\"high\":%.2f,\"jump\":%d,\"steps\":%u,\"rustles\":%u,\"again\":%u,\"attacks\":%u",
-                      problem ? problem : "", yes(on), left, g_feet.load(), yes(g_rustle), yes(g_safe), yes(g_rise), g_notice.load(), g_where.load(), high, jump, g_steps.load(), g_rustles.load(), g_again.load(), g_attacks.load());
+    char text[900];
+    int at = snprintf(text, sizeof(text), "{\"event\":\"alien\",\"alien\":{\"problem\":\"%s\",\"on\":%s,\"left\":%.1f,\"feet\":%d,\"rustle\":%s,\"safe\":%s,\"rise\":%s,\"notice\":%d,\"androids\":%s,\"where\":%d,\"high\":%.2f,\"jump\":%d,\"steps\":%u,\"rustles\":%u,\"again\":%u,\"attacks\":%u",
+                      problem ? problem : "", yes(on), left, g_feet.load(), yes(g_rustle), yes(g_safe), yes(g_rise), g_notice.load(), yes(g_androids), g_where.load(), high, jump, g_steps.load(), g_rustles.load(), g_again.load(), g_attacks.load());
     if (s.there && std::isfinite(s.distance) && std::isfinite(s.speed))
         at += snprintf(text + at, sizeof(text) - at, ",\"here\":{\"distance\":%.1f,\"speed\":%.2f,\"aware\":%d,\"action\":%d,\"branch\":%d,\"crouched\":%s,\"ours\":%s,\"can\":%s,\"vent\":%s,\"backstage\":%s}",
                        std::fabs(s.distance) < 1e6f ? s.distance : -1, std::fabs(s.speed) < 1e6f ? s.speed : 0, s.aware, s.action, s.branch, yes(s.crouched), yes(s.ours), yes(s.can), yes(s.vent), yes(s.backstage || s.moving_vent));

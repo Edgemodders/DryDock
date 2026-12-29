@@ -1,5 +1,6 @@
 // Checks the player's download without Alien: Isolation: the stand-in game loads it the way the real one does, the plugin starts DryDock.exe,
-// and DryDock.exe closes after the game. Usage: node packaged.mjs <build/release/game> <empty output folder> [4k]
+// and DryDock.exe closes after the game. Usage: node packaged.mjs <build/release/game> <empty output folder> [4k] [seconds=12]
+// seconds: how long DryDock.exe has until its page must be there; 6 is enough unless the computer is busy, for example with another game.
 import { spawn, execFileSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -19,10 +20,11 @@ mkdirSync(path.dirname(settings), { recursive: true }); writeFileSync(path.join(
 const store = path.join(data, 'game-files', createHash('sha1').update(game.toLowerCase()).digest('hex').slice(0, 8)); mkdirSync(store, { recursive: true });
 writeFileSync(path.join(store, 'changes.json'), JSON.stringify({ alien: { 'TEST.BML': { 'a/b': '2' } } }));
 const env = { ...process.env, DRYDOCK_PIPE: `\\\\.\\pipe\\drydock-packaged-${process.pid}`, DRYDOCK_DATA: data }; delete env.ELECTRON_RUN_AS_NODE;
+const seconds = process.argv.find((a) => /^seconds=\d+$/.test(a))?.slice(8) ?? '6';
 let bad = 0;
 const check = (what, ok) => { console.log(`${ok ? 'PASS' : 'FAIL'} ${what}`); bad += !ok; };
 const read = (f) => (existsSync(f) ? readFileSync(f, 'utf8') : '');
-const run = spawn(path.join(game, 'standin.exe'), [path.join(game, 'scripts', 'DryDock.asi'), out, '6', ...process.argv.slice(4), 'loader'], { env, cwd: game, stdio: ['ignore', 'pipe', 'inherit'] });
+const run = spawn(path.join(game, 'standin.exe'), [path.join(game, 'scripts', 'DryDock.asi'), out, seconds, ...process.argv.slice(4).filter((a) => !a.startsWith('seconds=')), 'loader'], { env, cwd: game, stdio: ['ignore', 'pipe', 'inherit'] });
 const limit = setTimeout(() => { console.log('FAIL took too long'); run.kill(); }, 45_000);
 run.stdout.on('data', (d) => process.stdout.write(d));
 run.on('exit', async (code) => {

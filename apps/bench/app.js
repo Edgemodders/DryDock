@@ -26,6 +26,7 @@ function show(a) { // a: what the plugin last said, or null
   for (const b of document.querySelectorAll('[data-notice]')) b.toggleAttribute('active', a?.notice === Number(b.dataset.notice));
   for (const b of document.querySelectorAll('[data-rustle]')) b.toggleAttribute('active', String(a?.rustle) === b.dataset.rustle);
   for (const b of document.querySelectorAll('[data-rise]')) b.toggleAttribute('active', String(a?.rise) === b.dataset.rise);
+  for (const b of document.querySelectorAll('[data-androids]')) b.toggleAttribute('active', String(a?.androids) === b.dataset.androids);
   $('safe').toggleAttribute('active', !!a?.safe);
 
   const now = { ours: !!h?.ours, aware: h?.aware, action: h && does(h), again: a?.again ?? 0, attacks: a?.attacks ?? 0, high: a?.high ?? 0, jump: a?.jump ?? 0, away: !!(h?.vent || h?.backstage), here: !!h };
@@ -50,6 +51,7 @@ for (const b of document.querySelectorAll('[data-where]')) b.onclick = () => dry
 for (const b of document.querySelectorAll('[data-notice]')) b.onclick = () => drydock.apps.alien('set', { notice: Number(b.dataset.notice) });
 for (const b of document.querySelectorAll('[data-rustle]')) b.onclick = () => drydock.apps.alien('set', { rustle: b.dataset.rustle === 'true' });
 for (const b of document.querySelectorAll('[data-rise]')) b.onclick = () => drydock.apps.alien('set', { rise: b.dataset.rise === 'true' });
+for (const b of document.querySelectorAll('[data-androids]')) b.onclick = () => drydock.apps.alien('set', { androids: b.dataset.androids === 'true' });
 $('safe').onclick = () => drydock.apps.alien('set', { safe: !alien?.safe });
 
 show(null);

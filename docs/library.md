@@ -36,7 +36,7 @@ Every app and mod that DryDock has, what it does, and how to use it. Press **F10
 
 | App | What it does |
 |---|---|
-| [Test Bench](#bench) | Buttons that make the Alien crawl, on the floor, the ceiling or a wall, jump up, go away or notice you |
+| [Test Bench](#bench) | Buttons that make the Alien crawl, on the floor, the ceiling or a wall, jump up, go away, notice you or attack androids |
 
 **Mods to add yourself**
 
@@ -189,10 +189,11 @@ Buttons to try things out on the Alien while you play. It is for people who test
 9. **In an attack** says whether it gets up when it goes for you. While it only suspects you, it stays low.
 10. **Suspicious** and **Alerted** make it notice you where you stand, even when nothing else does.
 11. **Send it away** makes it flee as it does from fire, to a vent. If it can reach you at once, it may attack first. It comes back when it wants to.
+12. **Androids** set to **Attacks them** makes the Alien go for androids as it does for people. How the androids see the Alien stays the same. Try it where the Alien and androids are in the same place, with **Notices you** on **Never** so that you can watch.
 
 All of it ends when you close the game or DryDock. After the first order, challenge scores stay off the online leaderboards until you close the game.
 
-> The crawl on the floor and on the ceiling, and the way down from it, work in the real game. Getting up in an attack, the walls, the jump up, **Send it away** and **Notices you** are new, and not yet seen there. On the ceiling or a wall only the picture of the Alien moves: for the game it still crawls on the floor below. So you may bump into it there, and shots at the ceiling may miss.
+> The crawl on the floor and on the ceiling, and the way down from it, work in the real game. Getting up in an attack, the walls, the jump up, **Send it away**, **Notices you** and **Androids** are new, and not yet seen there. Nobody knows yet whether an android dies when the Alien grabs it. On the ceiling or a wall only the picture of the Alien moves: for the game it still crawls on the floor below. So you may bump into it there, and shots at the ceiling may miss.
 
 {% include shot.html id="bench" name="The Test Bench" %}
 
