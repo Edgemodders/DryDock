@@ -172,6 +172,8 @@ The minutes are close, not exact. If you change only a score, the time stays the
 
 {% include shot.html id="challenges" name="The Challenges app" %}
 
+<p class="shot"><a href="{{ '/assets/challenges-one.png' | relative_url }}"><img src="{{ '/assets/challenges-one.png' | relative_url }}" alt="Picking one challenge from the list" loading="lazy"></a></p>
+
 ## Test Bench {#bench}
 
 Buttons to try things out on the Alien while you play. It is for people who test and build mods, not for a fair game. It works in the Steam release only, so far.
