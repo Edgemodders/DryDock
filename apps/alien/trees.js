@@ -55,7 +55,7 @@ const Trees = (() => {
   const changesOf = (s) => Object.keys(mine).filter((a) => a.startsWith(`${s.at}@`));
   function draw(box, { el, set, fail }) {
     const change = async (s, attr, value) => { const a = `${s.at}@${attr}`; try { const status = await drydock.files.set({ [FILE]: { [a]: value } }); if (value === null) delete mine[a]; else mine[a] = value; set(status); show(); } catch (e) { fail(e); } };
-    const pick = el('select', { onchange: () => { open = Number(pick.value); chosen = null; show(); } }), list = el('div', { className: 'steps' }), about = el('div', { className: 'about' });
+    const pick = el('dd-select', { onchange: () => { open = Number(pick.value); chosen = null; show(); } }), list = el('div', { className: 'steps' }), about = el('div', { className: 'about' });
     pick.setAttribute('aria-label', 'Tree');
     box.replaceChildren(el('p', { className: 'dim', textContent: 'What the Alien does, step by step, read from the top at every moment. Pick a step to change it. "Yes" and "no" show what follows each answer.' }), el('div', { className: 'pick' }, el('span', { textContent: 'Tree' }), pick), el('div', { className: 'tree' }, list, about));
 
@@ -82,13 +82,13 @@ const Trees = (() => {
       if (goes) { const i = roots.findIndex((r) => treeKey(r.name) === treeKey(goes)); if (i >= 0) out.push(el('dd-button', { textContent: 'Open that tree', onclick: () => { open = i; chosen = null; list.scrollTop = 0; show(); } })); }
       const field = (name, input) => { input.setAttribute('aria-label', name); out.push(el('label', {}, el('span', { textContent: name }), input)); };
       if (kind(s.node) !== 'Behavior') {
-        const skip = el('select', { onchange: () => change(s, 'skip', skip.value || null) }, ...[['', 'Runs as it should'], ['failure', 'Is skipped, and counts as failed'], ['success', 'Is skipped, and counts as done']].map(([value, textContent]) => el('option', { value, textContent, selected: (mine[`${s.at}@skip`] ?? '') === value })));
+        const skip = el('dd-select', { onchange: () => change(s, 'skip', skip.value || null) }, ...[['', 'Runs as it should'], ['failure', 'Is skipped, and counts as failed'], ['success', 'Is skipped, and counts as done']].map(([value, textContent]) => el('option', { value, textContent, selected: (mine[`${s.at}@skip`] ?? '') === value })));
         field('This step', skip);
       }
       for (const [a, original] of Object.entries(s.node.attrs)) {
         if (HIDDEN.has(a) && a !== 'OnlyIncreaseExistingEndTime') continue;
         const now = mine[`${s.at}@${a}`] ?? original, choices = /^(True|False)$/.test(original) ? ['True', 'False'] : options[a], save = (v) => change(s, a, v === original ? null : v);
-        if (choices) { const i = el('select', { onchange: () => save(i.value) }, ...choices.map((value) => el('option', { value, textContent: plain(value), selected: value === now }))); field(spaced(a), i); }
+        if (choices) { const i = el('dd-select', { onchange: () => save(i.value) }, ...choices.map((value) => el('option', { value, textContent: plain(value), selected: value === now }))); field(spaced(a), i); }
         else if (/^-?[\d.]+$/.test(original)) { const i = el('input', { value: now, onchange: () => (/^-?\d+(\.\d+)?$/.test(i.value.trim()) ? save(i.value.trim()) : show()), onkeydown: (e) => { if (e.key === 'Enter') i.blur(); } }); field(spaced(a), i); }
         if (now !== original) out.push(el('small', { textContent: `Originally ${plain(original)}` }));
       }
@@ -100,7 +100,7 @@ const Trees = (() => {
   css.textContent = `.tree { flex: 1 1 0 !important; min-height: 260px; display: grid; grid-template-columns: minmax(0, 1fr) 250px; gap: 12px; } .steps, .about { overflow: auto; border: 1px solid var(--dd-line); background: var(--dd-panel); scrollbar-color: var(--dd-line) transparent; } .about { padding: 12px; }
 .step { display: flex; align-items: baseline; gap: 6px; width: max-content; min-width: 100%; padding: 2px 8px 2px 4px; border: 0; background: none; color: var(--dd-fg); font: 14px/1.35 var(--dd-body); text-align: left; white-space: nowrap; cursor: pointer; } .step:hover, .step:focus-visible { background: var(--dd-line); outline: none; } .step[aria-current="true"] { background: var(--dd-line); box-shadow: inset 3px 0 var(--dd-accent); }
 .step i { width: 12px; flex: none; color: var(--dd-dim); font-style: normal; } .step b { font: 600 12px var(--dd-mono); color: var(--dd-dim); } .step b.yes { color: var(--dd-ok); } .step b.no { color: var(--dd-warn); } .step em { color: var(--dd-accent); font-style: normal; } .step.mine span { color: var(--dd-accent); } .step.off { opacity: .4; }
-.about h3 { margin: 0 0 4px; font: 600 16px/1.3 var(--dd-display); } .about label { display: block; margin-top: 12px; } .about label span { display: block; margin-bottom: 3px; color: var(--dd-dim); } .about select, .about input { box-sizing: border-box; width: 100%; padding: 5px; border: 1px solid var(--dd-line); background: var(--dd-bg); color: var(--dd-fg); font: 14px var(--dd-body); } .about dd-button { margin-top: 8px; }`;
+.about h3 { margin: 0 0 4px; font: 600 16px/1.3 var(--dd-display); } .about label { display: block; margin-top: 12px; } .about label span { display: block; margin-bottom: 3px; color: var(--dd-dim); } .about input { box-sizing: border-box; width: 100%; padding: 5px; border: 1px solid var(--dd-line); background: var(--dd-bg); color: var(--dd-fg); font: 14px var(--dd-body); } .about dd-button { margin-top: 8px; }`;
   document.head.append(css);
   return { load, find, at, draw, reset: (changes) => { for (const a of Object.keys(mine)) delete mine[a]; Object.assign(mine, changes); }, FILE };
 })();

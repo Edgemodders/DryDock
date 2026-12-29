@@ -106,5 +106,77 @@ button:hover, button:focus-visible { background: var(--dd-accent); color: var(--
 :host([active]) button:hover { filter: brightness(1.12); } :host([disabled]) { opacity: .4; pointer-events: none; }`,
   '<button><slot></slot></button>', { watch: ['disabled'], update() { this.$('button').disabled = this.hasAttribute('disabled'); } });
 
+  // A choice from a list, used as a page's own <select>: <dd-select><option value="near" selected>Near</option>...</dd-select>, with .value, .options and
+  // `change`. A <select> draws its list as a pop-up of its own, which windows in the game do not show; this list opens inside the page, below the box
+  // or above it. Mouse, arrows, Home, End, Enter, Esc, and a letter jumps to what begins with it. After rn-select in REDnode's UI kit.
+  page.append(`dd-select option { display: none; }
+.dd-list { position: fixed; z-index: 2147483000; box-sizing: border-box; overflow-y: auto; padding: 3px 0; border: 1px solid var(--dd-accent); background: linear-gradient(var(--dd-panel), var(--dd-panel)), linear-gradient(var(--dd-bg), var(--dd-bg)), #000; color: var(--dd-fg); font: 14px/1.3 var(--dd-body); box-shadow: 0 8px 24px rgba(0, 0, 0, .5); scrollbar-color: var(--dd-line) transparent; }
+.dd-list div { box-sizing: border-box; min-height: 28px; padding: 5px 10px 5px 8px; border-left: 3px solid transparent; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+.dd-list [data-active] { background: var(--dd-line); } .dd-list [aria-selected="true"] { border-left-color: var(--dd-accent); color: var(--dd-accent); }`);
+  const ROWS = 10; let list = null; // the one that is open, and whose it is; the list scrolls past so many
+  customElements.define('dd-select', class extends HTMLElement {
+    static observedAttributes = ['disabled', 'aria-label'];
+    #active = -1; #typed = ''; #at = 0; #box; #end = null;
+    constructor() {
+      super();
+      this.attachShadow({ mode: 'open' }).innerHTML = `<style>*{box-sizing:border-box}
+:host { display: block; min-width: 0; } button { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 30px; padding: 4px 8px; border: 1px solid var(--dd-line); background: var(--dd-bg); color: var(--dd-fg); font: 14px var(--dd-body); text-align: left; cursor: pointer; }
+button:hover, button:focus-visible, :host([open]) button { border-color: var(--dd-accent); outline: none; } span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } svg { flex: none; width: 12px; height: 12px; color: var(--dd-dim); } :host([open]) svg { transform: rotate(180deg); color: var(--dd-accent); }
+:host([disabled]) { opacity: .4; pointer-events: none; }</style><button type="button" aria-haspopup="listbox" aria-expanded="false"><span></span><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 6l5 5 5-5"/></svg></button>`;
+      this.#box = this.shadowRoot.querySelector('button');
+      this.#box.onclick = () => (this.hasAttribute('open') ? this.close() : this.open());
+      this.#box.onkeydown = (e) => { if (this.#key(e.key)) { e.preventDefault(); e.stopPropagation(); } };
+      this.#box.onblur = () => this.close(); // a press on the list leaves the focus here
+      new MutationObserver(() => { this.close(); this.#draw(); }).observe(this, { childList: true, subtree: true, characterData: true });
+    }
+    get options() { return [...this.querySelectorAll('option')]; }
+    get selectedIndex() { const o = this.options, i = o.findLastIndex((x) => x.selected); return i < 0 && o.length ? 0 : i; }
+    get value() { return this.options[this.selectedIndex]?.value ?? ''; }
+    set value(v) { for (const o of this.options) o.selected = o.value === String(v); this.#draw(); }
+    focus() { this.#box.focus(); }
+    connectedCallback() { this.#draw(); }
+    disconnectedCallback() { this.close(); }
+    attributeChangedCallback() { this.#draw(); }
+    #draw() {
+      const text = this.options[this.selectedIndex]?.textContent ?? ''; this.#box.firstChild.textContent = text;
+      this.#box.setAttribute('aria-label', `${this.getAttribute('aria-label') ?? ''} ${text}`.trim()); this.#box.disabled = this.hasAttribute('disabled');
+    }
+    open() {
+      if (list || this.hasAttribute('disabled') || !this.options.length) return;
+      this.focus(); this.#active = this.selectedIndex; const chosen = this.#active, mine = list = document.createElement('div'); let seen = null;
+      list.className = 'dd-list'; list.setAttribute('role', 'listbox');
+      list.append(...this.options.map((o, i) => { const row = document.createElement('div'); row.textContent = row.title = o.textContent; row.setAttribute('role', 'option'); row.setAttribute('aria-selected', i === chosen); row.onclick = () => this.#pick(i); return row; }));
+      list.onpointerdown = (e) => e.preventDefault();
+      list.onpointermove = (e) => { const at = `${e.clientX} ${e.clientY}`, i = [...mine.children].indexOf(e.target); if (seen !== null && at !== seen && i >= 0) this.#go(i, false); seen = at; }; // a list that scrolls under a resting mouse is no move
+      document.body.append(list); this.toggleAttribute('open', true); this.#box.setAttribute('aria-expanded', 'true');
+      const edge = 8 + (parseFloat(getComputedStyle(this).getPropertyValue('--dd-frame')) || 0), r = this.#box.getBoundingClientRect(), row = Math.ceil(list.firstChild.getBoundingClientRect().height), want = Math.min(ROWS, list.children.length) * row + 8, below = innerHeight - r.bottom - edge, above = r.top - edge, down = below >= want || below >= above, height = Math.max(row + 8, Math.min(want, down ? below : above));
+      Object.assign(list.style, { maxHeight: `${height}px`, minWidth: `${r.width}px`, maxWidth: `${Math.max(r.width, innerWidth - 2 * edge)}px` });
+      Object.assign(list.style, { top: `${down ? r.bottom + 2 : r.top - 2 - list.offsetHeight}px`, left: `${Math.max(edge, Math.min(r.left, innerWidth - list.offsetWidth - edge))}px` });
+      this.#go(this.#active);
+      const away = (e) => { if (!e.composedPath().some((n) => n === mine || n === this)) this.close(); }, off = new AbortController();
+      document.addEventListener('pointerdown', away, { capture: true, signal: off.signal }); addEventListener('resize', () => this.close(), { signal: off.signal });
+      requestAnimationFrame(() => { if (list === mine) document.addEventListener('scroll', (e) => { if (e.target !== mine) this.close(); }, { capture: true, signal: off.signal }); }); // the page scrolls: the list would hang in the air
+      this.#end = () => off.abort();
+    }
+    close() { if (!this.hasAttribute('open')) return; this.#end(); list.remove(); list = null; this.removeAttribute('open'); this.#box.setAttribute('aria-expanded', 'false'); }
+    #go(i, scroll = true) { this.#active = i; [...list.children].forEach((r, k) => r.toggleAttribute('data-active', k === i)); if (scroll) list.children[i]?.scrollIntoView({ block: 'nearest' }); }
+    #pick(i) { const o = this.options[i], now = this.value; this.close(); if (!o || o.value === now) return; this.value = o.value; this.dispatchEvent(new Event('change', { bubbles: true })); }
+    #key(k) { // true: it was for us
+      const open = this.hasAttribute('open'), last = this.options.length - 1, letter = k.length === 1 && k !== ' ';
+      if (letter) { const i = this.#find(k); if (i >= 0) open ? this.#go(i) : this.#pick(i); return true; }
+      if (!open) { if (!['Enter', ' ', 'ArrowDown', 'ArrowUp'].includes(k)) return false; this.open(); return true; }
+      const to = { ArrowDown: this.#active + 1, ArrowUp: this.#active - 1, Home: 0, End: last, PageDown: this.#active + ROWS - 1, PageUp: this.#active - ROWS + 1 }[k];
+      if (to !== undefined) this.#go(Math.max(0, Math.min(last, to))); else if (k === 'Enter' || k === ' ') this.#pick(this.#active); else if (k === 'Escape') this.close(); else return false;
+      return true;
+    }
+    #find(c) { // letters within a second belong together; one letter again and again goes from one to the next
+      const now = Date.now(), text = (now - this.#at > 1000 ? '' : this.#typed) + c.toLowerCase(), all = this.options.map((o) => o.textContent.trim().toLowerCase()), from = this.hasAttribute('open') ? this.#active : this.selectedIndex;
+      this.#typed = text; this.#at = now; const same = [...text].every((x) => x === text[0]), start = same ? from + 1 : from, want = same ? text[0] : text;
+      for (let n = 0; n < all.length; n++) { const i = (start + n) % all.length; if (all[i].startsWith(want)) return i; }
+      return -1;
+    }
+  });
+  window.drydock?.on((m) => { if (m.event === 'shown' && !m.input) document.querySelector('dd-select[open]')?.close(); });
+
   window.DryDockUI = { version: '0.1.0', setTheme };
 })();

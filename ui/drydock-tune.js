@@ -21,7 +21,7 @@
 .row .num { display: flex; align-items: baseline; gap: 5px; font-family: var(--dd-mono); } .row .num input { width: 62px; padding: 3px 5px; border: 1px solid var(--dd-line); background: var(--dd-panel); color: var(--dd-fg); font: 14px var(--dd-mono); text-align: right; }
 .row .switch { grid-column: 2 / 4; justify-self: end; min-width: 84px; text-align: center; }
 .undo { width: 26px; height: 24px; padding: 0; border: 0; background: none; color: var(--dd-dim); font: 17px/1 var(--dd-mono); cursor: pointer; } .undo:hover, .undo:focus-visible { color: var(--dd-accent); outline: 1px solid currentColor; } .undo[hidden] { visibility: hidden; display: block; }
-.pick { display: flex; align-items: center; gap: 12px; font-weight: 600; } .pick select { flex: 1; } .row select, .pick select { padding: 5px; border: 1px solid var(--dd-line); background: var(--dd-bg); color: var(--dd-fg); font: 14px var(--dd-body); } .row select { grid-column: 2 / 4; }
+.pick { display: flex; align-items: center; gap: 12px; font-weight: 600; } .pick dd-select { flex: 1; } .row dd-select { grid-column: 2 / 4; }
 .presets { display: flex; flex-wrap: wrap; gap: 8px; } .foot { flex: none; display: flex; align-items: center; gap: 12px; min-height: 34px; } .foot span { flex: 1; } .foot .warn { color: var(--dd-warn); } .foot .bad { color: var(--dd-danger); }` });
   document.head.append(style);
 
@@ -69,7 +69,7 @@
         b.toggleAttribute('active', on); box.append(b, undo); return box;
       }
       if (row.choices) {
-        const now = first.now ?? first.original, s = el('select', { onchange: () => put(row, s.value === first.original ? null : s.value) }, ...Object.entries({ ...(row.choices[now] === undefined && { [now]: now }), ...row.choices }).map(([value, text]) => el('option', { value, textContent: text, selected: value === now })));
+        const now = first.now ?? first.original, s = el('dd-select', { onchange: () => put(row, s.value === first.original ? null : s.value) }, ...Object.entries({ ...(row.choices[now] === undefined && { [now]: now }), ...row.choices }).map(([value, text]) => el('option', { value, textContent: text, selected: value === now })));
         s.setAttribute('aria-label', row.label); box.append(s, undo); return box;
       }
       const factors = new Set(own.map((t) => { const v = get(t); return v.mine === undefined ? 1 : Number(/^\*([\d.]+)/.exec(v.mine)?.[1] ?? NaN); }));
@@ -110,7 +110,7 @@
       drawFoot();
     }
     function picker(p) {
-      const s = el('select', { onchange: () => { p.pick.now = s.value; loadPage(); } }, ...Object.entries(p.pick.options).map(([value, text]) => el('option', { value, textContent: text, selected: value === p.pick.now })));
+      const s = el('dd-select', { onchange: () => { p.pick.now = s.value; loadPage(); } }, ...Object.entries(p.pick.options).map(([value, text]) => el('option', { value, textContent: text, selected: value === p.pick.now })));
       s.setAttribute('aria-label', p.pick.label);
       return el('div', { className: 'pick' }, el('span', { textContent: p.pick.label }), s);
     }
@@ -122,9 +122,10 @@
     }
     async function loadPage() { try { status = await drydock.files.status(); if (status.found) await load(allRows(pages[at])); } catch (e) { note = e.message.replace(/^.*?Error: /, ''); } draw(); }
 
-    drydock.on((m) => { if (m.event === 'files') { const before = status?.changes; status = m.files; if (before !== undefined && before !== status.changes && !pages[at].draw && document.activeElement === document.body) loadPage(); else drawFoot(); } });
+    drydock.on((m) => { if (m.event === 'files') { const before = status?.changes, late = status && !status.found && m.files.found; status = m.files; if (late) loadAll(); else if (before !== undefined && before !== status.changes && !pages[at].draw && document.activeElement === document.body) loadPage(); else drawFoot(); } });
     draw();
     // The current page first, then the others in the background, for the numbers in the list.
-    loadPage().then(async () => { for (const p of pages) if ((p !== pages[at] || p.pick) && status?.found) await load(everyRow(p)).catch(() => {}); draw(true); });
+    const loadAll = () => loadPage().then(async () => { for (const p of pages) if ((p !== pages[at] || p.pick) && status?.found) await load(everyRow(p)).catch(() => {}); draw(true); });
+    loadAll();
   };
 })();
