@@ -1,0 +1,44 @@
+'use strict';
+const $ = (id) => document.getElementById(id), set = (id, value, tone = '') => { $(id).setAttribute('value', value); $(id).setAttribute('tone', tone); };
+const AWARE = ['unaware', 'creeping', 'stalking', 'charging'];
+const DOES = { 0: 'nothing', 1: 'waits', 8: 'leaps', 18: 'plays a scene', 19: 'attacks', 36: 'vent opening', 46: 'moves', 55: 'sets off', 56: 'moves', 57: 'turns', 58: 'moves in a vent', 59: 'stops', 60: 'hits and runs', 65: 'attacks', 75: 'moves, out of the level', 76: 'moves, out of the level', 77: 'waits, out of the level', 78: 'attacks', 83: 'reacts to you', 84: 'searches', 85: 'threatens', 86: 'stunned', 87: 'driven off by fire', 88: 'watches a threat' };
+let alien = null, was = {}, notes = [];
+
+const does = (h) => DOES[h.action] ?? `action ${h.action}`;
+function note(text) {
+  notes = [...notes, `${new Date().toTimeString().slice(0, 8)}  ${text}`].slice(-5);
+  $('notes').textContent = notes.join('\n');
+}
+
+function show(a) { // a: what the plugin last said, or null
+  const h = a?.here, problem = !a ? 'No game. Start Alien: Isolation and load a level.' : a.problem && `The Alien cannot be given orders: ${a.problem}`;
+  $('problem').hidden = !problem; $('problem').textContent = problem || '';
+  for (const b of document.querySelectorAll('dd-button')) b.toggleAttribute('disabled', !!problem);
+  set('where', h ? `${h.distance < 0 ? '?' : h.distance.toFixed(0)} m, ${h.speed.toFixed(1)} m/s` : a && !problem ? 'none here' : '-', h && h.distance >= 0 && h.distance < 15 ? 'danger' : '');
+  set('mood', h ? AWARE[h.aware] ?? h.aware : '-', h?.aware > 1 ? 'danger' : h?.aware ? 'warn' : '');
+  set('does', h ? (h.vent ? 'in a vent' : h.backstage ? 'out of the level' : does(h)) : '-');
+  const left = a?.left > 0 ? `, ${Math.ceil(a.left)} s` : '';
+  set('crawls', !a || problem ? '-' : h?.ours ? `crawls${left}` : a.on ? `waits for its chance${left}` : h?.crouched ? 'by itself' : 'no', h?.ours ? 'ok' : a?.on ? 'warn' : '');
+  for (const b of document.querySelectorAll('[data-feet]')) b.toggleAttribute('active', a?.feet === Number(b.dataset.feet));
+  for (const b of document.querySelectorAll('[data-rustle]')) b.toggleAttribute('active', String(a?.rustle) === b.dataset.rustle);
+  $('safe').toggleAttribute('active', !!a?.safe);
+
+  const now = { ours: !!h?.ours, aware: h?.aware, action: h && does(h), again: a?.again ?? 0, attacks: a?.attacks ?? 0, here: !!h };
+  if (was.here && now.here) {
+    if (now.aware !== was.aware) note(`${AWARE[now.aware] ?? now.aware}, ${Math.round(h.distance)} m away`);
+    if (now.action !== was.action && now.ours) note(`crawling: ${now.action}`);
+  }
+  if (now.ours && !was.ours) note('it goes down');
+  if (!now.ours && was.ours) note(`up again; ${a?.steps ?? 0} footsteps kept silent`);
+  if (now.again > (was.again ?? 0)) note('the game stood it up; down again');
+  if (now.attacks > (was.attacks ?? 0)) note('an attack was held back');
+  was = now;
+}
+
+for (const b of document.querySelectorAll('[data-do]')) b.onclick = () => { const { do: order, seconds } = b.dataset; note(`you: ${order}${seconds > 0 ? `, ${seconds} s` : ''}`); drydock.apps.alien(order, seconds === undefined ? {} : { seconds: Number(seconds) }); };
+for (const b of document.querySelectorAll('[data-feet]')) b.onclick = () => drydock.apps.alien('set', { feet: Number(b.dataset.feet) });
+for (const b of document.querySelectorAll('[data-rustle]')) b.onclick = () => drydock.apps.alien('set', { rustle: b.dataset.rustle === 'true' });
+$('safe').onclick = () => drydock.apps.alien('set', { safe: !alien?.safe });
+
+show(null);
+drydock.on((m) => { if (m.event === 'alien') { alien = m.alien; show(alien); } });

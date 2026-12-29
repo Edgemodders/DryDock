@@ -12,6 +12,7 @@
 //
 // Also here: a score made with changed game files stays off the online leaderboards (HoldScores), and so does one made with the switch on.
 #include "drydock.hpp"
+#include "detour.hpp"
 #include "game_read.hpp"
 #include <atomic>
 #include <cstdio>
@@ -50,8 +51,6 @@ std::atomic_bool g_wanted{false}, g_held{false}, g_news{true}; // wanted: the pl
 std::atomic<uint32_t> g_kept{0};
 std::atomic_bool g_changed{false}, g_score{false}; // changed: the host changed the game's files, true until the game closes. score: one was held back, to be told
 std::atomic<const char*> g_last{""}, g_problem{"The game has not started yet."}; // problem: why there is no switch, or null
-
-template <class T> T& At(void* object, uint32_t offset) { return *reinterpret_cast<T*>(static_cast<uint8_t*>(object) + offset); }
 
 void Keep(const char* what) {
     g_last = what; g_news = true;
@@ -110,30 +109,6 @@ void* const kOurs[kSites] = {
     (void*)&Skip<CloudDeleteOne, const char*>, (void*)&Skip<CloudDeleteAll>, (void*)&Skip<CloudDeleteBad>, (void*)&Skip<CloudForgetBad>, (void*)&Skip<CloudDeleteList, const void*>, (void*)&Skip<CloudForgetList, const void*>,
     (void*)&Skip<CloudImport, const char*, const char*>, (void*)&Skip<Board>,
 };
-
-bool Looks(const uint8_t* at, const char* code) {
-    for (; *code; at++) {
-        if (*code != '?') { unsigned want = 0; if (sscanf_s(code, "%2x", &want) != 1 || *at != want) return false; }
-        code += 2; if (*code == ' ') code++;
-    }
-    return true;
-}
-
-void Jump(uint8_t* at, const void* to) { const auto far_ = int32_t(uintptr_t(to) - uintptr_t(at) - 5); at[0] = 0xE9; std::memcpy(at + 1, &far_, 4); }
-
-// Puts a jump to our function at the start of the game's. `room` gets the bytes that were there and a jump to the rest: calling it is calling the original.
-bool Detour(uint8_t* at, int take, void* ours, uint8_t* room, void*& before) {
-    std::memcpy(room, at, take);
-    Jump(room + take, at + take);
-    before = room; // first: the jump may be used at once
-    DWORD old;
-    if (!VirtualProtect(at, take, PAGE_EXECUTE_READWRITE, &old)) return false;
-    Jump(at, ours);
-    for (int i = 5; i < take; i++) at[i] = 0x90;
-    VirtualProtect(at, take, old, &old);
-    FlushInstructionCache(GetCurrentProcess(), at, take);
-    return true;
-}
 
 // ---- Level 4: the game's file calls
 template <class C> bool InSaves(const C* path) { // Documents\My Games (GOG), The Creative Assembly (Epic), and the game's folder in Steam's userdata
@@ -201,7 +176,7 @@ void HookScores(uint8_t* base, const game::Build* build) {
     DWORD old; if (room) VirtualProtect(room, 16, PAGE_EXECUTE_READ, &old);
     Log(ok ? "saves: scores can be kept off the leaderboards" : "saves: scores cannot be kept off the leaderboards: something else is there (0x%X)", at);
 }
-void HoldScores() { if (!g_changed.exchange(true)) Log("saves: the game's files are changed: no scores go to the leaderboards until the game closes"); }
+void HoldScores() { if (!g_changed.exchange(true)) Log("saves: the game is changed: no scores go to the leaderboards until the game closes"); }
 
 void SavesOff(const char* why) { g_problem = why; }
 void HoldSaves(bool hold) { if (!g_problem) g_wanted = hold; g_news = true; }

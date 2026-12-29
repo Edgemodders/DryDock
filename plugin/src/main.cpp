@@ -74,6 +74,7 @@ void Start(HMODULE self) {
     g_config.placeholder = GetPrivateProfileIntW(L"Overlay", L"Placeholder", 1, ini.c_str()) != 0;
     g_config.read_game = GetPrivateProfileIntW(L"Game", L"Read", 1, ini.c_str()) != 0;
     g_config.save_switch = GetPrivateProfileIntW(L"Game", L"SaveSwitch", 1, ini.c_str()) != 0;
+    g_config.alien_orders = GetPrivateProfileIntW(L"Game", L"AlienOrders", 1, ini.c_str()) != 0;
     g_config.start_host = GetPrivateProfileIntW(L"Host", L"Start", 1, ini.c_str()) != 0;
     Log("DryDock %s loaded", kVersion);
     g_create = reinterpret_cast<CreateFn>(PatchImport("d3d11.dll", "D3D11CreateDeviceAndSwapChain", reinterpret_cast<void*>(&HookedCreate)));
@@ -82,6 +83,7 @@ void Start(HMODULE self) {
     HookInputCalls();
     auto* base = reinterpret_cast<uint8_t*>(GetModuleHandleW(nullptr));
     if (g_config.save_switch) { HookSaves(base, game::FindBuild(base)); HookScores(base, game::FindBuild(base)); } else SavesOff("It is turned off in drydock.ini.");
+    if (g_config.alien_orders) HookAlien(base, game::FindBuild(base)); else AlienOff("It is turned off in drydock.ini.");
     AddVectoredExceptionHandler(0, OnFault);
 }
 } // namespace

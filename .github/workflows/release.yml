@@ -86,6 +86,7 @@ jobs:
         run: |
           ./plugin/build/game_test.exe
           ./plugin/build/saves_test.exe
+          ./plugin/build/alien_test.exe
           (cd host && node --test)
           node tools/release/check-bbcode.mjs nexus/description.bbcode
       - name: Build the download

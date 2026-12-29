@@ -39,13 +39,15 @@ Sizes and places count on a screen 1080 high, whatever the real one is. `anchor`
 
 ## The UI kit
 
-These follow the player's theme: `dd-window`, `dd-panel` (`label`), `dd-readout` (`label`, `value`, `tone`), `dd-meter` (`value` from 0 to 100, `tone`) and `dd-button` (`active`, `disabled`). `tone` is `ok`, `warn` or `danger`. For your own CSS, use the [theme's values](themes.html), such as `var(--dd-accent)`.
+These follow the player's theme: `dd-window`, `dd-panel` (`label`), `dd-readout` (`label`, `value`, `tone`), `dd-meter` (`value` from 0 to 100, `tone`), `dd-button` (`active`, `disabled`) and `dd-select`. `tone` is `ok`, `warn` or `danger`. For your own CSS, use the [theme's values](themes.html), such as `var(--dd-accent)`.
+
+For a drop-down menu, use `dd-select` and not a page's own `<select>`, whose list does not show in the game. It works the same way: `<dd-select><option value="near" selected>Near</option><option value="far">Far</option></dd-select>`, with `value`, `options` and the `change` event.
 
 ## What a page can use
 
 | Call | What it does |
 |---|---|
-| `drydock.on(fn)` | Calls `fn` with every message below. The newest `state`, `window`, `game` and `saves` come at once |
+| `drydock.on(fn)` | Calls `fn` with every message below. The newest `state`, `window`, `game`, `saves` and `alien` come at once |
 | `drydock.state()` | The same as the `state` message, when you ask |
 | `drydock.send(data)` | Sends something to this app's own Node mod |
 | `drydock.close()` | Closes the window |
@@ -62,6 +64,7 @@ These follow the player's theme: `dd-window`, `dd-panel` (`label`), `dd-readout`
 | `{ event: 'mod', data }` | What this app's Node mod sent |
 | `{ event: 'window', pinned, rolled }` | This window was pinned or let go, rolled up or down |
 | `{ event: 'saves', saves }` | The switch that keeps the game from saving: `held` (nothing is written now), `wanted`, `kept` (how many saves were kept back), `last` and `problem` (why there is no switch, or empty). `null` without the game |
+| `{ event: 'alien', alien }` | The orders of the Test Bench: `on`, `left` (seconds), `feet`, `rustle`, `safe`, `problem`, and `here` with what the Alien does now. `null` without the game |
 | `{ event: 'theme', id, css }` | Another theme. The UI kit uses it for you |
 
 ## What the game tells

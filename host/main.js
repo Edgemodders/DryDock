@@ -130,6 +130,8 @@ const files = new Files({
   onChange: () => { for (const w of windows.values()) if (!w.win.isDestroyed()) w.win.webContents.send('drydock', { event: 'files', files: files.status(w.app.id) }); appsChanged(); holdScores(); },
 });
 // Scores from a changed game stay off the online leaderboards. The plugin keeps to it until the game closes, for the game may have read the changed files already.
+let alien = null; // what the plugin last said about the orders for the Alien (plugin/src/alien.cpp). null: no game
+const setAlien = (a) => { alien = a; toAll({ event: 'alien', alien }); };
 let scoresHeld = false;
 function holdScores() { if (!scoresHeld && link.connected && files.changed()) { scoresHeld = true; link.json({ cmd: 'scores' }); } }
 const appsChanged = () => setImmediate(() => { toAll({ event: 'apps' }); tray?.refresh(); });
@@ -320,7 +322,7 @@ function openApp(a) {
     if (bad && !a.builtin) mods.log(a.id, level, `${message} (${String(sourceId).replace(`drydock://${a.id}.app/`, '')}:${lineNumber})`, w.talk); // its maker looks in the mods' log
   });
   page_.on('render-process-gone', (event, d) => { if (d.reason !== 'clean-exit') log(`[${a.id}] page stopped: ${d.reason}`); });
-  page_.on('did-finish-load', () => { page_.send('drydock', { event: 'state', state: state() }); page_.send('drydock', { event: 'game', game }); page_.send('drydock', { event: 'saves', saves }); page_.send('drydock', about(w)); page_.send('drydock', { event: 'shown', ...shown }); if (w.app.id === NOTICES) sendNotices(w); if (link.connected) openInGame(w); });
+  page_.on('did-finish-load', () => { page_.send('drydock', { event: 'state', state: state() }); page_.send('drydock', { event: 'game', game }); page_.send('drydock', { event: 'saves', saves }); page_.send('drydock', { event: 'alien', alien }); page_.send('drydock', about(w)); page_.send('drydock', { event: 'shown', ...shown }); if (w.app.id === NOTICES) sendNotices(w); if (link.connected) openInGame(w); });
   if (!windowed) {
     page_.setFrameRate(FPS);
     // The page must believe it has the keyboard, while Windows' own focus stays with the game.
@@ -354,7 +356,7 @@ link.on('connected', () => {
   for (const w of windows.values()) openInGame(w);
   sendState(); tray?.refresh();
 });
-link.on('disconnected', () => { log('The game is gone'); gameSince = 0; files.soon(); screen = stats = drag = mouse = null; shown = { input: false, all: true }; toAll({ event: 'shown', ...shown }); waiting.clear(); release(() => true); setGame(null); setSaves(null); sendState(); tray?.refresh(); if (fromGame) quitSoon(3000); });
+link.on('disconnected', () => { log('The game is gone'); gameSince = 0; files.soon(); screen = stats = drag = mouse = null; shown = { input: false, all: true }; toAll({ event: 'shown', ...shown }); waiting.clear(); release(() => true); setGame(null); setSaves(null); setAlien(null); sendState(); tray?.refresh(); if (fromGame) quitSoon(3000); });
 link.on('problem', (e) => log(`Link: ${e.message}`));
 link.on('ready', () => {
   for (const [id, image] of [...waiting]) { if (!link.ready) break; waiting.delete(id); if (windows.has(id)) sendPicture(windows.get(id), image); }
@@ -363,6 +365,7 @@ link.on('message', (m) => {
   if (m.event === 'frame-done') release((f) => f === shared.get(m.frame));
   else if (m.event === 'game') setGame(m.game ?? null);
   else if (m.event === 'saves') setSaves(m.saves ?? null);
+  else if (m.event === 'alien') setAlien(m.alien ?? null);
   else if (m.event === 'score') notice({ from: 'DryDock', title: 'Score not sent', text: `Your score is not on the online leaderboard, because ${files.changed() ? 'DryDock changes the game’s files' : 'of what you changed since the game started'}.`, tone: 'warn', seconds: 10 });
   else if (m.event === 'stats') { stats = { fps: m.fps, cpuMs: m.cpuMs, cpuMsMax: m.cpuMsMax }; sendState(); }
   else if (m.event === 'screen') {
@@ -454,6 +457,11 @@ ipcMain.handle('drydock:apps:open', builtin((id, open) => setOpen(id, open === t
 ipcMain.handle('drydock:apps:themes', builtin(() => themes.list()));
 ipcMain.handle('drydock:apps:theme', builtin((id) => setTheme(String(id))));
 ipcMain.handle('drydock:apps:saves', builtin((hold) => { log(hold === true ? 'Asked the game not to save' : 'Asked the game to save again'); link.json({ cmd: 'saves', hold: hold === true }); }));
+ipcMain.handle('drydock:apps:alien', builtin((order, o = {}) => { // the plugin checks the values
+  if (!['crawl', 'stand', 'suspicious', 'alerted', 'set'].includes(order)) throw new Error('no such order');
+  log(`Told the Alien: ${order}${order === 'crawl' && o.seconds ? ` for ${Number(o.seconds)} s` : ''}`);
+  link.json({ cmd: 'alien', do: order, ...(Number.isFinite(o.seconds) && { seconds: o.seconds }), ...(Number.isInteger(o.feet) && { feet: o.feet }), ...(typeof o.rustle === 'boolean' && { rustle: o.rustle }), ...(typeof o.safe === 'boolean' && { safe: o.safe }) });
+}));
 ipcMain.handle('drydock:apps:blink', builtin((on) => setBlink(on === true)));
 
 function setOpen(id, open) {

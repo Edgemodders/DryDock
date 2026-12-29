@@ -38,7 +38,7 @@ Challenge scores go to online leaderboards that everyone shares. A score made wi
 
 - A short message tells you when a score was not sent. You can still look at the leaderboards.
 - To compete again, use **Put originals back** in every app you used, or turn those apps off, and restart the game.
-- While **Stop saving** is on, no score is sent either.
+- While **Stop saving** is on, no score is sent either, and none after an order from the Test Bench until you close the game.
 
 > Tested on the Steam release's own code, but not yet in play. The Epic release should work the same way, and GOG has no such leaderboards. It needs DryDock to be running: if you quit it from the tray before you start a challenge, nothing holds the score back.
 

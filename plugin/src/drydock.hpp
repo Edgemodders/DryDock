@@ -17,7 +17,7 @@ void Doing(const char* what); // inside the game's frame: what we are busy with,
 std::wstring DataFolder(); // the DryDock folder beside the plugin
 void* PatchImport(const char* dll, const char* name, void* replacement); // returns what was there, or null
 
-struct Config { int toggle_key = VK_F10; bool placeholder = true, read_game = true, save_switch = true, start_host = true; };
+struct Config { int toggle_key = VK_F10; bool placeholder = true, read_game = true, save_switch = true, alien_orders = true, start_host = true; };
 const Config& GetConfig();
 
 // ---- compositor.cpp: draws the windows on the game's picture
@@ -39,9 +39,17 @@ void HookSaves(uint8_t* base, const game::Build* build); // before the game's ow
 void SavesOff(const char* why); // instead of that
 void HoldSaves(bool hold);
 void HookScores(uint8_t* base, const game::Build* build); // the same, for the leaderboards
-void HoldScores(); // the game's files are changed: its scores stay off them until it closes
+void HoldScores(); // the game's files are changed, or the Alien was given orders: its scores stay off them until it closes
 void TellSaves(); // a host just connected
 void SavesFrame(); // every frame
+
+// ---- alien.cpp: orders for the Alien, to try things out
+void HookAlien(uint8_t* base, const game::Build* build); // before the game's own code runs
+void AlienOff(const char* why); // instead of that
+void AlienOrder(const std::string& json);
+void TellAlien(); // a host just connected
+void ForgetAlien(); // the host went away
+void AlienFrame(); // every frame
 
 // ---- link.cpp: the pipe to the host program
 void StartLink();

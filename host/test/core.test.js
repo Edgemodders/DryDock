@@ -49,7 +49,7 @@ test('a player\'s theme file is found, can replace a built-in one, and a broken 
 });
 test('the built-in apps are valid', () => {
   const problems = []; const apps = findApps([{ folder: path.join(ROOT, 'apps'), builtin: true }], (p) => problems.push(p));
-  assert.deepEqual(problems, []); assert.deepEqual([...apps.keys()], ['alien', 'ammo', 'challenges', 'launcher', 'manager', 'muthur', 'notices', 'resources', 'status', 'telemetry', 'weapons']);
+  assert.deepEqual(problems, []); assert.deepEqual([...apps.keys()], ['alien', 'ammo', 'bench', 'challenges', 'launcher', 'manager', 'muthur', 'notices', 'resources', 'status', 'telemetry', 'weapons']);
 });
 test('every app and mod has a place in the library', () => {
   const page = fs.readFileSync(path.join(ROOT, 'docs', 'library.md'), 'utf8'), ids = [...findApps([{ folder: path.join(ROOT, 'apps'), builtin: true }, { folder: path.join(ROOT, 'examples'), builtin: false }], () => {}).values()].filter((a) => !a.hidden).map((a) => a.id);

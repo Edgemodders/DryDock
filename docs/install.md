@@ -47,6 +47,7 @@ Placeholder=1    ; 0: no steel plate while DryDock.exe is not running
 [Game]
 Read=1           ; 0: read nothing from the game. Telemetry stays empty
 SaveSwitch=1     ; 0: leave out the switch that keeps the game from saving, and what keeps scores of a changed game off the leaderboards
+AlienOrders=1    ; 0: leave out what the Test Bench needs to give the Alien orders
 
 [Host]
 Start=1          ; 0: do not start DryDock.exe with the game

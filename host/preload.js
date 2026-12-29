@@ -5,7 +5,7 @@ const { contextBridge, ipcRenderer } = require('electron');
 const listeners = new Set();
 const last = {}; // the newest of these, for pages that start listening late
 ipcRenderer.on('drydock', (event, message) => {
-  if (['state', 'window', 'game', 'shown', 'files', 'saves'].includes(message.event)) last[message.event] = message;
+  if (['state', 'window', 'game', 'shown', 'files', 'saves', 'alien'].includes(message.event)) last[message.event] = message;
   for (const fn of listeners) fn(message);
 });
 
@@ -36,6 +36,8 @@ contextBridge.exposeInMainWorld('drydock', {
     themes: () => ipcRenderer.invoke('drydock:apps:themes'),
     setTheme: (id) => ipcRenderer.invoke('drydock:apps:theme', id),
     holdSaves: (hold) => ipcRenderer.invoke('drydock:apps:saves', hold), // true: the game writes no saves. It answers with { event: 'saves', saves }
+    // 'crawl' { seconds } (0: until told), 'stand', 'suspicious', 'alerted', or 'set' { feet, rustle, safe }. It answers with { event: 'alien', alien }
+    alien: (order, options) => ipcRenderer.invoke('drydock:apps:alien', order, options),
     setBlink: (on) => ipcRenderer.invoke('drydock:apps:blink', on), // whether the theme's lamps may blink
   },
 });

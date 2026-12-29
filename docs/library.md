@@ -32,6 +32,12 @@ Every app and mod that DryDock has, what it does, and how to use it. Press **F10
 | [Weapons](#weapons) | What each weapon does to people, androids and the Alien |
 | [Challenges](#challenges) | More time, or more points, in the survivor challenges |
 
+**To try things out**
+
+| App | What it does |
+|---|---|
+| [Test Bench](#bench) | Buttons that make the Alien crawl, stand up or notice you |
+
 **Mods to add yourself**
 
 | Mod | What it does |
@@ -165,6 +171,23 @@ The minutes are close, not exact. If you change only a score, the time stays the
 > Checked against the files of all twelve challenges, but not yet played with.
 
 {% include shot.html id="challenges" name="The Challenges app" %}
+
+## Test Bench {#bench}
+
+Buttons to try things out on the Alien while you play. It is for people who test and build mods, not for a fair game. It works in the Steam release only, so far.
+
+1. In the launcher, press **Stop saving** first, so your campaign stays as it is.
+2. Load a level where the Alien is about, and open the Test Bench. **The Alien** at the top shows where it is and what it does.
+3. Press **It cannot grab you** if you want to stand and watch. It still hunts you, and can still hurt you in other ways.
+4. Under **Crawl**, pick how long it goes down on the floor. It waits for its chance: not in a vent, an attack or a leap. **Stay** lasts until you press **Stand up**.
+5. **Footsteps** and **Its body** say what you still hear of it. **Silent crawl** keeps it quiet only while it crawls because of you.
+6. **Suspicious** and **Alerted** make it notice you where you stand.
+
+All of it ends when you close the game or DryDock. After the first order, challenge scores stay off the online leaderboards until you close the game.
+
+> New, and not yet seen in the real game. How the crawl looks on an open floor is what this app is there to find out.
+
+{% include shot.html id="bench" name="The Test Bench" %}
 
 ## Low health {#low-health}
 

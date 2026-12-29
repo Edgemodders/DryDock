@@ -40,6 +40,7 @@ The first version, and a preview: things can still change between versions. The 
 - **Challenges**, for the survivor challenges: set each objective's score and how long until it has run down, give all of them more time, or stop the countdown.
 - These five change the game's files, from the next start. DryDock keeps the originals, and **Put originals back** undoes everything.
 - **MUTHUR**, an assistant in the game: it writes, runs and fixes mods with you. It works with Claude and your own key, or with OpenCode's free models. You allow each change, and can undo it. Original Effect types its answers out letter by letter, as on the ship's own terminal.
+- **Test Bench**, for people who test and build mods: buttons that make the Alien crawl on the floor with silent footsteps, stand up, or notice you. It changes no files, and works in the Steam release only.
 - The **Mod Manager** turns mods on and off, opens their windows, shows what went wrong and where, reads their log, and removes them.
 - A switch in the launcher keeps the game from saving, so you can try something out without touching your campaign. Loading still works. It is off again the next time the game starts.
 - Challenge scores stay off the online leaderboards while DryDock changes the game's files, and a message says so.
@@ -48,6 +49,7 @@ The first version, and a preview: things can still change between versions. The 
 
 - An app is a folder with two files. It is told what the game is doing, on the Steam, GOG and Epic releases. The addresses are from OpenCAGE.
 - Node mods: programs that watch the game while you play, each in its own process. They restart when you save a file, and one that crashes or hangs takes nothing with it.
+- `dd-select`, a drop-down menu for apps, whose list also shows in the game.
 - Mods can show short messages at the top of the screen, and HUDs that stay while you play.
 - Mods can change the game's settings files too. A mod that is turned off leaves nothing behind.
 - The log says how the game ended, and `drydock-previous.log` keeps the one of the start before.
