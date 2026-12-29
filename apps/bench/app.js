@@ -20,19 +20,21 @@ function show(a) { // a: what the plugin last said, or null
   set('mood', h ? AWARE[h.aware] ?? h.aware : '-', h?.aware > 1 ? 'danger' : h?.aware ? 'warn' : '');
   set('does', h ? (h.vent ? 'in a vent' : h.backstage ? 'out of the level' : does(h)) : '-');
   const left = a?.left > 0 ? `, ${Math.ceil(a.left)} s` : '';
-  set('crawls', !a || problem ? '-' : h?.ours ? `${high(a)}${left}` : a.on ? `waits for its chance${left}` : h?.crouched ? 'by itself' : 'no', h?.ours ? 'ok' : a?.on ? 'warn' : '');
+  set('crawls', !a || problem ? '-' : a.jump === 2 ? 'jumps up' : a.jump === 1 ? 'waits to jump' : h?.ours ? `${high(a)}${left}` : a.on ? `waits for its chance${left}` : h?.crouched ? 'by itself' : 'no', h?.ours || a?.jump === 2 ? 'ok' : a?.on || a?.jump ? 'warn' : '');
   for (const b of document.querySelectorAll('[data-feet]')) b.toggleAttribute('active', a?.feet === Number(b.dataset.feet));
   for (const b of document.querySelectorAll('[data-where]')) b.toggleAttribute('active', a?.where === Number(b.dataset.where));
   for (const b of document.querySelectorAll('[data-rustle]')) b.toggleAttribute('active', String(a?.rustle) === b.dataset.rustle);
   for (const b of document.querySelectorAll('[data-rise]')) b.toggleAttribute('active', String(a?.rise) === b.dataset.rise);
   $('safe').toggleAttribute('active', !!a?.safe);
 
-  const now = { ours: !!h?.ours, aware: h?.aware, action: h && does(h), again: a?.again ?? 0, attacks: a?.attacks ?? 0, high: a?.high ?? 0, here: !!h };
+  const now = { ours: !!h?.ours, aware: h?.aware, action: h && does(h), again: a?.again ?? 0, attacks: a?.attacks ?? 0, high: a?.high ?? 0, jump: a?.jump ?? 0, away: !!(h?.vent || h?.backstage), here: !!h };
   if (was.here && now.here) {
     if (now.aware !== was.aware) note(`${AWARE[now.aware] ?? now.aware}, ${Math.round(h.distance)} m away`);
     if (now.action !== was.action && now.ours) note(`crawling: ${now.action}`);
   }
-  if (now.ours && !was.ours) note('it goes down');
+  if (now.jump === 2 && was.jump !== 2) note('it jumps');
+  if (now.away && !was.away && was.here) note('it is gone: in a vent or out of the level');
+  if (now.ours && !was.ours && !now.jump && was.jump !== 2) note('it goes down');
   if (now.high === 1 && was.high !== 1) note(`it is ${high(a)}`);
   if (!now.high && was.high) note('back on the floor');
   if (!now.ours && was.ours) note(`up again; ${a?.steps ?? 0} footsteps kept silent`);

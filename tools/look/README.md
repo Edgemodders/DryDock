@@ -71,11 +71,17 @@ The game has no clips for it, and its paths are on the floor. But where a charac
 
 Guesses: how it looks, lamps and pipes it goes through, and whether its hit boxes stay on the floor (they are likely to, as does what the player bumps into).
 
-**Coming down with the vent clips** (the owner's idea): `ALIEN\EXIT_CEILING_VENT_3M`, `_6M`, `_6M_FAST` and `_9M` end on the floor. The game plays them in two ways only, as far as we found: action 36, through the vents' own network (animation tree `AT_ENTER_EXIT_VENT`, which picks the clip by `CEILING_HEIGHT`; set in `0x269880`), and a level script's `CMD_PlayAnimation` (`0x130E60`). Not known: how to start either one away from a vent. Until then it turns over as it falls.
+**The vent clips, and how the game plays any clip.** An earlier note here was wrong: the Alien has no animation tree for vents. `AT_ENTER_EXIT_VENT` is a leftover name, and `CEILING_HEIGHT` belongs to ducking. The vents play plain clips by name:
 
-**The same for the way up** (the owner's idea): `ALIEN\ENTER_CEILING_VENT_3M_2`, `_6M` and `_9M` jump from the floor up to a vent. One thing to try for both: the stun is a clip that the game plays anywhere, through the action "play tree" (`ActionPlayTreeAndFaceTarget`). If that action takes another tree's name, it could play the vent's.
+- **Action 18 plays any clip:** `0x2579F0` (`this` = the character's action at `+0x36C`; the order, then 0). The order is 0x58 bytes, the settings of the scripts' `CMD_PlayAnimation` (filled in at `0x12FA10`): the set's name at `+0x24` (`ALIEN`), the clip's at `+0x28`, first and last frame `+0x2C` and `+0x30`, times `+0x34`, speed `+0x38`, blend `+0x40`, and flags from `+0x54`: 8 gravity, 0x10 collision, 0x20 may be interrupted, 0x40 **stays on the spot**; from `+0x55`: 8 no IK, 0x10 no foot IK. A name is its FNV-1a number, in the case the file has. When the clip is not loaded, the action ends at once and nothing breaks.
+- **Loading one:** the set `0x637360`, is it loaded `0x7E40`, is the clip known `0x636360`, is it loaded `0x636970`, load it `0x639060`, let it go `0x636BB0`. This is what the scripts' own loader does (`0x1793F0`).
+- **The way it goes** is in the clip's file, one place for each frame, 30 in a second (`hkaDefaultAnimatedReferenceFrame`, in `DATA/ANIM_SYS/STREAMED` of `ANIMATION.PAK`). `enter_ceiling_vent_3m` leaves the floor at frame 25, is 3 m up at 41, and goes sideways into the vent after 48. `exit_ceiling_vent_3m` and `_6m_fast` are the way down.
 
-**To send it away** (asked for by the owner, not built): the flamethrower's own way is the flag "should break out". `Alien_HitAndRun` and `alien_flamed_unaware` set it, and `Alien_Breakout` then runs `ActionBreakout`. The flags are bytes from `+0x423C` in the character, this one is number 9, and the game's function to set one is `0x385B10` (`this` = the character; the number, then yes or no). All from OpenCAGE. Before it runs, the tree looks whether it can attack the player at once. The calmer way is the level scripts' withdrawal, `0x2D0620`. A guess until tried: that `ActionBreakout` is the run to the nearest vent.
+**Built: the jump up** (`Jump` in `plugin/src/alien.cpp`, the sums in `cling.hpp`). The clip plays on the spot, so for the game the Alien stays on the floor. We draw it along the clip's way, stretched to the height of the ceiling, and turn it over at the end. The way down could use an `exit` clip in the same manner.
+
+**Built: send it away.** The flag "should break out", which fire sets too. The flags are bytes from `+0x423C` in the character, this one is number 9, and the game's function to set one is `0x385B10` (`this` = the character; the number, then yes or no), from OpenCAGE. `Alien_Breakout` then runs `ActionBreakout`. Before that, the tree looks whether it can attack the player at once. The calmer way is the level scripts' withdrawal, `0x2D0620`.
+
+Guesses until seen in the game: how the jump looks, whether the action lets it finish, and that `ActionBreakout` is the run to the nearest vent.
 
 ## Checked, and not
 

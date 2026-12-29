@@ -36,7 +36,7 @@ Every app and mod that DryDock has, what it does, and how to use it. Press **F10
 
 | App | What it does |
 |---|---|
-| [Test Bench](#bench) | Buttons that make the Alien crawl, on the floor, the ceiling or a wall, stand up or notice you |
+| [Test Bench](#bench) | Buttons that make the Alien crawl, on the floor, the ceiling or a wall, jump up, go away or notice you |
 
 **Mods to add yourself**
 
@@ -183,13 +183,15 @@ Buttons to try things out on the Alien while you play. It is for people who test
 3. Press **It cannot grab you** if you want to stand and watch. It still hunts you, and can still hurt you in other ways.
 4. Under **Crawl**, pick how long it goes down on the floor. It waits for its chance: not in a vent, an attack or a leap. **Stay** lasts until you press **Stand up**.
 5. **Where** says what it crawls on. For **Ceiling** it needs one 1.5 to 9 m above it; for **Wall**, one within 3 m to its left or right. Where the ceiling or the wall ends, it comes down.
-6. **Footsteps** and **Its body** say what you still hear of it. **Silent crawl** keeps it quiet only while it crawls because of you. Its body is the rustle and the tail; its voice stays.
-7. **In an attack** says whether it gets up when it goes for you. While it only suspects you, it stays low.
-8. **Suspicious** and **Alerted** make it notice you where you stand.
+6. **Jump to the ceiling** lets it leap up from the floor and crawl there for 10 seconds. It needs a ceiling 2.2 to 5.2 m above it. If it finds none within ten seconds, it goes up as it does with **Ceiling**.
+7. **Footsteps** and **Its body** say what you still hear of it. **Silent crawl** keeps it quiet only while it crawls because of you. Its body is the rustle and the tail; its voice stays.
+8. **In an attack** says whether it gets up when it goes for you. While it only suspects you, it stays low.
+9. **Suspicious** and **Alerted** make it notice you where you stand.
+10. **Send it away** makes it flee as it does from fire, to a vent. If it can reach you at once, it may attack first. It comes back when it wants to.
 
 All of it ends when you close the game or DryDock. After the first order, challenge scores stay off the online leaderboards until you close the game.
 
-> The crawl on the floor and on the ceiling, and the way down from it, work in the real game. Getting up in an attack and the walls are new, and not yet seen there. On the ceiling or a wall only the picture of the Alien moves: for the game it still crawls on the floor below. So you may bump into it there, and shots at the ceiling may miss.
+> The crawl on the floor and on the ceiling, and the way down from it, work in the real game. Getting up in an attack, the walls, the jump up and **Send it away** are new, and not yet seen there. On the ceiling or a wall only the picture of the Alien moves: for the game it still crawls on the floor below. So you may bump into it there, and shots at the ceiling may miss.
 
 {% include shot.html id="bench" name="The Test Bench" %}
 

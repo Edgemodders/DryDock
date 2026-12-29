@@ -2,6 +2,7 @@
 #pragma once
 #include <algorithm>
 #include <cmath>
+#include <iterator>
 
 namespace drydock::cling {
 struct V { float x = 0, y = 0, z = 0; };
@@ -55,4 +56,26 @@ inline float Up(float t) { return t * t * (3 - 2 * t); }
 inline float Down(float t) { return 1 - (1 - t) * (1 - t); }
 inline float UpTime(float much) { return 0.5f - std::sin(std::asin(std::clamp(1 - 2 * much, -1.0f, 1.0f)) / 3); } // the other way round
 inline float DownTime(float much) { return 1 - std::sqrt(std::max(0.0f, 1 - much)); }
+// The jump from the floor to the ceiling. The game's clip of the jump up into a vent (3 m) is played on the spot, and we draw the Alien along the way it
+// goes in that clip: where it is after so many of its frames (30 in a second). x is to its side, y up, z ahead. It leaves the floor at frame 25.
+constexpr float kFrames = 30, kLeaves = 25;
+struct Key { float frame; V at; };
+constexpr Key kLeap[] = {{0, {0, 0, 0}}, {4, {-0.08f, 0, 0.07f}}, {8, {-0.22f, 0, 0.21f}}, {12, {-0.3f, 0, 0.36f}}, {16, {-0.27f, 0, 0.5f}}, {20, {-0.2f, 0, 0.62f}}, {22, {-0.14f, 0, 0.64f}}, {25, {0.02f, 0, 0.57f}}, {26, {0.08f, 0.07f, 0.53f}},
+    {27, {0.15f, 0.26f, 0.49f}}, {28, {0.21f, 0.54f, 0.44f}}, {29, {0.27f, 0.86f, 0.4f}}, {30, {0.32f, 1.18f, 0.37f}}, {31, {0.35f, 1.48f, 0.34f}}, {32, {0.36f, 1.71f, 0.33f}}, {34, {0.33f, 2.05f, 0.34f}}, {37, {0.23f, 2.48f, 0.34f}}, {41, {0.13f, 2.99f, 0.35f}}, {47, {0.13f, 3.7f, 0.35f}}};
+constexpr float kLow = 2.2f, kHigh = 5.2f, kReachUp = 1.5f; // the ceilings it can jump to; how far below one it is when its hands are there
+struct Leaping { V lift; float much; }; // how far from its place it is drawn, turned as it is, and how much of the way over to the ceiling
+inline V Leap(float frame) {
+    const Key* k = kLeap; if (frame <= 0) return k->at;
+    for (const Key* end = std::end(kLeap); k + 1 < end; k++) if (frame < k[1].frame) return k->at + (k[1].at - k->at) * ((frame - k->frame) / (k[1].frame - k->frame));
+    return k->at;
+}
+inline float Farther(float high) { return std::clamp((high - kReachUp) / kReachUp, 0.4f, 2.5f); } // than in the clip, whose vent is 3 m up
+inline float LeapEnds(float high) { return kLeaves + 15 * std::sqrt(std::max(1.0f, Farther(high))); } // a longer way takes longer
+inline Leaping LeapAt(float frame, float high) {
+    const float far_ = Farther(high), slow = std::sqrt(std::max(1.0f, far_)); if (frame > kLeaves) frame = kLeaves + (frame - kLeaves) / slow;
+    V v = Leap(frame); v.y = std::min(v.y * far_, std::max(0.0f, high - kReachUp));
+    const float much = Up(std::clamp((frame - 29) / (kLeaves + 15 - 29), 0.0f, 1.0f)); v.x *= 1 - much; v.z *= 1 - much;
+    return {v, much};
+}
+inline Spot Lift(const Spot& p, V lift) { return {p.at + Turn(p.turn, lift), p.turn}; }
 } // namespace drydock::cling

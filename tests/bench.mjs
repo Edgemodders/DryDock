@@ -19,7 +19,7 @@ let target; await soon('the window opens', async () => { const port = read('DevT
 const ws = new WebSocket(target.webSocketDebuggerUrl), answers = new Map(); let n = 0; await new Promise((r) => { ws.onopen = r; }); ws.onmessage = ({ data: d }) => { const m = JSON.parse(d); answers.get(m.id)?.(m.result?.exceptionDetails ? `error: ${m.result.exceptionDetails.exception?.description}` : m.result?.result?.value); };
 const js = (expression) => new Promise((r) => { answers.set(++n, r); ws.send(JSON.stringify({ id: n, method: 'Runtime.evaluate', params: { expression, returnByValue: true, awaitPromise: true } })); });
 const press = async (q) => { const had = game.orders.length; await js(`document.querySelector(${JSON.stringify(q)}).click()`); for (let i = 0; i < 40 && game.orders.length === had; i++) await wait(50); const { cmd, ...o } = game.orders.slice(had)[0] ?? {}; return JSON.stringify(o); };
-const shown = (id) => js(`document.getElementById('${id}').getAttribute('value')`), tell = (more) => game.send({ event: 'alien', alien: Object.assign(game.alien, more) }), window_ = () => game.sized(480, 850);
+const shown = (id) => js(`document.getElementById('${id}').getAttribute('value')`), tell = (more) => game.send({ event: 'alien', alien: Object.assign(game.alien, more) }), window_ = () => game.sized(480, 890);
 const here = { distance: 12.4, speed: 0, aware: 0, action: 1, branch: 0, crouched: false, ours: false, can: true, vent: false, backstage: false };
 
 await soon('without an Alien it says so', async () => await shown('where') === 'none here');
@@ -31,13 +31,15 @@ check('on the ceiling', await press('[data-where="1"]') === '{"do":"set","where"
 check('on a wall', await press('[data-where="2"]') === '{"do":"set","where":2}'); await soon('it says that too', async () => await shown('crawls') === 'on a wall, 8 s');
 check('a silent body', await press('[data-rustle="true"]') === '{"do":"set","rustle":true}'); check('it cannot grab you', await press('#safe') === '{"do":"set","safe":true}');
 check('it may stay down when it attacks', await press('[data-rise="false"]') === '{"do":"set","rise":false}'); check('or stand up', await press('[data-rise="true"]') === '{"do":"set","rise":true}');
+check('jump up', await press('[data-do="jump"]') === '{"do":"jump","seconds":10}'); await soon('it says that it waits to jump', async () => await shown('crawls') === 'waits to jump'); tell({ jump: 2 }); await soon('and that it jumps', async () => await shown('crawls') === 'jumps up'); tell({ jump: 0 });
+check('send it away', await press('[data-do="away"]') === '{"do":"away"}'); tell({ on: true });
 check('suspicious', await press('[data-do="suspicious"]') === '{"do":"suspicious"}'); check('alerted', await press('[data-do="alerted"]') === '{"do":"alerted"}');
 tell({ again: 1, attacks: 1, here: { ...here, action: 83, aware: 2, distance: 4, ours: true, crouched: true } }); await wait(500); game.save('bench-crawls', window_());
 check('nothing is cut off', await js("(() => { const m = document.querySelector('dd-window').shadowRoot.querySelector('main'); return m.scrollHeight <= m.clientHeight + 1 && m.scrollWidth <= m.clientWidth + 1; })()") === true);
 check('it writes down what the game does', /the game stood it up; down again\n.*an attack was held back/.test(await js("document.getElementById('notes').textContent")));
 check('stay down', await press('[data-seconds="0"]') === '{"do":"crawl","seconds":0}'); check('stand up', await press('[data-do="stand"]') === '{"do":"stand"}');
 tell({ here: { ...here, vent: true, crouched: true } }); await soon('in a vent it says that', async () => await shown('does') === 'in a vent' && await shown('crawls') === 'by itself'); await wait(300); game.save('bench-stands', window_());
-check('it writes down what happened', /you: stand[\s\S]*up again; 3 footsteps kept silent/.test(await js("document.getElementById('notes').textContent")));
+check('it writes down what happened', /you: stand[\s\S]*it is gone: in a vent[\s\S]*up again; 3 footsteps kept silent/.test(await js("document.getElementById('notes').textContent")));
 delete game.alien.here; tell({ problem: 'This works in the Steam release only, so far.' }); await soon('when it cannot work, it says why and its buttons are off', async () => /Steam release only/.test(await js("document.getElementById('problem').textContent")) && await js("[...document.querySelectorAll('dd-button')].every((b) => b.hasAttribute('disabled'))") === true); await wait(300); game.save('bench-problem', window_());
 check('an order that does not exist is refused', /no such order/.test(await js("drydock.apps.alien('explode').catch((e) => e.message)")));
 // The UI kit's drop-down menu, put into this window for the test

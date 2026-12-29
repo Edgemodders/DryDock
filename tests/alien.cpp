@@ -101,6 +101,48 @@ static void High(Level& l) {
     roof = wall_x = 1e6f;
 }
 
+// The jump up to the ceiling, and the order to go away
+static int plays, loads, clip_steps, set_ends, flag_set; static ClipOrder played; static bool has_set = true, knows = true, loaded = false, takes = true; static uint8_t clip_set[0x60];
+static void __fastcall MadePlay(uint8_t* a, void*, const ClipOrder* o, int) { plays++; clip_steps = 0; played = *o; if (takes) { a[0x1A] = kPlaysClip; a[8] = 0; } }
+static void** __cdecl MadeSet(void** out, const Named* n) { out[0] = has_set && n->name == 4020659628u ? clip_set : nullptr; out[1] = nullptr; return out; }
+static bool __fastcall MadeSetLoaded(void* s) { return s == clip_set; } static void __fastcall MadeSetEnd(void*) { set_ends++; }
+static bool __fastcall MadeKnown(void*, void*, const Named* clip, const Named* context) { return knows && clip->name == 3431139550u && context->name == 2913447899u; } static bool __fastcall MadeLoaded(void*, void*, const Named*, const Named*) { return loaded; }
+static bool __fastcall MadeLoad(void*, void*, const Named*, const Named*) { loads++; loaded = true; return true; }
+static void __fastcall MadeFlag(uint8_t* c, void*, int flag, bool on) { flag_set++; c[0x423C + flag] = on; }
+static bool Said(const char* part) { for (auto& t : lines) if (Has(t, part)) return true; return false; }
+
+static void JumpSums() {
+    using namespace cling; bool lands = true, smooth = true, below = true, up = true;
+    for (float high = kLow; high <= kHigh; high += 0.1f) {
+        const float end = LeapEnds(high); Leaping was = LeapAt(0, high); const Leaping last = LeapAt(end, high); lands = lands && last.much > 0.999f && std::fabs(last.lift.x) + std::fabs(last.lift.z) < 1e-3f && end <= 49 && Length(was.lift) == 0;
+        for (float f = 0; f <= end; f += 0.5f) { const Leaping l = LeapAt(f, high); smooth = smooth && Length(l.lift - was.lift) < 0.45f && l.much >= was.much; up = up && l.lift.y >= was.lift.y; below = below && l.lift.y <= high - kReachUp + 1e-3f && (f > kLeaves || l.lift.y == 0); was = l; }
+    }
+    Check("jump: it ends over its place, turned over, within 49 frames, whatever the ceiling", lands); Check("jump: no step is a leap of its own", smooth); Check("jump: it stays on the floor until frame 25, then only rises, and its hands stay under the ceiling", up && below);
+    const Spot p = Lift({{10, 2, 5}, {0, 0.70710678f, 0, 0.70710678f}}, {0, 1, 2}); Check("jump: ahead is where it looks", Near(p.at, {12, 3, 5}));
+}
+static void Jumps(Level& l) { // as in the game, a clip that has come to its end makes room for another action
+    auto step = [&](double seconds) { for (double t = 0; t < seconds; t += 0.016) { l.Step(l.alien); if (l.action[0x1A] == kPlaysClip && ++clip_steps * 0.016 * 30 > played.last) l.Act(56); } };
+    uint8_t* anim = l.alien.data() + kAnimation; auto draw = [&] { OurDraw(anim, nullptr); return drawn_y; };
+    *l.clock = 100; l.alien[kCrouched] = 0; Order("{\"do\":\"stand\"}"); step(0.1); l.Act(56); At<int>(l.tree.data(), 0x54) = 11; rays = ends = 0; lines.clear(); roof = 5; // 3 m above its feet
+    l.Act(65); Order("{\"do\":\"jump\",\"seconds\":10}"); step(0.5); Check("jump: it waits while it attacks, and has the clip loaded once", plays == 0 && loads == 1 && Has(Told(), "\"jump\":1") && draw() == 2);
+    l.Act(56); step(0.05); const auto& o = played; Check("jump: then the game plays its clip, on the spot, once", plays == 1 && o.set == 4020659628u && o.clip == 3431139550u && o.times == 1 && o.speed == 1 && o.first == 0 && o.last == 40 && o.flags[0] == 0x58 && o.flags[1] == 0x18 && !o.tell && !o.marker[0] && Has(Told(), "\"jump\":2"));
+    step(0.5); const float before = draw(); step(0.4); const float air = draw(); Check("jump: first on the floor, then in the air", before == 2 && air > 2.5f && air < 4.6f && At<float>(anim, kDrawAt + 4) == 2 && !l.Crouched());
+    step(0.4); Check("jump: it is on all fours, and drawn at the ceiling", l.Crouched() && Crawls(l.alien.data()) && std::fabs(draw() - 5) < 0.01f && Has(Told(), "\"high\":1.00,\"jump\":0") && g_where == cling::Ceiling && Said("is on the ceiling"));
+    l.Act(56); step(3); Check("jump: it crawls on up there", std::fabs(draw() - 5) < 0.01f && l.Crouched()); step(8); Check("jump: and comes down when its time is up", draw() == 2 && !l.Crouched() && !g_cling.who);
+    Order("{\"do\":\"jump\"}"); step(1.0); Order("{\"do\":\"stand\"}"); step(0.2); const float called = draw(); step(2); l.Act(56); step(0.5); Check("jump: called off in the air, it falls back and stands", called > 2 && draw() == 2 && !l.Crouched() && !g_cling.who && g_jump.step == NoJump);
+    Order("{\"do\":\"jump\"}"); step(0.3); l.Act(65); step(0.1); Check("jump: when the game does something else before it left the floor, it stays there", g_jump.step == NoJump && draw() == 2 && !g_cling.who && Said("called off")); l.Act(56);
+    Order("{\"do\":\"jump\"}"); step(1.0); ForgetAlien(); step(3); l.Act(56); step(1); Check("jump: when the host goes away in the middle, it comes down too", draw() == 2 && !l.Crouched() && !g_cling.who);
+    Order("{\"do\":\"jump\"}"); step(1.0); *l.clock = 5; step(0.05); Check("jump: a load ends it", draw() == 2 && g_jump.step == NoJump && !g_cling.who); l.Act(56); l.alien[kCrouched] = 0; lines.clear(); rays = ends = 0;
+    int n = plays; roof = 11; Order("{\"do\":\"jump\",\"seconds\":3}"); step(11); Check("jump: a ceiling too high: after ten seconds it goes up the old way", plays == n && Said("no ceiling it can reach") && Crawls(l.alien.data())); step(6); Order("{\"do\":\"stand\"}"); step(3);
+    roof = 5; takes = false; Order("{\"do\":\"jump\",\"seconds\":3}"); step(1.5); Check("jump: a game that will not play the clip: the old way at once", Said("did not play the clip") && std::fabs(draw() - 5) < 0.01f); takes = true; Order("{\"do\":\"stand\"}"); step(3);
+    knows = false; Order("{\"do\":\"jump\"}"); step(1.5); Check("jump: a game without the clip: the same", Said("does not have the clip") && std::fabs(draw() - 5) < 0.01f); knows = true; Order("{\"do\":\"stand\"}"); step(3);
+    Check("jump: each set of clips is given back, and each ray", set_ends > 5 && (ends == rays || ends + 1 == rays));
+    Order("{\"do\":\"crawl\"}"); step(0.1); const bool low = l.Crouched(); Order("{\"do\":\"away\"}"); step(0.1); Check("away: it stands up, and gets the flag that fire sets, once", low && !l.Crouched() && flag_set == 1 && l.alien[0x4245] == 1);
+    At<int>(l.tree.data(), 0x54) = 45; step(0.1); Check("away: the log follows what it does", Said("now in branch 45")); At<int>(l.tree.data(), 0x54) = 11;
+    l.alien[kBackstage] = 1; Order("{\"do\":\"away\"}"); step(1.5); l.alien[kBackstage] = 0; step(0.1); Check("away: not when it is away already", flag_set == 1 && Said("away already"));
+    roof = 1e6f; ForgetAlien(); step(0.1);
+}
+
 static uint32_t Play(uint8_t* base, void* self, const char* name, uint32_t id) { struct { uint32_t id; const char* name; } e{id, name}; return Call<uint32_t>(kPlace[Sound].at, self, static_cast<const void*>(&e), static_cast<const void*>(nullptr), static_cast<void*>(nullptr), static_cast<void*>(nullptr), 0); (void)base; }
 
 // With either game: what an order does to an Alien
@@ -136,6 +178,7 @@ static void MadeUp() {
     Check("the call that says where it is drawn goes to us, and we know where it went", base[kDrawCall] == 0xE8 && kDrawCall + 5 + At<int32_t>(base, kDrawCall + 1) == uint32_t(uintptr_t(&OurWhere) - uintptr_t(base)) && g_where_before == base + 0x292210);
     g_before[Draw] = (void*)&MadeDraw; g_where_before = (void*)&MadeWhere; Jump(base + kRay, (void*)&MadeRay); Jump(base + kRayState, (void*)&MadeState); Jump(base + kRayAnswer, (void*)&MadeAnswer); Jump(base + kRayEnd, (void*)&MadeEnd);
     Jump(base + kCrouch, (void*)&MadeCrouch); Jump(base + kStand, (void*)&MadeStand); Jump(base + kMakeSensed, (void*)&MadeSensed); Jump(base + kPostSensed, (void*)&MadePost);
+    Jump(base + kPlayClip, (void*)&MadePlay); Jump(base + kClipSet, (void*)&MadeSet); Jump(base + kSetLoaded, (void*)&MadeSetLoaded); Jump(base + kSetEnd, (void*)&MadeSetEnd); Jump(base + kClipKnown, (void*)&MadeKnown); Jump(base + kClipLoaded, (void*)&MadeLoaded); Jump(base + kLoadClip, (void*)&MadeLoad); Jump(base + kSetFlag, (void*)&MadeFlag);
     Crawl(l, "made up"); Check("  the game's own step always runs, and each crouch had its stand", steps > 15 && crouches == 3 && stands == 3);
 
     auto step = [&] { Call<void>(kPlace[Feet].at, l.sound.data(), 1); }; feet = 0;
@@ -155,7 +198,7 @@ static void MadeUp() {
     Order("{\"do\":\"set\",\"rise\":false}"); At<int>(l.tree.data(), 0x54) = 2; l.Step(l.alien); Check("it can also be told to stay down in an attack", l.Crouched() && Has(Told(), "\"rise\":false"));
     Order("{\"do\":\"stand\"}"); l.Step(l.alien); Order("{\"do\":\"set\",\"rise\":true}"); At<int>(l.tree.data(), 0x54) = 11;
 
-    High(l); *l.clock = 3;
+    High(l); Jumps(l); *l.clock = 3;
     Order("{\"do\":\"suspicious\"}"); *l.clock = 100; l.Step(l.alien); l.Step(l.alien); Check("it can be made suspicious, once", sensed == 1 && sensed_how == 1 && posted == 1 && posted_to == l.alien.data() + kSenses);
     Order("{\"do\":\"alerted\"}"); l.Step(l.player); Check("the player is not told", posted == 1); l.Step(l.alien); Check("or alerted", sensed == 2 && sensed_how == 2 && posted == 2);
 
@@ -198,12 +241,19 @@ static void RealGame(const char* path) {
         Check("  our two hooks sit in its last animation step", base[kPlace[Draw].at] == 0xE9 && g_where_before == base + 0x292210); _aligned_free(a); g_moved = nullptr;
         uint32_t none = kNoRay; Check("  its own rays: none is there until asked for", Call<int>(kRayState, &none) == 0);
     }
+    { // its own action takes our order for a clip apart
+        std::vector<uint8_t> a(0x200); ClipOrder o{}; o.set = kAlienClips.name; o.clip = kJumpUp.name; o.last = 40; o.times = 1; o.speed = 1; o.flags[0] = kGravity | kCollision | kStays; o.flags[1] = kNoIk | kNoFootIk;
+        Call<void>(0x2568B0, a.data(), static_cast<const void*>(&o), 0);
+        Check("  its own code: our order for the jump is in the action that plays clips", a[0x1A] == kPlaysClip && At<uint32_t>(a.data(), 0x68) == kAlienClips.name && At<uint32_t>(a.data(), 0x6C) == kJumpUp.name && At<int>(a.data(), 0x74) == 40 && At<int>(a.data(), 0x78) == 1 && a[0x98] == 0x58 && a[0x99] == 0x18 && !a[0x9A]);
+        Call<void>(kSetFlag, l.alien.data(), kBreakOut, 1); const bool on = l.alien[0x4245] == 1; Call<void>(kSetFlag, l.alien.data(), kBreakOut, 0); Check("  its own code: the flag to break out goes on and off", on && !l.alien[0x4245]);
+        void* set[2]{}; Call<void>(kSetEnd, static_cast<void*>(set)); std::vector<uint8_t> s(0x60); const bool no = !Call<bool>(kSetLoaded, s.data()); At<int>(s.data(), 0x40) = 3; Check("  its own code: a set of clips is loaded when it says 3", no && Call<bool>(kSetLoaded, s.data()));
+    }
     alignas(16) uint8_t message[0x50]; memset(message, 0xCC, sizeof(message)); const float at[3]{1, 2, 3}; Call<void>(kMakeSensed, message, 11, 0x1234u, 0x5678u, static_cast<const float*>(at), 1.0f, 0, 2, 7.0f, 0.5f);
     Check("  its own message says what we mean", At<int>(message, 8) == 11 && At<float>(message, 0x18) == 2 && At<uint32_t>(message, 0x20) == 0x1234 && At<uint32_t>(message, 0x24) == 0x5678 && At<float>(message, 0x28) == 1 && At<float>(message, 0x2C) == 7 && At<float>(message, 0x30) == 0.5f && At<int>(message, 0x34) == 2 && !message[0x38] && message[0x40] == 0xCC);
 }
 
 int main(int argc, char** argv) {
-    Sums();
+    Sums(); JumpSums();
     MadeUp();
     if (argc > 1) RealGame(argv[1]);
     printf("%s\n", bad ? "FAILED" : "ALL PASSED"); return bad;
