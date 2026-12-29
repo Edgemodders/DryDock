@@ -44,6 +44,20 @@ Never commit what it prints in bulk, or any file of the game.
 - Salvage has ten waves, each with its own numbers in a tangle of variables. We change only the clock.
 - The score goes to Steam in the callback at `0x659C50` (Steam release), once the leaderboard is found. The function at `0x6590F0` only writes a side file to the Steam Cloud.
 
+## The Alien's crawl (read on 2026-12-29, nothing built or tried)
+
+Can the Alien crawl on the floor outside a vent? **By the files, yes, from the plugin.** The addresses are for the Steam release, counted from the start of `AI.exe`.
+
+- **The crawl is a stance.** `DATA/GLOBAL/ANIMATION.PAK` has a second set of the Alien's movement clips for the context `CROUCHED`: idle, start, walk, turn, sidestep, stop and four kills. They are the clips of the vents (`ALIEN\LOCOMOTION\VENT`), and they are always loaded. With the context on, the normal movement uses them by itself.
+- **The game has a function for it.** `0x3CAE20` crouches a character and `0x3CAE90` lets it stand (`this` in `ecx`, no arguments). The game calls them when a character enters or leaves a vent. The stance is held until something ends it. The code that sets it again every frame is the player's. `+0x2AF` says whether the character crouches, `+0x2B4` whether it is in a vent.
+- **The game does it outside vents too.** The Alien's climbs and jumps (`REQUIRED_ASSETS\TRAVERSAL\ALIEN\MANTLE_UP_1M`, `LEAP_1M` and others, in every level) have a `CHR_LocomotionModifier` with `Must_Crouch` on.
+- **Behaviour trees cannot start it.** No node sets the stance, and `ActionPlayTree` knows only the stun. A level script could, but every level would need new script parts.
+- **Footsteps:** all of the Alien's go through `0x3918E0`, called from one place (`0x39FAC5`), when a foot of the clip touches the ground. The crawl clips have those moments, so the crawl is not silent by itself. A hook there can drop them. The rustle of the body (`play_alien_foley_walk`) is a separate sound inside the clips.
+- **Speed of the clips:** crawl 1.06 m/s slow and 2.56 normal; walk 0.74 slow, 1.44 medium, 2.47 fast.
+- **When:** `+0x318` is the Alien's awareness (unaware, creep, stalk, charge), and the behaviour tree's current branch is at `+0x34D8`, then `+0x54` (11 is the suspect response). Both are from OpenCAGE.
+
+Guesses until someone sees it in the game: how it looks on an open floor and on stairs, whether it changes smoothly from walk to crawl, and whether an attack from the crawl looks right. The suspect response has no crawling clip, so the Alien would stand up for it. The collision shape gets lower with the stance, so it must stand up again only where it has room. Whether the motion tracker still shows it was not looked at.
+
 ## Checked, and not
 
 Checked on copies of the real files: every address the apps use exists, the right bytes change, and all originals come back.
