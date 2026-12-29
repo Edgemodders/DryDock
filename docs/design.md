@@ -75,6 +75,12 @@ The engine (CATHODE) has no list of its own functions to call by name, as Cyberp
   - **Stunned by the shotgun**: on or off. **Cooldown on save**: one stun, and the next only after a save point was used; without it, every hit stuns. **Stun duration** in seconds. A hit while it is stunned adds nothing.
   - What is there: each kind of ammunition has an `AlienStun` that fills the Alien's stun gauge, and a full gauge starts the stun branch (44) with its own animation (`STUN_DAMAGE_TREE`). `+0x2D5` says that a character is stunned. Not known: how to make the stun last longer than its animation, and how to tell a used save point from a checkpoint of the story.
   - These need the plugin while the game runs, not only the game's files, so they would work at once and in the Steam release only.
+- **Researched, not built: the Alien attacks androids** (the owner's wish, 2026-12-29). The game has nearly all of it; facts in `tools/look/README.md`. First a switch in the Test Bench, to see what happens when they meet, then a setting in the Alien app.
+- **Researched, not built: X-ray vision** (the owner's wish, 2026-12-29). While a button is held, the screen goes dark, and the Alien's skeleton and outline show in bright green through walls, but not while it is in a vent or out of the level. In steps:
+  1. The dark tint and the skeleton, drawn by our compositor from the Alien's bones and the game's camera, with a soft body around the bones as a first outline.
+  2. The key: any key or controller button, held or pressed, set in DryDock. In the game's default layout the right bumper is the motion tracker, so we keep that press from the game, or the player picks another button.
+  3. The exact outline, from the Alien's own model, read from the player's game files while it runs. Only if the first one is not good enough.
+  - Not in a VR headset: our picture goes onto the flat screen only. That waits for the headset panels.
 - **Later: script commands.** OpenCAGE's runtime tools can call the methods of a level's script objects while it runs (`start`, `trigger`...). Mods will need the same.
 
 ### What we took from OpenCAGE, and what we could take next
