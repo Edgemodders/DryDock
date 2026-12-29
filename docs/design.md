@@ -69,6 +69,12 @@ The engine (CATHODE) has no list of its own functions to call by name, as Cyberp
 - **Built: the no-save switch.** `plugin/src/saves.cpp` puts a jump at the start of up to 15 of the game's functions, before any of the game's code runs, and passes everything on until the switch is on. If one of them does not look as expected, none is changed and the launcher says why.
 - **Built: honest leaderboards.** While DryDock changes the game's files, or the switch is on, a challenge score is not sent. When Steam has found the leaderboard, we tell the game that it failed, and the game takes its own way out. The host asks for it, and the plugin keeps to it until the game closes.
 - **Built: orders for the Alien.** `plugin/src/alien.cpp` can make it crawl on the floor with silent footsteps (the owner has seen that in the game), let it stand when it attacks, draw it on the ceiling or a wall, and make it notice the player (not yet seen). It works on the game's own thread, just before the game's own step for each character, with the game's own functions. Steam release only. The Test Bench (`apps/bench`) has the buttons. The mod it is for: at times when the Alien senses the player, it goes down by a chance and for a time that the player sets.
+- **Planned, after the owner's tests: new settings in the Alien app** (the owner's list). The first needs also "how often" and "how long", from the first idea.
+  - **Crawling**: on or off.
+  - **Awareness while crawling**: from blind to as always.
+  - **Stunned by the shotgun**: on or off. **Cooldown on save**: one stun, and the next only after a save point was used; without it, every hit stuns. **Stun duration** in seconds. A hit while it is stunned adds nothing.
+  - What is there: each kind of ammunition has an `AlienStun` that fills the Alien's stun gauge, and a full gauge starts the stun branch (44) with its own animation (`STUN_DAMAGE_TREE`). `+0x2D5` says that a character is stunned. Not known: how to make the stun last longer than its animation, and how to tell a used save point from a checkpoint of the story.
+  - These need the plugin while the game runs, not only the game's files, so they would work at once and in the Steam release only.
 - **Later: script commands.** OpenCAGE's runtime tools can call the methods of a level's script objects while it runs (`start`, `trigger`...). Mods will need the same.
 
 ### What we took from OpenCAGE, and what we could take next
