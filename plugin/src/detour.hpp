@@ -34,4 +34,13 @@ inline bool Detour(uint8_t* at, int take, void* ours, uint8_t* room, void*& befo
     FlushInstructionCache(GetCurrentProcess(), at, take);
     return true;
 }
+
+// Makes one call in the game's code go to our function. `before` is where it went.
+inline bool Redirect(uint8_t* at, void* ours, void*& before) {
+    int32_t far_; std::memcpy(&far_, at + 1, 4); before = at + 5 + far_; // first: the call may be made at once
+    DWORD old; if (at[0] != 0xE8 || !VirtualProtect(at, 5, PAGE_EXECUTE_READWRITE, &old)) return false;
+    far_ = int32_t(uintptr_t(ours) - uintptr_t(at) - 5); std::memcpy(at + 1, &far_, 4);
+    VirtualProtect(at, 5, old, &old); FlushInstructionCache(GetCurrentProcess(), at, 5);
+    return true;
+}
 } // namespace drydock

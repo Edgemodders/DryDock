@@ -7,7 +7,7 @@ export function madeUpGame(pipe, out) {
   const json = (o) => { const b = Buffer.from(JSON.stringify(o)), h = Buffer.alloc(8); h.writeUInt32LE(2, 0); h.writeUInt32LE(b.length, 4); return Buffer.concat([h, b]); };
   const windows = new Map(), pictures = new Map(); let socket;
   const it = {
-    windows, pictures, raised: new Set(), health: 62, scores: 0, saves: { problem: '', wanted: false, held: false, kept: 0, last: '' }, orders: [], alien: { problem: '', on: false, left: 0, feet: 1, rustle: false, safe: false, rise: true, steps: 0, rustles: 0, again: 0, attacks: 0 }, send: (o) => socket.write(json(o)),
+    windows, pictures, raised: new Set(), health: 62, scores: 0, saves: { problem: '', wanted: false, held: false, kept: 0, last: '' }, orders: [], alien: { problem: '', on: false, left: 0, feet: 1, rustle: false, safe: false, rise: true, where: 0, high: 0, steps: 0, rustles: 0, again: 0, attacks: 0 }, send: (o) => socket.write(json(o)),
     sized: (width, height) => [...windows.values()].find((w) => w.width === width && w.height === height),
     save(name, w) { const p = w && pictures.get(w.window); if (!p) return; mkdirSync(path.join(out, 'pictures'), { recursive: true }); writeFileSync(path.join(out, 'pictures', `${name}-${p.w}x${p.h}.bgra`), p.px); },
     async click(w, x, y) { for (const [kind, value] of [['move', 0], ['down', 1], ['up', 1]]) { it.send({ event: 'mouse', window: w.window, kind, x, y, sx: 0, sy: 0, button: kind === 'move' ? -1 : 0, value, mods: 0 }); await wait(60); } },

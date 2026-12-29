@@ -36,7 +36,7 @@ contextBridge.exposeInMainWorld('drydock', {
     themes: () => ipcRenderer.invoke('drydock:apps:themes'),
     setTheme: (id) => ipcRenderer.invoke('drydock:apps:theme', id),
     holdSaves: (hold) => ipcRenderer.invoke('drydock:apps:saves', hold), // true: the game writes no saves. It answers with { event: 'saves', saves }
-    // 'crawl' { seconds } (0: until told), 'stand', 'suspicious', 'alerted', or 'set' { feet, rustle, safe, rise }. It answers with { event: 'alien', alien }
+    // 'crawl' { seconds } (0: until told), 'stand', 'suspicious', 'alerted', or 'set' { feet, rustle, safe, rise, where }. It answers with { event: 'alien', alien }
     alien: (order, options) => ipcRenderer.invoke('drydock:apps:alien', order, options),
     setBlink: (on) => ipcRenderer.invoke('drydock:apps:blink', on), // whether the theme's lamps may blink
   },

@@ -44,7 +44,7 @@ Never commit what it prints in bulk, or any file of the game.
 - Salvage has ten waves, each with its own numbers in a tangle of variables. We change only the clock.
 - The score goes to Steam in the callback at `0x659C50` (Steam release), once the leaderboard is found. The function at `0x6590F0` only writes a side file to the Steam Cloud.
 
-## The Alien's crawl (read on 2026-12-29; the Test Bench is built, not yet seen in the game)
+## The Alien's crawl (read on 2026-12-29; the owner has seen it crawl on the floor in the game)
 
 Can the Alien crawl on the floor outside a vent? **By the files, yes, from the plugin.** The addresses are for the Steam release, counted from the start of `AI.exe`.
 
@@ -56,9 +56,22 @@ Can the Alien crawl on the floor outside a vent? **By the files, yes, from the p
 - **Speed of the clips:** crawl 1.06 m/s slow and 2.56 normal; walk 0.74 slow, 1.44 medium, 2.47 fast.
 - **When:** `+0x318` is the Alien's awareness (unaware, creep, stalk, charge), and the behaviour tree's current branch is at `+0x34D8`, then `+0x54` (11 is the suspect response). Both are from OpenCAGE.
 
-Guesses until someone sees it in the game: how it looks on an open floor and on stairs, whether it changes smoothly from walk to crawl, and whether an attack from the crawl looks right. The suspect response has no crawling clip, so the Alien would stand up for it. The collision shape gets lower with the stance, so it must stand up again only where it has room. Whether the motion tracker still shows it was not looked at.
+Guesses until someone sees it in the game: how it looks on stairs, and whether it changes smoothly between walk and crawl. Left alone, it attacks from the crawl and stays low, so its crawl now ends when it attacks. The suspect response has no crawling clip, so the Alien would stand up for it. The collision shape gets lower with the stance, so it must stand up again only where it has room. Whether the motion tracker still shows it was not looked at.
 
 **Built:** `plugin/src/alien.cpp`. It hooks `0x3D2AD0`, the step that runs for each character in each frame and carries a change of stance out (`this` = the character `+ 0x3E2C`, one argument: the character), and calls crouch or stand just before it. Each crouch tells the animations twice, and so does each stand, so they stay in balance. The Alien goes down only while it moves, turns, waits or searches (the action's number is the byte at `+0x36C`, then `+0x1A`), and only when `+0x3E2E` says that it can. While it crawls, `drydock.log` names each kind of sound the Alien makes, once.
+
+## On the ceiling and the walls (read on 2026-12-29; built, not yet seen in the game)
+
+The game has no clips for it, and its paths are on the floor. But where a character is **drawn** is apart from where it **is**.
+
+- **The last step of a character's animation in a frame** is `0x2A5040` (`this` = the character `+ 0x3F0`, its animation part). It runs on worker threads, one character each, and the game waits for them. In it: the ragdoll and the tail go into the pose (`0x29CAC0`), then `0x292210` makes the world matrix, then the bones the game asks for, and then the model is placed with that matrix.
+- **The matrix comes from a place and a turn:** `+0x270` (place), `+0x280` (turn: x, y, z, w) and `+0x290` (size) in the animation part. The matrix is at `+0x10` there, so `+0x400` in the character. The next frame makes them again from the character's own movement at `+0x70`.
+- **So we change one call.** `0x2A5099` calls `0x292210`; now it calls us. We put another place and turn in, and put the game's own back when `0x2A5040` ends. The tail was worked out before that, so it should turn with the body. Its shadow and head should follow too.
+- **The game's rays** find the surface: ask at `0x3F9AD0`, state `0x3EB960`, answer `0x3EBA70`, end `0x3F2510`, all from OpenCAGE's `INSPECT.cpp`. An answer comes a frame later. We use layer `0x16`, that of the rays for the floor under feet.
+
+Guesses: how it looks, lamps and pipes it goes through, and whether its hit boxes stay on the floor (they are likely to, as does what the player bumps into).
+
+**Coming down with the vent clips** (the owner's idea): `ALIEN\EXIT_CEILING_VENT_3M`, `_6M`, `_6M_FAST` and `_9M` end on the floor. The game plays them in two ways only, as far as we found: action 36, through the vents' own network (animation tree `AT_ENTER_EXIT_VENT`, which picks the clip by `CEILING_HEIGHT`; set in `0x269880`), and a level script's `CMD_PlayAnimation` (`0x130E60`). Not known: how to start either one away from a vent. Until then it turns over as it falls.
 
 ## Checked, and not
 

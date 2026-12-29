@@ -58,6 +58,49 @@ static void __fastcall MadePost(void* to, void*, const void* message, int now) {
 static void Bytes(uint8_t* p, const char* code) { for (; *code; code += 2, code += *code == ' ') { unsigned v = 0; if (*code != '?') (void)sscanf_s(code, "%2x", &v); *p++ = uint8_t(v); } }
 static void Order(const char* json) { AlienOrder(json); }
 
+// A made-up room for the made-up rays: a ceiling at `roof` and a wall at x = `wall`, or none
+static float roof = 1e6f, wall_x = 1e6f; static int rays, ends; static RayQuery asked;
+static void __fastcall MadeRay(uint32_t* h, void*, const RayQuery* q) { rays++; asked = *q; *h = (*h & ~kNoRay) | (q->to[1] > q->from[1] + 1 ? 1 : q->to[0] > q->from[0] ? 2 : 3); }
+static int __fastcall MadeState(uint32_t* h) { const uint32_t n = *h & kNoRay; return (n == 1 && roof < 1e5f) || (n == 2 && wall_x < 1e5f) ? kRayHit : 2; }
+static bool __fastcall MadeAnswer(uint32_t* h, void*, RayFound* f) { const bool up = (*h & kNoRay) == 1; f->part = up ? (roof - asked.from[1]) / kReach[cling::Ceiling] : (wall_x - asked.from[0]) / kReach[cling::Wall]; f->normal[0] = up ? 0.f : -1.f; f->normal[1] = up ? -1.f : 0.f; return true; }
+static void __fastcall MadeEnd(uint32_t* h) { ends++; *h |= kNoRay; }
+static float drawn_y, drawn_x; static int drawn, drawn_pose; static void __fastcall MadeWhere(uint8_t* a, void*, int pose) { drawn++; drawn_pose = pose; drawn_x = At<float>(a, kDrawAt); drawn_y = At<float>(a, kDrawAt + 4); }
+static void __fastcall MadeDraw(uint8_t* a, void*) { OurWhere(a, nullptr, 7); }
+
+static bool Near(cling::V a, cling::V b, float e = 1e-3f) { return cling::Length(a - b) < e; }
+static void Sums() {
+    using namespace cling; const Q quarter{0, 0.70710678f, 0, 0.70710678f}; // it looks along x
+    const Spot p{{10, 2, 5}, quarter}; Check("sums: it looks along x", Near(Turn(p.turn, {0, 0, 1}), {1, 0, 0}));
+    const Surface up{Ceiling, {0, -1, 0}, -5}; Spot h = Hold(p, up, 1);
+    Check("sums: on the ceiling it is over the same place, upside down, and goes the same way", Near(h.at, {10, 5, 5}) && Near(Turn(h.turn, {0, 1, 0}), {0, -1, 0}) && Near(Turn(h.turn, {0, 0, 1}), {1, 0, 0}));
+    h = Hold(p, up, 0.5f); Check("sums: half way it is on its side", Near(h.at, {10, 3.5f, 5}) && std::fabs(Turn(h.turn, {0, 1, 0}).y) < 1e-3f && Near(Turn(h.turn, {0, 0, 1}), {1, 0, 0})); Check("sums: at the start it is as the game has it", Near(Hold(p, up, 0).at, p.at));
+    const Surface side{Wall, {0, 0, -1}, -7}; h = Hold(p, side, 1); // a wall at z = 7
+    Check("sums: on a wall its feet are on it and it goes along it", Near(h.at, {10, 2 + kWallHeight, 7}) && Near(Turn(h.turn, {0, 1, 0}), {0, 0, -1}) && Near(Turn(h.turn, {0, 0, 1}), {1, 0, 0}));
+    const Surface ahead{Wall, {-1, 0, 0}, -12}; h = Hold(p, ahead, 1); Check("sums: a wall it walks into, it goes up", Near(h.at, {12, 2 + kWallHeight, 5}) && Near(Turn(h.turn, {0, 0, 1}), {0, 1, 0}));
+    bool same = true; for (float t = 0; t <= 1; t += 0.1f) same = same && std::fabs(UpTime(Up(t)) - t) < 1e-3f && std::fabs(DownTime(Down(t)) - t) < 1e-3f; Check("sums: up and down join", same);
+}
+
+// On the ceiling and on a wall, with made-up rays
+static void High(Level& l) {
+    auto step = [&](double seconds) { for (double t = 0; t < seconds; t += 0.016) l.Step(l.alien); };
+    uint8_t* anim = l.alien.data() + kAnimation; auto draw = [&] { OurDraw(anim, nullptr); };
+    At<float>(l.alien.data(), kPosition + 4) = 2; At<float>(anim, kDrawAt) = 3; At<float>(anim, kDrawAt + 4) = 2; At<float>(anim, kDrawAt + 8) = 4; At<float>(anim, kDrawTurn + 12) = 1;
+    lines.clear(); Order("{\"do\":\"crawl\"}"); step(1); draw(); Check("on the floor no ray is asked for, and it is drawn where it is", rays == 0 && drawn == 1 && drawn_pose == 7 && drawn_y == 2);
+    Order("{\"do\":\"set\",\"where\":1}"); step(1.2); draw(); bool said = false; for (auto& t : lines) said |= Has(t, "finds no ceiling"); Check("without a ceiling it stays on the floor, and the log says so", drawn_y == 2 && said && rays > 10);
+    roof = 5; step(0.3); draw(); const float some = drawn_y; step(1); draw(); Check("under a ceiling it goes up, softly", some > 2.05f && some < 4.9f && std::fabs(drawn_y - 5) < 1e-3f && Has(Told(), "\"where\":1,\"high\":1.00"));
+    Check("the game's own place and turn are back after it", At<float>(anim, kDrawAt + 4) == 2 && At<float>(anim, kDrawTurn) == 0 && At<float>(anim, kDrawTurn + 12) == 1 && l.Crouched());
+    std::vector<uint8_t> other(0x1000); At<float>(other.data(), kDrawAt + 4) = 9; OurDraw(other.data(), nullptr); Check("nobody else is moved", drawn_y == 9);
+    roof = 4.5f; step(0.016); step(0.016); draw(); const float edge = drawn_y; step(2); draw(); Check("a lower ceiling does not make it jump", edge > 4.8f && std::fabs(drawn_y - 4.5f) < 0.01f);
+    At<int>(l.tree.data(), 0x54) = 2; step(0.1); draw(); const float falls = drawn_y; step(1); draw(); Check("when it attacks it falls, and stands", falls < 4.5f && falls > 3 && drawn_y == 2 && !l.Crouched() && !g_cling.who && rays == ends);
+    At<int>(l.tree.data(), 0x54) = 11; Order("{\"do\":\"crawl\"}"); step(1.5); Order("{\"do\":\"stand\"}"); step(0.2); draw(); const float half = drawn_y; Order("{\"do\":\"crawl\"}"); step(0.016); step(0.016); draw(); Check("told to go up again while it falls, it does not jump", std::fabs(drawn_y - half) < 0.25f && half < 4.49f); step(1.5); draw(); Check("and is up again", std::fabs(drawn_y - 4.5f) < 0.01f);
+    wall_x = 5; Order("{\"do\":\"set\",\"where\":2}"); step(3); draw(); Check("from the ceiling to a wall: down first, then onto the wall", std::fabs(drawn_x - 5) < 0.01f && std::fabs(drawn_y - 2 - cling::kWallHeight) < 0.01f);
+    wall_x = 1e6f; step(1.5); draw(); Check("where the wall ends, it comes down and crawls on", drawn_y == 2 && drawn_x == 3 && l.Crouched());
+    wall_x = 5; step(2); l.alien[kInVent] = 1; step(0.016); draw(); Check("in a vent it is drawn where it is, at once", drawn_y == 2); l.alien[kInVent] = 0; l.alien[kCrouched] = 0;
+    step(2); *l.clock = 5; l.alien[kCrouched] = 0; l.Step(l.alien); draw(); Check("after a load it begins again from the floor", drawn_y == 2);
+    step(2); ForgetAlien(); step(1.5); draw(); Check("and it comes down when the host goes away", drawn_y == 2 && !l.Crouched() && !g_cling.who && g_where == 0);
+    roof = wall_x = 1e6f;
+}
+
 static uint32_t Play(uint8_t* base, void* self, const char* name, uint32_t id) { struct { uint32_t id; const char* name; } e{id, name}; return Call<uint32_t>(kPlace[Sound].at, self, static_cast<const void*>(&e), static_cast<const void*>(nullptr), static_cast<void*>(nullptr), static_cast<void*>(nullptr), 0); (void)base; }
 
 // With either game: what an order does to an Alien
@@ -80,7 +123,8 @@ static void Crawl(Level& l, const char* where) {
 static void MadeUp() {
     auto* base = static_cast<uint8_t*>(VirtualAlloc(nullptr, game::kBuilds[0].image_size, MEM_RESERVE | MEM_COMMIT, PAGE_EXECUTE_READWRITE));
     for (auto& p : kPlace) Bytes(base + p.at, p.code);
-    { uint8_t* p = base + kPlace[Search].at; const int32_t far_ = 0x100 - 8; memcpy(p + 4, &far_, 4); Bytes(p + 17, "66 89 46 0C 88 46 0E 5E C3"); Bytes(p + 0x100, "32 C0 C3"); } // asks a function that says no, and then clears what it has
+    { uint8_t* p = base + kPlace[Search].at; const int32_t far_ = 0x100 - 8; memcpy(p + 4, &far_, 4); Bytes(p + 17, "66 89 46 0C 88 46 0E 5E C3"); Bytes(p + 0x100, "32 C0 C3"); }
+    { const int32_t far_ = 0x292210 - 0x2A509E; memcpy(base + kDrawCall + 1, &far_, 4); } // asks a function that says no, and then clears what it has
     HookAlien(base, nullptr); Order("{\"do\":\"crawl\"}"); Check("a game we do not know: no orders, and it says so", !g_on && Has(Told(), "does not know"));
     HookAlien(base, &game::kBuilds[1]); Check("another release: the same", Has(Told(), "Steam release only"));
     for (auto& p : kPlace) { base[p.at + 1] ^= 1; const uint8_t first = base[kPlace[0].at]; HookAlien(base, &game::kBuilds[0]); base[p.at + 1] ^= 1; if (!g_problem || base[kPlace[0].at] != first || !Has(Told(), "in the way")) Check(std::string("something else is there: nothing is changed: ") + p.what, false); }
@@ -89,6 +133,8 @@ static void MadeUp() {
     Level l(base);
     memset(l.search.data() + 8, 1, 7); Call<void>(kPlace[Search].at, l.search.data()); Check("a function that begins with a call still works when it is moved", l.search[8] == 0 && l.search[14] == 0);
     g_before[Step] = (void*)&MadeStep; g_before[Feet] = (void*)&MadeFeet; g_before[Sound] = (void*)&MadeSound; g_before[Ambush] = (void*)&MadeAmbush;
+    Check("the call that says where it is drawn goes to us, and we know where it went", base[kDrawCall] == 0xE8 && kDrawCall + 5 + At<int32_t>(base, kDrawCall + 1) == uint32_t(uintptr_t(&OurWhere) - uintptr_t(base)) && g_where_before == base + 0x292210);
+    g_before[Draw] = (void*)&MadeDraw; g_where_before = (void*)&MadeWhere; Jump(base + kRay, (void*)&MadeRay); Jump(base + kRayState, (void*)&MadeState); Jump(base + kRayAnswer, (void*)&MadeAnswer); Jump(base + kRayEnd, (void*)&MadeEnd);
     Jump(base + kCrouch, (void*)&MadeCrouch); Jump(base + kStand, (void*)&MadeStand); Jump(base + kMakeSensed, (void*)&MadeSensed); Jump(base + kPostSensed, (void*)&MadePost);
     Crawl(l, "made up"); Check("  the game's own step always runs, and each crouch had its stand", steps > 15 && crouches == 3 && stands == 3);
 
@@ -109,6 +155,7 @@ static void MadeUp() {
     Order("{\"do\":\"set\",\"rise\":false}"); At<int>(l.tree.data(), 0x54) = 2; l.Step(l.alien); Check("it can also be told to stay down in an attack", l.Crouched() && Has(Told(), "\"rise\":false"));
     Order("{\"do\":\"stand\"}"); l.Step(l.alien); Order("{\"do\":\"set\",\"rise\":true}"); At<int>(l.tree.data(), 0x54) = 11;
 
+    High(l); *l.clock = 3;
     Order("{\"do\":\"suspicious\"}"); *l.clock = 100; l.Step(l.alien); l.Step(l.alien); Check("it can be made suspicious, once", sensed == 1 && sensed_how == 1 && posted == 1 && posted_to == l.alien.data() + kSenses);
     Order("{\"do\":\"alerted\"}"); l.Step(l.player); Check("the player is not told", posted == 1); l.Step(l.alien); Check("or alerted", sensed == 2 && sensed_how == 2 && posted == 2);
 
@@ -142,11 +189,21 @@ static void RealGame(const char* path) {
     std::vector<uint8_t> audio(0x200), holder(0x40); At<void*>(holder.data(), 0) = audio.data(); (void)Play(base, holder.data(), "Play_Alien_Foley_Walk", 9); Check("  its own sound call runs too", true);
     ours(0x2FBA40, (void*)static_cast<bool(__fastcall*)(void*)>([](void*) { return true; })); ours(0x2D5C60, (void*)static_cast<void(__fastcall*)(uint8_t*)>([](uint8_t* s) { memset(s + 8, 1, 7); }));
     Call<void>(kPlace[Search].at, l.search.data()); const bool had = l.search[8] && l.search[14]; Order("{\"do\":\"set\",\"safe\":true}"); Call<void>(kPlace[Search].at, l.search.data()); Check("  its own attack search: attacks are found, and forgotten when it may not", had && !l.search[8] && !l.search[14]);
+    { // its own code makes the matrix the model is drawn with, from the place and turn we give it
+        auto* a = static_cast<uint8_t*>(_aligned_malloc(0x4000, 16)); memset(a, 0, 0x4000); uint8_t* anim = a + kAnimation; const cling::Spot p{{10, 2, 5}, {0, 0.70710678f, 0, 0.70710678f}};
+        memcpy(anim + kDrawAt, &p.at, 12); memcpy(anim + kDrawTurn, &p.turn, 16); for (int i = 0; i < 4; i++) At<float>(anim, 0x290 + i * 4) = 1;
+        for (uint32_t m : {0x10u, 0x50u, 0x90u, 0xD0u, 0x110u, 0x150u, 0x190u, 0x1D0u}) for (int i = 0; i < 4; i++) At<float>(anim, m + i * 20) = 1;
+        g_cling = {a, {cling::Ceiling, {0, -1, 0}, -5}, 1}; OurWhere(anim, nullptr, 7); const float* m = &At<float>(anim, 0x10); g_cling = {};
+        Check("  its own code draws it upside down under the ceiling, looking the same way", Near({m[12], m[13], m[14]}, {10, 5, 5}) && Near({m[4], m[5], m[6]}, {0, -1, 0}) && Near({m[8], m[9], m[10]}, {1, 0, 0}));
+        Check("  our two hooks sit in its last animation step", base[kPlace[Draw].at] == 0xE9 && g_where_before == base + 0x292210); _aligned_free(a); g_moved = nullptr;
+        uint32_t none = kNoRay; Check("  its own rays: none is there until asked for", Call<int>(kRayState, &none) == 0);
+    }
     alignas(16) uint8_t message[0x50]; memset(message, 0xCC, sizeof(message)); const float at[3]{1, 2, 3}; Call<void>(kMakeSensed, message, 11, 0x1234u, 0x5678u, static_cast<const float*>(at), 1.0f, 0, 2, 7.0f, 0.5f);
     Check("  its own message says what we mean", At<int>(message, 8) == 11 && At<float>(message, 0x18) == 2 && At<uint32_t>(message, 0x20) == 0x1234 && At<uint32_t>(message, 0x24) == 0x5678 && At<float>(message, 0x28) == 1 && At<float>(message, 0x2C) == 7 && At<float>(message, 0x30) == 0.5f && At<int>(message, 0x34) == 2 && !message[0x38] && message[0x40] == 0xCC);
 }
 
 int main(int argc, char** argv) {
+    Sums();
     MadeUp();
     if (argc > 1) RealGame(argv[1]);
     printf("%s\n", bad ? "FAILED" : "ALL PASSED"); return bad;

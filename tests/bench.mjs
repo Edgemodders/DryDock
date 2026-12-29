@@ -19,14 +19,16 @@ let target; await soon('the window opens', async () => { const port = read('DevT
 const ws = new WebSocket(target.webSocketDebuggerUrl), answers = new Map(); let n = 0; await new Promise((r) => { ws.onopen = r; }); ws.onmessage = ({ data: d }) => { const m = JSON.parse(d); answers.get(m.id)?.(m.result?.exceptionDetails ? `error: ${m.result.exceptionDetails.exception?.description}` : m.result?.result?.value); };
 const js = (expression) => new Promise((r) => { answers.set(++n, r); ws.send(JSON.stringify({ id: n, method: 'Runtime.evaluate', params: { expression, returnByValue: true, awaitPromise: true } })); });
 const press = async (q) => { const had = game.orders.length; await js(`document.querySelector(${JSON.stringify(q)}).click()`); for (let i = 0; i < 40 && game.orders.length === had; i++) await wait(50); const { cmd, ...o } = game.orders.slice(had)[0] ?? {}; return JSON.stringify(o); };
-const shown = (id) => js(`document.getElementById('${id}').getAttribute('value')`), tell = (more) => game.send({ event: 'alien', alien: Object.assign(game.alien, more) }), window_ = () => game.sized(480, 810);
+const shown = (id) => js(`document.getElementById('${id}').getAttribute('value')`), tell = (more) => game.send({ event: 'alien', alien: Object.assign(game.alien, more) }), window_ = () => game.sized(480, 850);
 const here = { distance: 12.4, speed: 0, aware: 0, action: 1, branch: 0, crouched: false, ours: false, can: true, vent: false, backstage: false };
 
 await soon('without an Alien it says so', async () => await shown('where') === 'none here');
 tell({ here: { ...here } }); await soon('it shows the Alien', async () => await shown('where') === '12 m, 0.0 m/s' && await shown('mood') === 'unaware' && await shown('does') === 'waits');
 check('ten seconds', await press('[data-seconds="10"]') === '{"do":"crawl","seconds":10}'); await soon('it says that the Alien waits', async () => /^waits for its chance, 10 s/.test(await shown('crawls')));
-tell({ left: 7.2, steps: 3, here: { ...here, action: 56, speed: 1.06, aware: 1, ours: true, crouched: true } }); await soon('and that it crawls', async () => await shown('crawls') === 'crawls, 8 s' && await shown('mood') === 'creeping');
+tell({ left: 7.2, steps: 3, here: { ...here, action: 56, speed: 1.06, aware: 1, ours: true, crouched: true } }); await soon('and that it crawls', async () => await shown('crawls') === 'on the floor, 8 s' && await shown('mood') === 'creeping');
 check('silent footsteps always', await press('[data-feet="2"]') === '{"do":"set","feet":2}'); check('as they are', await press('[data-feet="0"]') === '{"do":"set","feet":0}'); check('only in a crawl', await press('[data-feet="1"]') === '{"do":"set","feet":1}');
+check('on the ceiling', await press('[data-where="1"]') === '{"do":"set","where":1}'); tell({ high: 0.4 }); await soon('it says that it is on its way', async () => await shown('crawls') === 'on its way, 8 s'); tell({ high: 1 }); await soon('and that it is there', async () => await shown('crawls') === 'on the ceiling, 8 s');
+check('on a wall', await press('[data-where="2"]') === '{"do":"set","where":2}'); await soon('it says that too', async () => await shown('crawls') === 'on a wall, 8 s');
 check('a silent body', await press('[data-rustle="true"]') === '{"do":"set","rustle":true}'); check('it cannot grab you', await press('#safe') === '{"do":"set","safe":true}');
 check('it may stay down when it attacks', await press('[data-rise="false"]') === '{"do":"set","rise":false}'); check('or stand up', await press('[data-rise="true"]') === '{"do":"set","rise":true}');
 check('suspicious', await press('[data-do="suspicious"]') === '{"do":"suspicious"}'); check('alerted', await press('[data-do="alerted"]') === '{"do":"alerted"}');
