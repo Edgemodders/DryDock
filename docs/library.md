@@ -180,18 +180,19 @@ Buttons to try things out on the Alien while you play. It is for people who test
 
 1. In the launcher, press **Stop saving** first, so your campaign stays as it is.
 2. Load a level where the Alien is about, and open the Test Bench. **The Alien** at the top shows where it is and what it does.
-3. Press **It cannot grab you** if you want to stand and watch. It still hunts you, and can still hurt you in other ways.
-4. Under **Crawl**, pick how long it goes down on the floor. It waits for its chance: not in a vent, an attack or a leap. **Stay** lasts until you press **Stand up**.
-5. **Where** says what it crawls on. For **Ceiling** it needs one 1.5 to 9 m above it; for **Wall**, one within 3 m to its left or right. Where the ceiling or the wall ends, it comes down.
-6. **Jump to the ceiling** lets it leap up from the floor and crawl there for 10 seconds. It needs a ceiling 2.2 to 5.2 m above it. If it finds none within ten seconds, it goes up as it does with **Ceiling**.
-7. **Footsteps** and **Its body** say what you still hear of it. **Silent crawl** keeps it quiet only while it crawls because of you. Its body is the rustle and the tail; its voice stays.
-8. **In an attack** says whether it gets up when it goes for you. While it only suspects you, it stays low.
-9. **Suspicious** and **Alerted** make it notice you where you stand.
-10. **Send it away** makes it flee as it does from fire, to a vent. If it can reach you at once, it may attack first. It comes back when it wants to.
+3. To watch in peace, set **Notices you** to **Never**. Then nothing sees, hears or feels you: not the Alien, and no androids or people. The Alien also forgets where you were. With **By sound**, they hear you but do not see you. It may still come near by chance, or because the level sends it.
+4. **It cannot grab you** is for when it should hunt you, but not end your game. It can still hurt you in other ways.
+5. Under **Crawl**, pick how long it goes down on the floor. It waits for its chance: not in a vent, an attack or a leap. **Stay** lasts until you press **Stand up**.
+6. **Where** says what it crawls on. For **Ceiling** it needs one 1.5 to 9 m above it; for **Wall**, one within 3 m to its left or right. Where the ceiling or the wall ends, it comes down.
+7. **Jump to the ceiling** lets it leap up from the floor and crawl there for 10 seconds. It needs a ceiling 2.2 to 5.2 m above it. If it finds none within ten seconds, it goes up as it does with **Ceiling**.
+8. **Footsteps** and **Its body** say what you still hear of it. **Silent crawl** keeps it quiet only while it crawls because of you. Its body is the rustle and the tail; its voice stays.
+9. **In an attack** says whether it gets up when it goes for you. While it only suspects you, it stays low.
+10. **Suspicious** and **Alerted** make it notice you where you stand, even when nothing else does.
+11. **Send it away** makes it flee as it does from fire, to a vent. If it can reach you at once, it may attack first. It comes back when it wants to.
 
 All of it ends when you close the game or DryDock. After the first order, challenge scores stay off the online leaderboards until you close the game.
 
-> The crawl on the floor and on the ceiling, and the way down from it, work in the real game. Getting up in an attack, the walls, the jump up and **Send it away** are new, and not yet seen there. On the ceiling or a wall only the picture of the Alien moves: for the game it still crawls on the floor below. So you may bump into it there, and shots at the ceiling may miss.
+> The crawl on the floor and on the ceiling, and the way down from it, work in the real game. Getting up in an attack, the walls, the jump up, **Send it away** and **Notices you** are new, and not yet seen there. On the ceiling or a wall only the picture of the Alien moves: for the game it still crawls on the floor below. So you may bump into it there, and shots at the ceiling may miss.
 
 {% include shot.html id="bench" name="The Test Bench" %}
 

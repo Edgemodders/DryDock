@@ -27,8 +27,8 @@ p { margin: 0; color: var(--dd-dim); font-size: 13px; line-height: 1.35; } p + .
   </dd-panel>
   <dd-panel label="Events">
     <div class="row"><dd-button data-do="suspicious">Suspicious</dd-button><dd-button data-do="alerted">Alerted</dd-button></div>
-    <div class="row"><dd-button data-do="away">Send it away</dd-button></div>
-    <div class="row"><dd-button id="safe">It cannot grab you</dd-button></div>
+    <div class="row"><dd-button data-do="away">Send it away</dd-button><dd-button id="safe">It cannot grab you</dd-button></div>
+    <div class="row"><span>Notices you</span><dd-button data-notice="0">Always</dd-button><dd-button data-notice="1">By sound</dd-button><dd-button data-notice="2">Never</dd-button></div>
   </dd-panel>
   <dd-panel label="What happened"><pre id="notes"></pre></dd-panel>
 </dd-window>

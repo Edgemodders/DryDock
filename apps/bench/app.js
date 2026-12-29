@@ -23,6 +23,7 @@ function show(a) { // a: what the plugin last said, or null
   set('crawls', !a || problem ? '-' : a.jump === 2 ? 'jumps up' : a.jump === 1 ? 'waits to jump' : h?.ours ? `${high(a)}${left}` : a.on ? `waits for its chance${left}` : h?.crouched ? 'by itself' : 'no', h?.ours || a?.jump === 2 ? 'ok' : a?.on || a?.jump ? 'warn' : '');
   for (const b of document.querySelectorAll('[data-feet]')) b.toggleAttribute('active', a?.feet === Number(b.dataset.feet));
   for (const b of document.querySelectorAll('[data-where]')) b.toggleAttribute('active', a?.where === Number(b.dataset.where));
+  for (const b of document.querySelectorAll('[data-notice]')) b.toggleAttribute('active', a?.notice === Number(b.dataset.notice));
   for (const b of document.querySelectorAll('[data-rustle]')) b.toggleAttribute('active', String(a?.rustle) === b.dataset.rustle);
   for (const b of document.querySelectorAll('[data-rise]')) b.toggleAttribute('active', String(a?.rise) === b.dataset.rise);
   $('safe').toggleAttribute('active', !!a?.safe);
@@ -46,6 +47,7 @@ function show(a) { // a: what the plugin last said, or null
 for (const b of document.querySelectorAll('[data-do]')) b.onclick = () => { const { do: order, seconds } = b.dataset; note(`you: ${order}${seconds > 0 ? `, ${seconds} s` : ''}`); drydock.apps.alien(order, seconds === undefined ? {} : { seconds: Number(seconds) }); };
 for (const b of document.querySelectorAll('[data-feet]')) b.onclick = () => drydock.apps.alien('set', { feet: Number(b.dataset.feet) });
 for (const b of document.querySelectorAll('[data-where]')) b.onclick = () => drydock.apps.alien('set', { where: Number(b.dataset.where) });
+for (const b of document.querySelectorAll('[data-notice]')) b.onclick = () => drydock.apps.alien('set', { notice: Number(b.dataset.notice) });
 for (const b of document.querySelectorAll('[data-rustle]')) b.onclick = () => drydock.apps.alien('set', { rustle: b.dataset.rustle === 'true' });
 for (const b of document.querySelectorAll('[data-rise]')) b.onclick = () => drydock.apps.alien('set', { rise: b.dataset.rise === 'true' });
 $('safe').onclick = () => drydock.apps.alien('set', { safe: !alien?.safe });

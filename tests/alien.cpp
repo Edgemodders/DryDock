@@ -143,6 +143,33 @@ static void Jumps(Level& l) { // as in the game, a clip that has come to its end
     roof = 1e6f; ForgetAlien(); step(0.1);
 }
 
+// What others notice of the player
+static int let_in, forgot; static void* forgot_who; static uint32_t __fastcall MadeNotice(uint8_t*, void*, uint32_t at, uint32_t, uint32_t, int, uint32_t level, uint32_t, uint32_t, uint32_t, uint32_t time) { let_in += at == 11 && level == 9 && time == 0x41200000; return 1; }
+static void __fastcall MadeForget(void* behaviour) { forgot++; forgot_who = behaviour; }
+struct Sense1 { // one sense of the Alien for the player, as the game has it
+    std::vector<uint8_t> self = std::vector<uint8_t>(0x80), owner = self, record = std::vector<uint8_t>(0x500), memory = std::vector<uint8_t>(0x100); void* table[4]; uint8_t* base;
+    static inline uint8_t* the_record; static void* __fastcall Record(void*) { return the_record; } static bool __fastcall No(void*) { return false; }
+    Sense1(Level& l) : base(l.base) {
+        table[0] = table[1] = table[3] = (void*)&No; table[2] = (void*)&Record; the_record = record.data(); At<void*>(owner.data(), 0) = table; At<void*>(owner.data(), 8) = l.alien.data(); At<void*>(record.data(), 0x42C) = l.player.data();
+        self[0x72] = 1; self[0x70] = 1; At<void*>(self.data(), 0x68) = owner.data(); At<void*>(l.alien.data(), 0x34D4) = memory.data(); memory[0xB4] = memory[0xB5] = 1; At<float>(memory.data(), 0xA0) = 5; At<float>(memory.data(), 0x98) = 1;
+    }
+    uint32_t Of(int sense) { At<float>(self.data(), 0x54) = 0; return Call<uint32_t>(kPlace[Notice].at, self.data(), 11u, 0u, 0u, sense, 9u, 0u, 0u, 0u, 0x41200000u) & 0xFF; } // level 9 is none, so the game's own code only notes the time and stops
+};
+static void Notices(Level& l) {
+    Sense1 s(l); auto senses = [&] { int n = 0; for (int i = 0; i < 8; i++) n += s.Of(i) << i; return n; }; let_in = forgot = 0; std::vector<uint8_t> brain(0x100); At<void*>(l.alien.data(), kBehaviour + 0xF4) = brain.data();
+    Check("notice: as always, all of it", senses() == 0xFF && let_in == 8 && Has(Told(), "\"notice\":0")); const int held = held_scores;
+    Order("{\"do\":\"set\",\"notice\":1}"); Check("notice: by sound: all but sight and torch light", senses() == (0xFF & ~0x41) && Has(Told(), "\"notice\":1") && held_scores > held);
+    Order("{\"do\":\"set\",\"notice\":2}"); Check("notice: never: nothing", senses() == 0 && Has(Told(), "\"notice\":2") && g_unnoticed == 10);
+    l.Step(l.player); l.Step(l.alien); Check("notice: the Alien forgets what it knew, the player nothing", forgot == 1 && forgot_who == l.alien.data() + kBehaviour); for (int i = 0; i < 20; i++) l.Step(l.alien); const int f = forgot; for (int i = 0; i < 20; i++) l.Step(l.alien); Check("notice: only for a moment", f < 10 && forgot == f);
+    At<void*>(s.record.data(), 0x42C) = l.alien.data(); Check("notice: others are noticed as always", senses() == 0xFF); At<void*>(s.record.data(), 0x42C) = nullptr; Check("notice: nobody there", senses() == 0xFF); At<void*>(s.record.data(), 0x42C) = l.player.data();
+    s.self[0x72] = 0; Check("notice: a place or a thing too", senses() == 0xFF); s.self[0x72] = 1; At<void*>(s.self.data(), 0x68) = nullptr; Check("notice: a broken one is the game's business", senses() == 0xFF); At<void*>(s.self.data(), 0x68) = s.owner.data();
+    // the way the game goes for a message such as our "you sense the player": a call from its own place
+    uint8_t* p = l.base + 0x32AB30; Bytes(p, "FF 74 24 24 FF 74 24 24 FF 74 24 24 FF 74 24 24 FF 74 24 24 FF 74 24 24 FF 74 24 24 FF 74 24 24 FF 74 24 24 E8"); At<int32_t>(p, 37) = int32_t(kPlace[Notice].at) - (0x32AB30 + 41); Bytes(p + 41, "C2 24 00");
+    auto hint = [&] { return Call<uint32_t>(0x32AB30, s.self.data(), 11u, 0u, 0u, 0, 9u, 0u, 0u, 0u, 0x41200000u); };
+    g_told_at = 0; Check("notice: a level's own hint does not give the player away", hint() == 0); Order("{\"do\":\"alerted\"}"); l.Step(l.alien); Check("notice: but our button does, for a moment", hint() == 1 && senses() == 0); g_told_at = GetTickCount() - 1500; Check("notice: and not later", hint() == 0);
+    ForgetAlien(); Check("notice: as always when the host goes away", senses() == 0xFF); At<void*>(l.alien.data(), kBehaviour + 0xF4) = nullptr; Order("{\"do\":\"set\",\"notice\":2}"); l.Step(l.alien); Check("notice: an Alien without a memory has nothing to forget", forgot == f); ForgetAlien(); sensed = posted = 0;
+}
+
 static uint32_t Play(uint8_t* base, void* self, const char* name, uint32_t id) { struct { uint32_t id; const char* name; } e{id, name}; return Call<uint32_t>(kPlace[Sound].at, self, static_cast<const void*>(&e), static_cast<const void*>(nullptr), static_cast<void*>(nullptr), static_cast<void*>(nullptr), 0); (void)base; }
 
 // With either game: what an order does to an Alien
@@ -176,7 +203,7 @@ static void MadeUp() {
     memset(l.search.data() + 8, 1, 7); Call<void>(kPlace[Search].at, l.search.data()); Check("a function that begins with a call still works when it is moved", l.search[8] == 0 && l.search[14] == 0);
     g_before[Step] = (void*)&MadeStep; g_before[Feet] = (void*)&MadeFeet; g_before[Sound] = (void*)&MadeSound; g_before[Ambush] = (void*)&MadeAmbush;
     Check("the call that says where it is drawn goes to us, and we know where it went", base[kDrawCall] == 0xE8 && kDrawCall + 5 + At<int32_t>(base, kDrawCall + 1) == uint32_t(uintptr_t(&OurWhere) - uintptr_t(base)) && g_where_before == base + 0x292210);
-    g_before[Draw] = (void*)&MadeDraw; g_where_before = (void*)&MadeWhere; Jump(base + kRay, (void*)&MadeRay); Jump(base + kRayState, (void*)&MadeState); Jump(base + kRayAnswer, (void*)&MadeAnswer); Jump(base + kRayEnd, (void*)&MadeEnd);
+    g_before[Draw] = (void*)&MadeDraw; g_before[Notice] = (void*)&MadeNotice; Jump(base + kForget, (void*)&MadeForget); g_where_before = (void*)&MadeWhere; Jump(base + kRay, (void*)&MadeRay); Jump(base + kRayState, (void*)&MadeState); Jump(base + kRayAnswer, (void*)&MadeAnswer); Jump(base + kRayEnd, (void*)&MadeEnd);
     Jump(base + kCrouch, (void*)&MadeCrouch); Jump(base + kStand, (void*)&MadeStand); Jump(base + kMakeSensed, (void*)&MadeSensed); Jump(base + kPostSensed, (void*)&MadePost);
     Jump(base + kPlayClip, (void*)&MadePlay); Jump(base + kClipSet, (void*)&MadeSet); Jump(base + kSetLoaded, (void*)&MadeSetLoaded); Jump(base + kSetEnd, (void*)&MadeSetEnd); Jump(base + kClipKnown, (void*)&MadeKnown); Jump(base + kClipLoaded, (void*)&MadeLoaded); Jump(base + kLoadClip, (void*)&MadeLoad); Jump(base + kSetFlag, (void*)&MadeFlag);
     Crawl(l, "made up"); Check("  the game's own step always runs, and each crouch had its stand", steps > 15 && crouches == 3 && stands == 3);
@@ -198,7 +225,7 @@ static void MadeUp() {
     Order("{\"do\":\"set\",\"rise\":false}"); At<int>(l.tree.data(), 0x54) = 2; l.Step(l.alien); Check("it can also be told to stay down in an attack", l.Crouched() && Has(Told(), "\"rise\":false"));
     Order("{\"do\":\"stand\"}"); l.Step(l.alien); Order("{\"do\":\"set\",\"rise\":true}"); At<int>(l.tree.data(), 0x54) = 11;
 
-    High(l); Jumps(l); *l.clock = 3;
+    High(l); Jumps(l); Notices(l); *l.clock = 3;
     Order("{\"do\":\"suspicious\"}"); *l.clock = 100; l.Step(l.alien); l.Step(l.alien); Check("it can be made suspicious, once", sensed == 1 && sensed_how == 1 && posted == 1 && posted_to == l.alien.data() + kSenses);
     Order("{\"do\":\"alerted\"}"); l.Step(l.player); Check("the player is not told", posted == 1); l.Step(l.alien); Check("or alerted", sensed == 2 && sensed_how == 2 && posted == 2);
 
@@ -240,6 +267,13 @@ static void RealGame(const char* path) {
         Check("  its own code draws it upside down under the ceiling, looking the same way", Near({m[12], m[13], m[14]}, {10, 5, 5}) && Near({m[4], m[5], m[6]}, {0, -1, 0}) && Near({m[8], m[9], m[10]}, {1, 0, 0}));
         Check("  our two hooks sit in its last animation step", base[kPlace[Draw].at] == 0xE9 && g_where_before == base + 0x292210); _aligned_free(a); g_moved = nullptr;
         uint32_t none = kNoRay; Check("  its own rays: none is there until asked for", Call<int>(kRayState, &none) == 0);
+    }
+    { // what is sensed: its own code notes the time of what it lets in, and has its own "invisible"
+        Sense1 s(l); auto in = [&] { s.Of(0); return At<float>(s.self.data(), 0x54) == 10; }; const bool all = in(); l.player[0x2D9] = 1; const bool its = in(); l.player[0x2D9] = 0;
+        Order("{\"do\":\"set\",\"notice\":2}"); const bool ours_ = in(); ForgetAlien(); Check("  its own code: the player is sensed, but not with its own \"invisible\", nor with ours", all && !its && !ours_ && in());
+        static int reset; reset = 0; void* clock[8]; for (auto& t : clock) t = (void*)static_cast<void(__fastcall*)(void*)>([](void*) { reset++; }); // its memory has a clock of its own
+        At<void*>(s.memory.data(), 0x94) = clock; s.memory[0xC4] = 1; At<float>(s.memory.data(), 0xB0) = 3; Order("{\"do\":\"set\",\"notice\":2}"); l.Step(l.alien); ForgetAlien();
+        Check("  its own code: told that nothing is noticed, it clears its memory", reset == 1 && !s.memory[0xC4] && At<float>(s.memory.data(), 0xB0) == 0); At<void*>(l.alien.data(), kBehaviour + 0xF4) = nullptr;
     }
     { // its own action takes our order for a clip apart
         std::vector<uint8_t> a(0x200); ClipOrder o{}; o.set = kAlienClips.name; o.clip = kJumpUp.name; o.last = 40; o.times = 1; o.speed = 1; o.flags[0] = kGravity | kCollision | kStays; o.flags[1] = kNoIk | kNoFootIk;

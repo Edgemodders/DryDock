@@ -460,7 +460,7 @@ ipcMain.handle('drydock:apps:saves', builtin((hold) => { log(hold === true ? 'As
 ipcMain.handle('drydock:apps:alien', builtin((order, o = {}) => { // the plugin checks the values
   if (!['crawl', 'stand', 'jump', 'away', 'suspicious', 'alerted', 'set'].includes(order)) throw new Error('no such order');
   log(`Told the Alien: ${order}${['crawl', 'jump'].includes(order) && o.seconds ? ` for ${Number(o.seconds)} s` : ''}`);
-  link.json({ cmd: 'alien', do: order, ...(Number.isFinite(o.seconds) && { seconds: o.seconds }), ...(Number.isInteger(o.feet) && { feet: o.feet }), ...(Number.isInteger(o.where) && { where: o.where }), ...(typeof o.rustle === 'boolean' && { rustle: o.rustle }), ...(typeof o.safe === 'boolean' && { safe: o.safe }), ...(typeof o.rise === 'boolean' && { rise: o.rise }) });
+  link.json({ cmd: 'alien', do: order, ...(Number.isFinite(o.seconds) && { seconds: o.seconds }), ...(Number.isInteger(o.feet) && { feet: o.feet }), ...(Number.isInteger(o.where) && { where: o.where }), ...(Number.isInteger(o.notice) && { notice: o.notice }), ...(typeof o.rustle === 'boolean' && { rustle: o.rustle }), ...(typeof o.safe === 'boolean' && { safe: o.safe }), ...(typeof o.rise === 'boolean' && { rise: o.rise }) });
 }));
 ipcMain.handle('drydock:apps:blink', builtin((on) => setBlink(on === true)));
 

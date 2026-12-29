@@ -6,7 +6,7 @@ DryDock is MIT licensed (LICENSE). It uses the work of others:
 |---|---|---|
 | [OpenCAGE](https://github.com/MattFiler/OpenCAGE) RuntimeUtils, Copyright (c) 2020 Matt Filer | `plugin/src/game_read.hpp`: where the game keeps its level, player and characters in memory. The facts are from OpenCAGE; the code is DryDock's | MIT |
 | The same | `plugin/src/saves.cpp`: how the game saves, and where it can be stopped. The facts are from OpenCAGE; the code is DryDock's | MIT |
-| The same | `plugin/src/alien.cpp`: where the Alien's senses, attacks and sounds are, where a character is drawn, how to ask for one of the game's rays, and the flag that sends the Alien away. The facts are from OpenCAGE; the code is DryDock's | MIT |
+| The same | `plugin/src/alien.cpp`: where the Alien's senses, memory, attacks and sounds are, where a character is drawn, how to ask for one of the game's rays, and the flag that sends the Alien away. The facts are from OpenCAGE; the code is DryDock's | MIT |
 | [OpenCAGE](https://github.com/MattFiler/OpenCAGE) and [CathodeLib](https://github.com/OpenCAGE/CathodeLib), Copyright (c) Matt Filer | `host/bml.js`, `host/loot.js`, `apps/alien`: the formats of the game's settings files and level scripts, and what some of the Alien's numbers mean. The facts are from there; the code is DryDock's | MIT |
 | [Ultimate ASI Loader](https://github.com/ThirteenAG/Ultimate-ASI-Loader) 10.1.4, Copyright (c) 2023 ThirteenAG | `winmm.dll` in the download, not changed | MIT |
 | [Electron](https://github.com/electron/electron), with Chromium and Node.js | `scripts/DryDock/host` in the download | MIT and others: `LICENSE` and `LICENSES.chromium.html` in that folder |
