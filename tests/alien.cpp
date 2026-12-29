@@ -97,12 +97,17 @@ static void MadeUp() {
     Order("{\"do\":\"crawl\"}"); l.Step(l.alien); step(); Check("footsteps: silent while it crawls", feet == 1 && Has(Told(), "\"steps\":1"));
     Order("{\"do\":\"set\",\"feet\":0}"); step(); Check("footsteps: can be left as they are", feet == 2);
     Order("{\"do\":\"set\",\"feet\":1}"); Check("sounds of its body are heard", Play(base, &l, "Play_Alien_Foley_Walk", 5) == 77 && sounds == 1);
-    Order("{\"do\":\"set\",\"rustle\":true}"); Check("until they are turned off, and other sounds stay", Play(base, &l, "Play_Alien_Foley_Walk", 5) == 0 && Play(base, &l, "PLAY_ALIEN_HISS", 6) == 77 && Play(base, &l, "Play_Door", 7) == 77 && sounds == 3 && g_rustles == 1);
-    int noted = 0; for (auto& t : lines) noted += Has(t, "sound while it crawls"); Check("each of the Alien's sounds is written down once", noted == 2);
+    Order("{\"do\":\"set\",\"rustle\":true}"); Check("until they are turned off, and other sounds stay", Play(base, &l, "Play_Alien_Foley_Walk", 5) == 0 && Play(base, &l, "Play_Alien_Tail_Scrape", 8) == 0 && Play(base, &l, "PLAY_ALIEN_HISS", 6) == 77 && Play(base, &l, "Play_Door", 7) == 77 && sounds == 3 && g_rustles == 2);
+    int noted = 0; for (auto& t : lines) noted += Has(t, "sound while it crawls"); Check("each of the Alien's sounds is written down once", noted == 3);
     l.alien[kCrouched] = 0; l.Step(l.alien); Check("when the game stands it up, it goes down again, and that is counted", l.Crouched() && g_again == 1);
     l.alien[kInVent] = 1; l.Step(l.alien); Check("in a vent it is the game's again", !AnyCrawls()); l.alien[kInVent] = 0; l.alien[kCrouched] = 0; l.Step(l.alien); Check("and out of it, it crawls again", Crawls(l.alien.data()));
     *l.clock = 3; l.alien[kCrouched] = 0; l.Step(l.alien); Check("after a load the order holds for the new Alien", Crawls(l.alien.data()));
     Order("{\"do\":\"stand\"}"); l.Step(l.alien); feet = 0; Order("{\"do\":\"set\",\"feet\":2}"); step(); Check("footsteps: can always be silent", feet == 0); Order("{\"do\":\"set\",\"feet\":1,\"rustle\":false}");
+
+    for (int b : {2, 49, 12, 44}) { At<int>(l.tree.data(), 0x54) = 11; Order("{\"do\":\"crawl\"}"); l.Step(l.alien); const bool low = l.Crouched(); At<int>(l.tree.data(), 0x54) = b; l.Step(l.alien); Check("it stays low while it only suspects, and stands up when it attacks or defends itself (" + std::to_string(b) + ")", low && !l.Crouched() && !AnyCrawls() && Has(Told(), "\"on\":false")); }
+    Order("{\"do\":\"crawl\"}"); l.Step(l.alien); Check("ordered in the middle of an attack, it waits", !l.Crouched() && g_on); At<int>(l.tree.data(), 0x54) = 8; l.Step(l.alien); Check("and goes down after it", l.Crouched());
+    Order("{\"do\":\"set\",\"rise\":false}"); At<int>(l.tree.data(), 0x54) = 2; l.Step(l.alien); Check("it can also be told to stay down in an attack", l.Crouched() && Has(Told(), "\"rise\":false"));
+    Order("{\"do\":\"stand\"}"); l.Step(l.alien); Order("{\"do\":\"set\",\"rise\":true}"); At<int>(l.tree.data(), 0x54) = 11;
 
     Order("{\"do\":\"suspicious\"}"); *l.clock = 100; l.Step(l.alien); l.Step(l.alien); Check("it can be made suspicious, once", sensed == 1 && sensed_how == 1 && posted == 1 && posted_to == l.alien.data() + kSenses);
     Order("{\"do\":\"alerted\"}"); l.Step(l.player); Check("the player is not told", posted == 1); l.Step(l.alien); Check("or alerted", sensed == 2 && sensed_how == 2 && posted == 2);

@@ -4,5 +4,5 @@
   "version": "0.1.0",
   "author": "DryDock",
   "description": "Buttons to try things out on the Alien: crawl, stand up, notice you. For testing, not for a fair game.",
-  "window": { "page": "index.html", "width": 480, "height": 770, "anchor": "top-right", "x": 40, "y": 40 }
+  "window": { "page": "index.html", "width": 480, "height": 810, "anchor": "top-right", "x": 40, "y": 40 }
 }

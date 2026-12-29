@@ -182,12 +182,13 @@ Buttons to try things out on the Alien while you play. It is for people who test
 2. Load a level where the Alien is about, and open the Test Bench. **The Alien** at the top shows where it is and what it does.
 3. Press **It cannot grab you** if you want to stand and watch. It still hunts you, and can still hurt you in other ways.
 4. Under **Crawl**, pick how long it goes down on the floor. It waits for its chance: not in a vent, an attack or a leap. **Stay** lasts until you press **Stand up**.
-5. **Footsteps** and **Its body** say what you still hear of it. **Silent crawl** keeps it quiet only while it crawls because of you.
-6. **Suspicious** and **Alerted** make it notice you where you stand.
+5. **Footsteps** and **Its body** say what you still hear of it. **Silent crawl** keeps it quiet only while it crawls because of you. Its body is the rustle and the tail; its voice stays.
+6. **In an attack** says whether it gets up when it goes for you. While it only suspects you, it stays low.
+7. **Suspicious** and **Alerted** make it notice you where you stand.
 
 All of it ends when you close the game or DryDock. After the first order, challenge scores stay off the online leaderboards until you close the game.
 
-> New, and not yet seen in the real game. How the crawl looks on an open floor is what this app is there to find out.
+> The crawl works in the real game. Getting up in an attack is new, and not yet seen there.
 
 {% include shot.html id="bench" name="The Test Bench" %}
 

@@ -36,6 +36,8 @@ constexpr uint32_t kCrouch = 0x3CAE20, kStand = 0x3CAE90, kMakeSensed = 0x0AB520
 constexpr uint32_t kCrouched = 0x2AF, kEntering = 0x2B3, kInVent = 0x2B4, kBackstage = 0x2DA, kBackstageMove = 0x2DB, kAware = 0x318, kAction = 0x36C, kCanCrouch = 0x3E2E,
     kEntity = 0x54, kPosition = 0x70, kTree = 0x34D8, kSenses = 0x3BA8, kMotion = 0x42A8;
 constexpr int kOnFoot[] = {1, 46, 55, 56, 57, 59, 84, 88}; // the actions in which it may go down: idle, move, turn, stop, search, aware of a threat. Not in an attack or a leap
+// The parts of its behaviour tree that need it on its feet: attack, shot at, facing a threat, stunned, breaking out, looking into a hiding place. A suspicion (11) or a search (7, 8) does not
+constexpr int kFights[] = {2, 10, 12, 44, 45, 48, 49, 50, 56, 57, 58, 59, 60, 61, 62, 63};
 
 uint8_t* g_base = nullptr; const game::Build* g_build = nullptr;
 void* g_before[kHooks];
@@ -43,7 +45,7 @@ std::atomic<const char*> g_problem{"The game has not started yet."}; // why ther
 
 enum { AsAlways, WhileCrawling, Never }; // its footsteps
 std::atomic_int g_feet{WhileCrawling}, g_sense{0}; // sense: 1 suspicious, 2 alerted, asked for and not done yet
-std::atomic_bool g_rustle{false}, g_safe{false}, g_news{false}; // rustle: its body is silent too while it crawls. safe: it cannot grab the player
+std::atomic_bool g_rustle{false}, g_safe{false}, g_rise{true}, g_news{false}; // rise: its crawl ends when it attacks. rustle: its body is silent too while it crawls. safe: it cannot grab the player
 std::atomic<const void*> g_crawlers[4]; // those we made crawl
 std::atomic<uint32_t> g_steps{0}, g_rustles{0}, g_again{0}, g_attacks{0}; // kept silent; stood up by the game and sent down again; attacks held back
 
@@ -105,9 +107,12 @@ void Orders(uint8_t* c) { // for each Alien, each frame, on the game's thread
     g_now = now;
     if (g_on && g_until && now >= g_until) { g_on = false; Log("alien: its time is up"); }
     s.ours = Crawls(c);
+    static int branch = -1; if (s.ours && s.branch != branch) Log("alien: now in branch %d (action %d, awareness %d, %.0f m)", s.branch, s.action, s.aware, s.distance); branch = s.branch;
+    const bool fights = g_rise && std::find(std::begin(kFights), std::end(kFights), s.branch) != std::end(kFights);
+    if (g_on && s.ours && fights) { g_on = false; Log("alien: it attacks or defends itself, so its crawl ends"); }
     if (s.vent) { if (s.ours) Remember(c, false); s.ours = false; } // the game makes it crawl there, and stand when it comes out
     const bool elsewhere = s.vent || s.backstage || s.moving_vent;
-    if (g_on && !elsewhere && !s.crouched && s.can && std::find(std::begin(kOnFoot), std::end(kOnFoot), s.action) != std::end(kOnFoot)) {
+    if (g_on && !fights && !elsewhere && !s.crouched && s.can && std::find(std::begin(kOnFoot), std::end(kOnFoot), s.action) != std::end(kOnFoot)) {
         if (s.ours) g_again++; else Log("alien: crawls (action %d, branch %d, awareness %d)", s.action, s.branch, s.aware);
         Call<void>(kCrouch, c); Remember(c, true); s.ours = true;
         if (!g_until && g_seconds > 0) g_until = now + g_seconds;
@@ -153,7 +158,7 @@ uint32_t __fastcall OurSound(void* self, void* edx, const void* event, const voi
     if (AnyCrawls()) {
         char name[64];
         if (NameOf(event, name) && strstr(name, "alien")) {
-            const bool silent = g_rustle && (!strncmp(name, "play_alien_foley", 16) || !strncmp(name, "play_alien_footstep_anim_turn", 29));
+            const bool silent = g_rustle && (!strncmp(name, "play_alien_foley", 16) || !strncmp(name, "play_alien_tail", 15) || !strncmp(name, "play_alien_footstep_anim_turn", 29));
             NoteSound(*static_cast<const uint32_t*>(event), name, silent);
             if (silent) { g_rustles++; return 0; } // as when the game has no such sound
         }
@@ -202,7 +207,7 @@ void HookAlien(uint8_t* base, const game::Build* build) {
 }
 void AlienOff(const char* why) { g_problem = why; }
 
-// {"cmd":"alien","do":"crawl","seconds":10} (0: until told), "stand", "suspicious", "alerted", or "set" with "feet", "rustle" and "safe".
+// {"cmd":"alien","do":"crawl","seconds":10} (0: until told), "stand", "suspicious", "alerted", or "set" with "feet", "rustle", "safe" and "rise".
 void AlienOrder(const std::string& j) {
     g_news = true;
     if (g_problem) return;
@@ -214,14 +219,14 @@ void AlienOrder(const std::string& j) {
     } else if (what == "stand") { std::scoped_lock _{g_mutex}; g_on = false; }
     else if (what == "suspicious") g_sense = 1;
     else if (what == "alerted") g_sense = 2;
-    else if (what == "set") { g_feet = std::clamp(int(json::Number(j, "feet", g_feet)), int(AsAlways), int(Never)); g_rustle = json::Bool(j, "rustle", g_rustle); g_safe = json::Bool(j, "safe", g_safe); }
+    else if (what == "set") { g_feet = std::clamp(int(json::Number(j, "feet", g_feet)), int(AsAlways), int(Never)); g_rustle = json::Bool(j, "rustle", g_rustle); g_safe = json::Bool(j, "safe", g_safe); g_rise = json::Bool(j, "rise", g_rise); }
     else return;
     if (what != "stand" && (what != "set" || g_safe || g_feet == Never)) HoldScores(); // this is no fair game any more
 }
 
 void ForgetAlien() { // the host went away: nobody could end it
     { std::scoped_lock _{g_mutex}; g_on = false; }
-    g_feet = WhileCrawling; g_rustle = g_safe = false; g_sense = 0;
+    g_feet = WhileCrawling; g_rustle = g_safe = false; g_rise = true; g_sense = 0;
 }
 
 void TellAlien() { g_news = true; }
@@ -236,8 +241,8 @@ void AlienFrame() {
     last = now; was = s.there;
     const char* problem = g_problem; const auto yes = [](bool b) { return b ? "true" : "false"; };
     char text[700];
-    int at = snprintf(text, sizeof(text), "{\"event\":\"alien\",\"alien\":{\"problem\":\"%s\",\"on\":%s,\"left\":%.1f,\"feet\":%d,\"rustle\":%s,\"safe\":%s,\"steps\":%u,\"rustles\":%u,\"again\":%u,\"attacks\":%u",
-                      problem ? problem : "", yes(on), left, g_feet.load(), yes(g_rustle), yes(g_safe), g_steps.load(), g_rustles.load(), g_again.load(), g_attacks.load());
+    int at = snprintf(text, sizeof(text), "{\"event\":\"alien\",\"alien\":{\"problem\":\"%s\",\"on\":%s,\"left\":%.1f,\"feet\":%d,\"rustle\":%s,\"safe\":%s,\"rise\":%s,\"steps\":%u,\"rustles\":%u,\"again\":%u,\"attacks\":%u",
+                      problem ? problem : "", yes(on), left, g_feet.load(), yes(g_rustle), yes(g_safe), yes(g_rise), g_steps.load(), g_rustles.load(), g_again.load(), g_attacks.load());
     if (s.there && std::isfinite(s.distance) && std::isfinite(s.speed))
         at += snprintf(text + at, sizeof(text) - at, ",\"here\":{\"distance\":%.1f,\"speed\":%.2f,\"aware\":%d,\"action\":%d,\"branch\":%d,\"crouched\":%s,\"ours\":%s,\"can\":%s,\"vent\":%s,\"backstage\":%s}",
                        std::fabs(s.distance) < 1e6f ? s.distance : -1, std::fabs(s.speed) < 1e6f ? s.speed : 0, s.aware, s.action, s.branch, yes(s.crouched), yes(s.ours), yes(s.can), yes(s.vent), yes(s.backstage || s.moving_vent));
