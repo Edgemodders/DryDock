@@ -189,7 +189,7 @@ Buttons to try things out on the Alien while you play. It is for people who test
 
 All of it ends when you close the game or DryDock. After the first order, challenge scores stay off the online leaderboards until you close the game.
 
-> The crawl on the floor works in the real game. Getting up in an attack, the ceiling and the walls are new, and not yet seen there. On the ceiling or a wall only the picture of the Alien moves: for the game it still crawls on the floor below. So you may bump into it there, and shots at the ceiling may miss.
+> The crawl on the floor and on the ceiling, and the way down from it, work in the real game. Getting up in an attack and the walls are new, and not yet seen there. On the ceiling or a wall only the picture of the Alien moves: for the game it still crawls on the floor below. So you may bump into it there, and shots at the ceiling may miss.
 
 {% include shot.html id="bench" name="The Test Bench" %}
 

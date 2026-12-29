@@ -60,7 +60,7 @@ Guesses until someone sees it in the game: how it looks on stairs, and whether i
 
 **Built:** `plugin/src/alien.cpp`. It hooks `0x3D2AD0`, the step that runs for each character in each frame and carries a change of stance out (`this` = the character `+ 0x3E2C`, one argument: the character), and calls crouch or stand just before it. Each crouch tells the animations twice, and so does each stand, so they stay in balance. The Alien goes down only while it moves, turns, waits or searches (the action's number is the byte at `+0x36C`, then `+0x1A`), and only when `+0x3E2E` says that it can. While it crawls, `drydock.log` names each kind of sound the Alien makes, once.
 
-## On the ceiling and the walls (read on 2026-12-29; built, not yet seen in the game)
+## On the ceiling and the walls (read on 2026-12-29; the owner has seen the ceiling and the way down in the game, not yet a wall)
 
 The game has no clips for it, and its paths are on the floor. But where a character is **drawn** is apart from where it **is**.
 
@@ -72,6 +72,10 @@ The game has no clips for it, and its paths are on the floor. But where a charac
 Guesses: how it looks, lamps and pipes it goes through, and whether its hit boxes stay on the floor (they are likely to, as does what the player bumps into).
 
 **Coming down with the vent clips** (the owner's idea): `ALIEN\EXIT_CEILING_VENT_3M`, `_6M`, `_6M_FAST` and `_9M` end on the floor. The game plays them in two ways only, as far as we found: action 36, through the vents' own network (animation tree `AT_ENTER_EXIT_VENT`, which picks the clip by `CEILING_HEIGHT`; set in `0x269880`), and a level script's `CMD_PlayAnimation` (`0x130E60`). Not known: how to start either one away from a vent. Until then it turns over as it falls.
+
+**The same for the way up** (the owner's idea): `ALIEN\ENTER_CEILING_VENT_3M_2`, `_6M` and `_9M` jump from the floor up to a vent. One thing to try for both: the stun is a clip that the game plays anywhere, through the action "play tree" (`ActionPlayTreeAndFaceTarget`). If that action takes another tree's name, it could play the vent's.
+
+**To send it away** (asked for by the owner, not built): the flamethrower's own way is the flag "should break out". `Alien_HitAndRun` and `alien_flamed_unaware` set it, and `Alien_Breakout` then runs `ActionBreakout`. The flags are bytes from `+0x423C` in the character, this one is number 9, and the game's function to set one is `0x385B10` (`this` = the character; the number, then yes or no). All from OpenCAGE. Before it runs, the tree looks whether it can attack the player at once. The calmer way is the level scripts' withdrawal, `0x2D0620`. A guess until tried: that `ActionBreakout` is the run to the nearest vent.
 
 ## Checked, and not
 
