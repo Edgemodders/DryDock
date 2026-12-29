@@ -36,13 +36,21 @@ Never commit what it prints in bulk, or any file of the game.
 - All numbers are references into one table of values. We point a reference at another value in that table, so the file keeps its size. 0 to 60 exist in every level.
 - `BSP_LV426_PT01`, `BSP_LV426_PT02` and `FRONTEND` have none of this.
 
+## Survivor challenges (`DLC\<map>\WORLD\COMMANDS.PAK`, `host/challenges.js`)
+
+- `CHALLENGEMAP<n>` are the ten challenges, `SALVAGEMODE1` and `2` the Salvage ones. The part `SURVIVORUILOGIC` hands three scores and three decays to the overlay (`setScoreValues`, `setDecayValues`), and the mission's part fills them in.
+- A `Thinker` calls the overlay every 0.1 seconds. Each time, every open objective loses its decay, and at 0 it has failed. So the time is score / decay x 0.1 seconds, a little more if the game rounds up to whole frames.
+- Each score has a place in the table that nothing else uses, so it can become any number. The clock's 0.1 is used thousands of times, so we point the clock at another number.
+- Salvage has ten waves, each with its own numbers in a tangle of variables. We change only the clock.
+- The score goes to Steam in the callback at `0x659C50` (Steam release), once the leaderboard is found. The function at `0x6590F0` only writes a side file to the Steam Cloud.
+
 ## Checked, and not
 
 Checked on copies of the real files: every address the apps use exists, the right bytes change, and all originals come back.
 
-**Nobody has played with the changes yet.** These are guesses until someone does:
+The owner has played with endless flamethrower fuel and more flamethrower damage to androids, and both work (2026-12-28). **Nobody has played with the rest yet.** These are guesses until someone does:
 
-- Endless ammo: a shot that uses 0 units. The weapon may still want to reload, or behave oddly at 0.
+- The countdown of a challenge: whether the minutes are right, and whether *No countdown* upsets anything.
 - Every switch in **Habits**. "Strikes" off should leave a chase that ends in nothing; traps in vents are run by the game's own code and still kill.
 - "Does nothing at all" sets the default of a leftover test switch (`Disable All Aliens`). We think a release build uses those defaults, because "Allow Hit And Run" is one that is on.
 - Speed may be ruled by the animations and not by `linearVelocity`.

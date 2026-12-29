@@ -12,6 +12,7 @@ New: live windows over the game, on F10. Drag them, pin them, or double-click th
 New: Telemetry shows your level, health, stance and light, and how close the Alien is
 New: Alien changes how it hunts, hears and sees, with ready-made styles to start from
 New: Resources, Ammo and Weapons change loot, endless ammo, and what each weapon does
+New: Challenges gives you more time or points in the survivor challenges
 New: MUTHUR, an assistant in the game that writes, runs and fixes mods with you
 New: the Mod Manager turns mods on and off and shows what went wrong
 New: a switch that keeps the game from saving while you try something out
@@ -36,10 +37,12 @@ The first version, and a preview: things can still change between versions. The 
 - **Telemetry**: level, health, stance, light, and how close the Alien is. **Ship status**: whether DryDock is linked to the game, and what it costs.
 - **Alien**, for how it behaves: how close it stays, how long it hunts, its senses, eyes, body and habits, what each difficulty adds, and its behaviour trees step by step. With styles to start from, such as Breathing room and Relentless.
 - **Resources**, **Ammo** and **Weapons**: how much the station hides and you can carry, endless ammo for the weapons you pick, and what each weapon does.
-- These four change the game's settings files, from the next start. DryDock keeps the originals, and **Put originals back** undoes everything.
+- **Challenges**, for the survivor challenges: set each objective's score and how long until it has run down, give all of them more time, or stop the countdown.
+- These five change the game's files, from the next start. DryDock keeps the originals, and **Put originals back** undoes everything.
 - **MUTHUR**, an assistant in the game: it writes, runs and fixes mods with you. It works with Claude and your own key, or with OpenCode's free models. You allow each change, and can undo it. Original Effect types its answers out letter by letter, as on the ship's own terminal.
 - The **Mod Manager** turns mods on and off, opens their windows, shows what went wrong and where, reads their log, and removes them.
 - A switch in the launcher keeps the game from saving, so you can try something out without touching your campaign. Loading still works. It is off again the next time the game starts.
+- Challenge scores stay off the online leaderboards while DryDock changes the game's files, and a message says so.
 
 **For modders**
 

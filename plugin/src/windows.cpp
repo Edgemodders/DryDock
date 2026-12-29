@@ -53,6 +53,7 @@ bool TakeScreenRequest() { return g_screen_request.exchange(false); }
 void OnHostJson(const std::string& j) {
     const std::string cmd = json::String(j, "cmd");
     if (cmd == "host") { g_screen_request = true; TellSaves(); return; }
+    if (cmd == "scores") { HoldScores(); return; }
     if (cmd == "saves") { HoldSaves(json::Bool(j, "hold")); return; }
     if (cmd == "cursor") { SetCursorShape(json::String(j, "type")); return; }
     const auto id = (uint32_t)json::Number(j, "window");

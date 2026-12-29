@@ -43,6 +43,7 @@ class Files {
     const since = this.connected();
     return { found: !!this.worker, changes: this.counts[id] ?? 0, waiting: !!this.timer || this.problems.some((p) => p.busy), restart: since > 0 && this.written > since, problems: this.problems.filter((p) => !p.busy && (!p.mod || p.mod === id)).map((p) => `${p.file}: ${p.message}`) };
   }
+  changed() { return this.active().some((id) => this.counts[id] > 0); } // does any mod that is on change the game?
   soon(ms = 400) { clearTimeout(this.timer); this.timer = setTimeout(() => { this.timer = null; this.apply(); }, ms); }
   async apply() {
     if (!this.worker) return;

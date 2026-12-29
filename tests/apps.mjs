@@ -8,16 +8,16 @@ import { createRequire } from 'node:module';
 import { madeUpGame } from './made-up-game.mjs';
 const root = path.resolve(import.meta.dirname, '..'), [from, out] = process.argv.slice(2, 4).map((p) => path.resolve(p)), theme = process.argv.find((a) => a.startsWith('theme='))?.slice(6);
 const need = createRequire(path.join(root, 'host', 'package.json')), electron = need('electron'), bml = need('./bml'), loot = need('./loot');
-const folder = path.join(out, 'game'), data = path.join(out, 'data'), pipe = `\\\\.\\pipe\\drydock-apps-${process.pid}`, LEVELS = ['TECH_HUB', 'HAB_AIRPORT'];
+const folder = path.join(out, 'game'), data = path.join(out, 'data'), pipe = `\\\\.\\pipe\\drydock-apps-${process.pid}`, LEVELS = ['TECH_HUB', 'HAB_AIRPORT'], DLC = path.join('PRODUCTION', 'DLC');
 const wait = (ms) => new Promise((r) => setTimeout(r, ms)), read = (f) => { try { return readFileSync(path.join(data, f), 'utf8'); } catch { return ''; } }; // not there yet, or being written
 let bad = 0; const check = (what, ok) => { console.log(`${ok ? 'PASS' : 'FAIL'} ${what}`); bad += !ok; };
 const soon = async (what, fn, ms = 10_000) => { for (const end = Date.now() + ms; Date.now() < end; await wait(100)) if (await fn()) return check(what, true); check(what, false); };
 
-for (const f of readdirSync(path.join(from, 'DATA'), { recursive: true })) if (/\.BML$/i.test(f) || LEVELS.some((l) => f.toUpperCase().endsWith(path.join('PRODUCTION', l, 'WORLD', 'COMMANDS.PAK')))) { const to = path.join(folder, 'DATA', f); mkdirSync(path.dirname(to), { recursive: true }); copyFileSync(path.join(from, 'DATA', f), to); }
+for (const f of readdirSync(path.join(from, 'DATA'), { recursive: true })) if (/\.BML$/i.test(f) || (f.toUpperCase().includes(DLC) && /COMMANDS\.PAK$/i.test(f)) || LEVELS.some((l) => f.toUpperCase().endsWith(path.join('PRODUCTION', l, 'WORLD', 'COMMANDS.PAK')))) { const to = path.join(folder, 'DATA', f); mkdirSync(path.dirname(to), { recursive: true }); copyFileSync(path.join(from, 'DATA', f), to); }
 writeFileSync(path.join(folder, 'AI.exe'), ''); mkdirSync(data, { recursive: true });
 const hashes = () => Object.fromEntries(readdirSync(path.join(folder, 'DATA'), { recursive: true }).filter((f) => /\.(BML|PAK)$/i.test(f)).map((f) => [f, createHash('sha1').update(readFileSync(path.join(folder, 'DATA', f))).digest('hex')]));
 const xml = (f) => bml.xml(bml.read(readFileSync(path.join(folder, 'DATA', f)))), before = hashes(), changed = () => { const now = hashes(); return Object.keys(before).filter((f) => now[f] !== before[f]); };
-const SIZES = { alien: [980, 780], weapons: [880, 720], resources: [880, 760], ammo: [780, 700] };
+const SIZES = { alien: [980, 780], weapons: [880, 720], resources: [880, 760], ammo: [780, 700], challenges: [860, 740] };
 writeFileSync(path.join(data, 'settings.json'), JSON.stringify({ ...(theme && { theme }), open: { ...Object.fromEntries(Object.keys(SIZES).map((id) => [id, true])), manager: true, status: false } }));
 
 const game = madeUpGame(pipe, out);
@@ -38,10 +38,10 @@ async function open(id) { // that page, to look into it and to press its buttons
     row: (label, what) => js(`(() => { const r = [...document.querySelectorAll('.row')].find((r) => r.querySelector('.name').textContent === ${JSON.stringify(label)}); ${what} })()`) };
 }
 
-const [alien, ammo, weapons, resources, manager] = [await open('alien'), await open('ammo'), await open('weapons'), await open('resources'), await open('manager')];
+const [alien, ammo, weapons, resources, challenges, manager] = [await open('alien'), await open('ammo'), await open('weapons'), await open('resources'), await open('challenges'), await open('manager')];
 await soon('the Alien app read the files', async () => /as the game came/.test(await alien.foot()) && await alien.js("document.querySelectorAll('.row').length > 10"));
 game.save('alien-hunt', alien.window());
-for (const [id, p] of Object.entries({ alien, ammo, weapons, resources })) { // every page of every app: no value may be missing
+for (const [id, p] of Object.entries({ alien, ammo, weapons, resources, challenges })) { // every page of every app: no value may be missing
   const names = await p.js("[...document.querySelectorAll('nav button')].map((b) => b.firstChild.textContent)"), missing = [];
   for (const name of names.length ? names : ['']) { if (name) await p.page(name); const k = await p.js("document.querySelectorAll('.row .none').length"), rows = await p.js("document.querySelectorAll('.row, .step').length"); if (k || !rows) missing.push(`${name}: ${k} of ${rows}`); if (id === 'alien' || name === names[0]) game.save(`${id}-${name.toLowerCase().replaceAll(' ', '-') || 'page'}`, p.window()); }
   check(`${id}: every setting is in the game's files${missing.length ? ` (${missing.join('; ')})` : ''}`, !missing.length);
@@ -59,6 +59,21 @@ await weapons.page('Shotgun'); await weapons.row('To androids', "const i = r.que
 await soon('damage can be changed', () => /range="10" vs_NPC="179" vsPlayer="100" vsAndroid="572" vsAndroidHeavy="358"/.test(xml('WEAPON_INFO/AMMO/SHOTGUN_NORMAL.BML'))); game.save('weapons-shotgun', weapons.window());
 const scrap = () => { const l = new loot.Level(readFileSync(path.join(folder, 'DATA', 'ENV', 'PRODUCTION', LEVELS[0], 'WORLD', 'COMMANDS.PAK'))); return loot.read(l).counts.filter((c) => c.item === 'scrap').reduce((n, c) => n + c.value, 0); }, few = scrap();
 await resources.page('How often'); await resources.press('Plenty'); await soon(`levels can hide twice as much (scrap: ${few})`, () => few > 0 && scrap() === few * 2); game.save('resources-plenty', resources.window());
+
+const scores = need('./challenges'), survivor = (map) => { const x = scores.read(readFileSync(path.join(folder, 'DATA', 'ENV', 'PRODUCTION', 'DLC', map, 'WORLD', 'COMMANDS.PAK')), map, true); return `${x.tick.value} ${x.objectives.map((o) => `${o.score.value}/${o.decay.value}`).join(' ')}`.trim(); };
+const CLOCKS = readdirSync(path.join(folder, 'DATA', 'ENV', 'PRODUCTION', 'DLC')).filter((m) => scores.mapOf(`DLC/${m}`)), clocks = Object.fromEntries(CLOCKS.map((m) => [m, survivor(m)]));
+check(`all twelve challenges can be read (${CLOCKS.length})`, CLOCKS.length === 12); await challenges.page('One challenge');
+{ const maps = await challenges.js("[...document.querySelector('.pick select').options].map((o) => o.value)"), none = [];
+  for (const m of maps) { await challenges.js(`(() => { const s = document.querySelector('.pick select'); s.value = '${m}'; s.onchange(); })()`); await wait(120); const got = await challenges.js("[...document.querySelectorAll('.row .num input')].map((i) => i.value).filter((_, i) => i % 2 === 0).join(' ')"); if (got !== clocks[m].split(' ').slice(1).map((x) => x.split('/')[0]).join(' ')) none.push(`${m}: ${got}`); }
+  check(`the window shows the scores of every challenge (${maps.length})${none.join('; ')}`, maps.length === 10 && !none.length); }
+await challenges.page('All challenges'); await challenges.press('More time');
+await soon('every challenge can have twice the time', () => CLOCKS.every((m) => survivor(m) === clocks[m].replace(/^0\.1/, '0.2'))); game.save('challenges-more-time', challenges.window());
+check('the plugin is told to keep scores off the leaderboards', game.scores === 1);
+await challenges.page('One challenge'); await challenges.js("(() => { const s = document.querySelector('.pick select'); s.value = 'CHALLENGEMAP9'; s.onchange(); })()"); await wait(200);
+await challenges.js("(() => { const i = [...document.querySelectorAll('.row .num input')]; i[0].value = '23456'; i[0].onchange(); })()"); await wait(300);
+await challenges.js("(() => { const i = [...document.querySelectorAll('.row .num input')]; i[1].value = '25'; i[1].onchange(); })()");
+await soon('one objective can have a score and a time of its own', () => { const [tick, ...o] = survivor('CHALLENGEMAP9').split(' '), t = o.map((x) => { const [s, d] = x.split('/'); return s / d * tick / 60; }); return o[0].startsWith('23456/') && o[1].startsWith('10000/') && Math.abs(t[0] / 25 - 1) < 0.03 && Math.abs(t[1] / 16.67 - 1) < 0.03 && Math.abs(t[2] / 18.89 - 1) < 0.03; }); await wait(300); game.save('challenges-one', challenges.window());
+await challenges.page('All challenges'); await challenges.press('No countdown'); await soon('the countdown can be stopped', () => CLOCKS.filter((m) => /^CHAL/.test(m)).every((m) => survivor(m).split(' ').slice(1).every((x) => x.endsWith('/0'))) && survivor('SALVAGEMODE1') === '0.1');
 
 await manager.js("document.querySelectorAll('button')"); await wait(300); game.save('manager', manager.window());
 await manager.js("drydock.apps.setOn('ammo', false)"); await soon('a mod that is turned off leaves the files', () => /<projectile_units_consumed_per_shot>1</.test(xml('WEAPON_INFO/AMMO/PISTOL_NORMAL.BML')));

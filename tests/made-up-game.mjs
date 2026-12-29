@@ -7,7 +7,7 @@ export function madeUpGame(pipe, out) {
   const json = (o) => { const b = Buffer.from(JSON.stringify(o)), h = Buffer.alloc(8); h.writeUInt32LE(2, 0); h.writeUInt32LE(b.length, 4); return Buffer.concat([h, b]); };
   const windows = new Map(), pictures = new Map(); let socket;
   const it = {
-    windows, pictures, raised: new Set(), health: 62, saves: { problem: '', wanted: false, held: false, kept: 0, last: '' }, send: (o) => socket.write(json(o)),
+    windows, pictures, raised: new Set(), health: 62, scores: 0, saves: { problem: '', wanted: false, held: false, kept: 0, last: '' }, send: (o) => socket.write(json(o)),
     sized: (width, height) => [...windows.values()].find((w) => w.width === width && w.height === height),
     save(name, w) { const p = w && pictures.get(w.window); if (!p) return; mkdirSync(path.join(out, 'pictures'), { recursive: true }); writeFileSync(path.join(out, 'pictures', `${name}-${p.w}x${p.h}.bgra`), p.px); },
     async click(w, x, y) { for (const [kind, value] of [['move', 0], ['down', 1], ['up', 1]]) { it.send({ event: 'mouse', window: w.window, kind, x, y, sx: 0, sy: 0, button: kind === 'move' ? -1 : 0, value, mods: 0 }); await wait(60); } },
@@ -25,6 +25,7 @@ export function madeUpGame(pipe, out) {
         const type = rest.readUInt32LE(0), body = rest.subarray(8, 8 + rest.readUInt32LE(4)); rest = rest.subarray(8 + body.length);
         if (type === 2) { const m = JSON.parse(body); if (m.cmd === 'window.open') { windows.set(m.window, m); if (m.raise) it.raised.add(m.window); } if (m.cmd === 'window.close') windows.delete(m.window);
           if (m.cmd === 'host') it.send({ event: 'saves', saves: it.saves });
+          if (m.cmd === 'scores') it.scores++;
           if (m.cmd === 'saves') { Object.assign(it.saves, { wanted: m.hold, held: m.hold }); it.send({ event: 'saves', saves: it.saves }); } }
         if (type === 4) pictures.set(body.readUInt32LE(0), { w: body.readUInt32LE(4), h: body.readUInt32LE(8), px: Buffer.from(body.subarray(28)) });
       }

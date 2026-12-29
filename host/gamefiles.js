@@ -1,4 +1,4 @@
-// Mods' changes to the game's own settings files (DATA\**\*.BML) and to how much the levels hide (loot.js).
+// Mods' changes to the game's own settings files (DATA\**\*.BML), to how much the levels hide (loot.js) and to the survivor challenges (challenges.js).
 // A mod never writes a file: it names values, and DryDock puts every active mod's values into the original file. So a mod that is turned off
 // leaves nothing behind, two mods can change the same file, and the originals are always kept.
 //
@@ -11,9 +11,10 @@ const path = require('node:path');
 const { createHash } = require('node:crypto');
 const bml = require('./bml');
 const loot = require('./loot');
+const challenges = require('./challenges');
 const replaceFile = require('./replace');
 
-const LOOT = 'LOOT';
+const LOOT = 'LOOT', CHALLENGES = challenges.FILE, IN_LEVELS = [LOOT, CHALLENGES]; // the last two are not files: their values go into the levels
 const sha = (b) => createHash('sha1').update(b).digest('hex');
 const readJson = (f, or) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return or; } };
 const replace = (file, data) => { fs.mkdirSync(path.dirname(file), { recursive: true }); replaceFile(file, data); };
@@ -71,7 +72,7 @@ class GameFiles {
 
   key(file) {
     const f = String(file).replaceAll('\\', '/').toUpperCase();
-    if (f !== LOOT && (!/^[\w ./-]+\.BML$/.test(f) || f.split('/').includes('..') || !fs.existsSync(path.join(this.data, f)))) throw new Error(`the game has no settings file "${file}"`);
+    if (!IN_LEVELS.includes(f) && (!/^[\w ./-]+\.BML$/.test(f) || f.split('/').includes('..') || !fs.existsSync(path.join(this.data, f)))) throw new Error(`the game has no settings file "${file}"`);
     return f;
   }
   disk(f) { return path.join(this.data, f); }
@@ -109,6 +110,8 @@ class GameFiles {
     const out = {};
     for (const [file, addresses] of Object.entries(wanted)) {
       const f = this.key(file), mine = this.changes[mod]?.[f] ?? {};
+      if (f === LOOT) throw new Error('ask files.loot() for that');
+      if (f === CHALLENGES) { const all = this.challenges(mine); out[file] = Object.fromEntries(addresses.map((a) => [a, { original: null, own: true, ...all[a], ...(mine[a] !== undefined && { mine: mine[a] }) }])); continue; }
       out[file] = Object.fromEntries(addresses.map((a) => {
         if (a.endsWith('@skip')) return [a, { original: find(this.base(f), parse(a).steps) ? 'normal' : null, own: true, ...(mine[a] && { mine: mine[a], now: mine[a] }) }];
         const { value, own } = this.lookup(f, parse(a)); return [a, { original: value, own, ...(mine[a] !== undefined && { mine: mine[a], now: resolve(mine[a], value) }) }];
@@ -122,6 +125,17 @@ class GameFiles {
     const plain = ({ name, attrs, text, kids }) => ({ name, attrs, ...(text?.trim() && { text }), kids: kids.map(plain) });
     return { tree: plain(e), mine: Object.fromEntries(Object.entries(this.changes[mod]?.[f] ?? {}).filter(([a]) => a.startsWith(address))) };
   }
+  // Every address of the challenges, with what these values make of it. Reading the maps takes a moment, so they are kept until one changes.
+  challenges(values) {
+    const out = Object.fromEntries(Object.entries(challenges.GENERAL).map(([a, original]) => [a, { original, ...(values[a] !== undefined && { now: values[a].replace('*', '') }) }]));
+    for (const l of this.levels()) {
+      const map = challenges.mapOf(l.name); if (!map) continue;
+      const { mtimeMs, size } = fs.statSync(l.file), stamp = `${mtimeMs} ${size}`; this.maps ??= new Map();
+      if (this.maps.get(map)?.stamp !== stamp) this.maps.set(map, { stamp, found: challenges.read(l.read(), map) });
+      const { found } = this.maps.get(map); if (found) Object.assign(out, challenges.describe(map, found, values));
+    }
+    return out;
+  }
   loot(mod) { return { items: loot.survey(this.levels()), mine: { ...this.changes[mod]?.[LOOT] } }; }
   // changes: { file: { address: value, or null for the original } }. All or nothing.
   set(mod, changes) {
@@ -131,6 +145,7 @@ class GameFiles {
       for (const [a, v] of Object.entries(values)) {
         if (v === null) { delete mine[a]; continue; }
         if (f === LOOT) { if (!/^\w+\.(count|amount)$/.test(a) || !(v >= 0 && v <= 20)) throw new Error(`"${a}" cannot be ${v}`); mine[a] = Number(v); continue; }
+        if (f === CHALLENGES) { mine[a] = challenges.check(a, v); continue; }
         const at = parse(a);
         if (at.attr === 'skip') { if (!find(this.base(f), at.steps)?.attrs.Class || at.steps.at(-2)?.name !== 'Connector' || !['success', 'failure'].includes(v)) throw new Error('only a step of a behaviour tree can be skipped'); mine[a] = v; continue; }
         const { value } = this.lookup(f, at);
@@ -152,12 +167,12 @@ class GameFiles {
     const written = [], problems = [], wanted = {};
     for (const mod of mods) for (const [f, values] of Object.entries(this.changes[mod] ?? {})) for (const [a, v] of Object.entries(values)) (wanted[f] ??= {})[a] = { mod, v };
     for (const f of new Set([...Object.keys(wanted), ...Object.keys(this.state)])) {
-      if (f === LOOT || this.state[f]?.patches) continue;
+      if (IN_LEVELS.includes(f) || this.state[f]?.patches) continue;
       try { if (this.write(f, wanted[f], problems)) written.push(f); } catch (e) { problems.push({ file: f, busy: ['EBUSY', 'EPERM', 'EACCES'].includes(e.code), message: e.message }); }
     }
-    const factors = Object.fromEntries(Object.entries(wanted[LOOT] ?? {}).map(([a, { v }]) => [a, v]));
-    if (Object.keys(factors).length || Object.values(this.state).some((s) => s.patches)) {
-      for (const level of this.levels()) try { if (this.writeLevel(level, factors)) written.push(level.name); } catch (e) { problems.push({ file: level.name, busy: ['EBUSY', 'EPERM', 'EACCES'].includes(e.code), message: e.message }); }
+    const [factors, scores] = IN_LEVELS.map((f) => Object.fromEntries(Object.entries(wanted[f] ?? {}).map(([a, { v }]) => [a, v])));
+    if (Object.keys(factors).length || Object.keys(scores).length || Object.values(this.state).some((s) => s.patches)) {
+      for (const level of this.levels()) try { if (this.writeLevel(level, factors, scores)) written.push(level.name); } catch (e) { problems.push({ file: level.name, busy: ['EBUSY', 'EPERM', 'EACCES'].includes(e.code), message: e.message }); }
     }
     return { written, problems };
   }
@@ -202,8 +217,9 @@ class GameFiles {
     if (patches.every(([at, original, ours]) => at + 4 <= bytes.length && [original, ours].includes(bytes.readUInt32LE(at)))) for (const [at, original] of patches) bytes.writeUInt32LE(original, at);
     return bytes; // else another tool replaced the file: as it is
   }
-  writeLevel(level, factors) {
-    const patches = Object.keys(factors).length ? loot.patches(level.read(), factors) : [];
+  writeLevel(level, factors, scores) {
+    const map = Object.keys(scores).length ? challenges.mapOf(level.name) : null;
+    const patches = [...(Object.keys(factors).length ? loot.patches(level.read(), factors) : []), ...(map ? challenges.patches(level.read(), map, scores) : [])];
     if (!patches.length && !this.state[level.name]) return false;
     const now = fs.readFileSync(level.file), next = level.read();
     for (const [at, , ours] of patches) next.writeUInt32LE(ours, at);

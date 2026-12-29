@@ -13,7 +13,7 @@ The DryDock interface runs on top of the game and gives you access to "mod apps"
 ![MUTHUR answers in the game, typed out letter by letter](f0fb2444-f9db-496e-a5d0-2111951cb69c.gif)
 <p class="go"><a href="install.html">Install</a><a href="library.html">See the apps</a><a href="apps.html">Make an app</a></p>
 
-> **In development.** There is no release yet. The windows, the themes, Telemetry, the Mod Manager and MUTHUR work in the real game, also in VR with MotherVR; windows inside the headset are a later step. The apps that change the game, and the switch that stops saving, are not tested there yet.
+> **In development.** There is no release yet. The windows, the themes, Telemetry, the Mod Manager and MUTHUR work in the real game, also in VR with MotherVR; windows inside the headset are a later step. So do endless ammo, weapon damage and the switch that stops saving. The other changes to the game are not tested there yet.
 
 ## What it does
 
@@ -24,8 +24,8 @@ The DryDock interface runs on top of the game and gives you access to "mod apps"
 | **MUTHUR** | An assistant in the game. Tell it what you want to see, and it writes the mod with you, with Claude or a free model |
 | **Themes** | Four come with it, one of them the MUTHUR computer room. A theme is one small file, and saving it changes every open window at once |
 | **Tray app** | DryDock lives beside the Windows clock. It starts with the game and closes with it |
-| **Change the game** | Four apps for how the Alien hunts, what the station hides, ammo and weapons. DryDock keeps the original files, and one button puts them back. [How it works](tuning.html) |
-| **Out of the way** | DryDock itself changes no game file; only those four apps, and mods you add, can. If an app or DryDock itself crashes, the game goes on. It loads beside MotherVR |
+| **Change the game** | Five apps for how the Alien hunts, what the station hides, ammo, weapons, and the time you have in the challenges. DryDock keeps the original files, and one button puts them back. [How it works](tuning.html) |
+| **Out of the way** | DryDock itself changes no game file; only those five apps, and mods you add, can. If an app or DryDock itself crashes, the game goes on. It loads beside MotherVR |
 
 ## Pages
 

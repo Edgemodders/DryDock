@@ -5,7 +5,7 @@ title: Change the game from a mod
 
 The game keeps its numbers in settings files (`DATA\**\*.BML`). An app or a Node mod can change them. It never writes a file: it names values, and DryDock puts the values of every active mod into the originals. When a mod is turned off or removed, its changes are gone. If two mods change the same value, the later one in the alphabet wins, and a player's own mods win over DryDock's apps.
 
-The game reads these files when it starts, so say so to the player.
+The game reads these files when it starts, so say so to the player. While any mod changes them, challenge scores stay off the online leaderboards.
 
 ## The calls
 
@@ -32,6 +32,7 @@ await drydock.files.set({
 - **An address** is a path of elements. `[3]` picks the fourth of a name, `[name=bolt]` one by an attribute or by the text inside it, and `@stack_limit` at the end is an attribute.
 - **A value** must be of the same kind as the original. `'*2'` is twice the original, and `'*2w'` rounds it to a whole number.
 - **`LOOT`** is not a file: `<item>.count` is how often levels hide it, `<item>.amount` how much one find gives, from 0 to 20.
+- **`CHALLENGES`** is not a file either. `all.time` and `all.score` are multiples (`'*2'`, from 0.25 to 10), and `all.still: 'yes'` stops the countdown. `CHALLENGEMAP9.1.score` and `CHALLENGEMAP9.1.time` are the first objective's score and minutes in that map, and go before `all`. `SALVAGEMODE1.time` is a multiple.
 - **In a behaviour tree** (`BINARY_BEHAVIOR/_DIRECTORY_CONTENTS.BML`), `@skip` on a step with `failure` or `success` leaves it out with that result.
 
 Useful files: `ALIENCONFIGS` (the Alien's setups), `DIFFICULTYSETTINGS`, `CHR_INFO/ATTRIBUTES` (every kind of character), `VIEW_CONE_SETS` (what they see), `WEAPON_INFO/AMMO` and `GBL_ITEM.BML`.

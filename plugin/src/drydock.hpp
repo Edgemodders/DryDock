@@ -38,6 +38,8 @@ namespace game { struct Build; }
 void HookSaves(uint8_t* base, const game::Build* build); // before the game's own code runs. build: null when it is not known
 void SavesOff(const char* why); // instead of that
 void HoldSaves(bool hold);
+void HookScores(uint8_t* base, const game::Build* build); // the same, for the leaderboards
+void HoldScores(); // the game's files are changed: its scores stay off them until it closes
 void TellSaves(); // a host just connected
 void SavesFrame(); // every frame
 

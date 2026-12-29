@@ -85,6 +85,23 @@ static void FileTest() {
     DeleteFileW(gog.c_str()); DeleteFileW(other.c_str()); for (int i = 5; i >= 0; i--) RemoveDirectoryW(dirs[i].c_str());
 }
 
+// The leaderboards. `run`: what the game's own function did: 1 it took the board and sends the score, 2 it took its way out.
+static void BoardTest(uint8_t* base, const game::Build& b, int r) {
+    if (!kBoardFound[r]) return;
+    static int run; uint8_t* p = base + kBoardFound[r]; const std::vector<uint8_t> clear(0x120, 0x90); memcpy(p, clear.data(), clear.size());
+    const char* code = kBoardCode; uint8_t* at = p; for (; *code; code += 2, code += *code == ' ') { unsigned v = 0; (void)sscanf_s(code, "%2x", &v); *at++ = uint8_t(v); }
+    auto end = [&](uint8_t* w, int what) { void* a = &run; *w++ = 0xC7; *w++ = 0x05; memcpy(w, &a, 4); w += 4; memcpy(w, &what, 4); w += 4; for (int v : {0x5E, 0x5D, 0xC2, 8, 0}) *w++ = uint8_t(v); };
+    const int zero = 0; memcpy(at, &zero, 4); end(at + 4, 1); end(p + 17 + 0xD0, 2); // both ways of the made-up one: after its last jump, and where its first jump goes
+    std::vector<uint8_t> board(0x200); const uint8_t found[16]{0, 0, 0, 0, 0, 0, 0, 0, 1};
+    auto say = [&](int job, int failed) { run = 0; At<int>(board.data(), kBoardJob) = job; Call(base, kBoardFound[r], board.data(), static_cast<const void*>(found), failed); return run; };
+    g_changed = g_held = false; p[3] ^= 1; HookScores(base, &b); Check("  scores: when their place is not what we expect, it is left alone", p[0] == 0x55); p[3] ^= 1;
+    HookScores(base, &b);
+    Check("  scores: they are sent as always", p[0] == 0xE9 && say(1, 0) == 1 && say(2, 0) == 1 && say(1, 1) == 2);
+    g_held = true; Check("  scores: none is sent while nothing is saved", say(1, 0) == 2); g_held = false; Check("  scores: and they are again after that", say(1, 0) == 1);
+    (void)Told(); HoldScores(); Check("  scores: none is sent when the game's files are changed, and it says so", say(1, 0) == 2 && Has(Told(), "\"event\":\"score\""));
+    Check("  scores: the boards can still be looked at", say(2, 0) == 1); g_changed = false;
+}
+
 static void RealGame(const char* path) {
     auto* base = reinterpret_cast<uint8_t*>(uintptr_t(LoadLibraryExA(path, nullptr, DONT_RESOLVE_DLL_REFERENCES)) & ~uintptr_t{0xFFFF});
     const game::Build* b = base ? game::FindBuild(base) : nullptr;
@@ -94,6 +111,9 @@ static void RealGame(const char* path) {
     HookSaves(base, b); g_wanted = g_held = false;
     Check("  the switch can be put in", !g_problem);
     if (r != 0 || g_problem) { printf("     (its own code is only run for the Steam release)\n"); return; }
+    HookScores(base, b); HoldScores(); { std::vector<uint8_t> board(0x1000); At<int>(board.data(), kBoardJob) = kSendScore; At<int>(board.data(), 0x160) = 7; const uint8_t found[16]{0, 0, 0, 0, 0, 0, 0, 0, 1};
+        Call(base, kBoardFound[r], board.data(), static_cast<const void*>(found), 0);
+        Check("  scores: its own code takes its way out, and sends nothing", base[kBoardFound[r]] == 0xE9 && At<int>(board.data(), 0x9C) == 2 && At<int>(board.data(), 0x160) == 0); }
     // The few Windows calls its save queue needs, and the locks it would have made at its start
     auto import = [&](uint32_t at, auto fn) { DWORD old; VirtualProtect(base + at, 4, PAGE_READWRITE, &old); void* f = reinterpret_cast<void*>(fn); memcpy(base + at, &f, 4); };
     import(0xD9F0C8, &EnterCriticalSection); import(0xD9F0CC, &LeaveCriticalSection);
@@ -142,7 +162,7 @@ int main(int argc, char** argv) {
         Check("  on: no other call reaches the game", CallAll(base, r, q, 0, 0));
         Check("  on: nothing is left waiting", !At<uint8_t>(q, kSettingsWait) && !At<uint8_t>(q, kProgressWait) && !At<uint8_t>(q, kControlsWait) && (r == 1 || At<int>(q, kThreadSays) == 1));
         HoldSaves(false); step(); Check("  off again: every call reaches the game", !g_held && CallAll(base, r, q, 0, 1));
-        FileTest(); VirtualFree(base, 0, MEM_RELEASE);
+        BoardTest(base, b, r); FileTest(); VirtualFree(base, 0, MEM_RELEASE);
     }
     if (argc > 1) RealGame(argv[1]);
     printf("%s\n", bad ? "FAILED" : "ALL PASSED"); return bad;

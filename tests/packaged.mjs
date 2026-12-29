@@ -33,7 +33,7 @@ run.on('exit', async (code) => {
   for (let i = 0; i < 8 && left() !== '0'; i++) await new Promise((r) => setTimeout(r, 1000));
   check('the tray app closed after the game', left() === '0');
   const host = read(path.join(data, 'host.log'));
-  check('the apps and themes came along', /11 apps, 4 themes/.test(host)); check('nothing was reported', !/error|warning|problem|stopped/i.test(host));
+  check('the apps and themes came along', /12 apps, 4 themes/.test(host)); check('nothing was reported', !/error|warning|problem|stopped/i.test(host));
   check('it finds its game and changes a settings file', /<b>2</.test(bml.xml(bml.read(readFileSync(settings)))));
   check('a player\'s Node mod runs', read(path.join(data, 'mods.log')).includes('[mine] mine runs')); check('the log says that the game closed', plugin.trim().endsWith('the game closed'));
   console.log(`--- plugin\n${plugin.trim()}\n--- host\n${host.trim()}`);

@@ -9,6 +9,8 @@
 //   3. The Steam Cloud's own writes and deletes (not in the GOG release).
 //   4. The game's file calls, in the save folders only.
 // The switch belongs to this start of the game: it is off again at the next one.
+//
+// Also here: a score made with changed game files stays off the online leaderboards (HoldScores), and so does one made with the switch on.
 #include "drydock.hpp"
 #include "game_read.hpp"
 #include <atomic>
@@ -46,6 +48,7 @@ constexpr int kSaveAsked = 5, kDeleteAsked = 9, kDone = 1; // one higher: waitin
 void* g_before[kSites];
 std::atomic_bool g_wanted{false}, g_held{false}, g_news{true}; // wanted: the player's switch. held: nothing is written now. Only the save queue's step changes `held`
 std::atomic<uint32_t> g_kept{0};
+std::atomic_bool g_changed{false}, g_score{false}; // changed: the host changed the game's files, true until the game closes. score: one was held back, to be told
 std::atomic<const char*> g_last{""}, g_problem{"The game has not started yet."}; // problem: why there is no switch, or null
 
 template <class T> T& At(void* object, uint32_t offset) { return *reinterpret_cast<T*>(static_cast<uint8_t*>(object) + offset); }
@@ -90,6 +93,16 @@ void __fastcall QueueStep(void* self, void* edx) { // every frame
         }
     }
     Before<Queue>(self, edx);
+}
+
+// Steam has found the leaderboard, and now the game would send its score there. Told that Steam failed, it takes its own way out. Only looking at a board goes on as always.
+constexpr uint32_t kBoardFound[3] = {0x659C50, 0, 0x5AB450}, kBoardJob = 0x98;
+constexpr const char* kBoardCode = "55 8B EC 33 D2 56 8B F1 38 55 0C 0F 85 D0 00 00 00 8B 4D 08 38 51 08 0F 84";
+constexpr int kBoardTake = 5, kSendScore = 1;
+void* g_before_board = nullptr;
+void __fastcall BoardFound(void* self, void* edx, const void* found, int failed) { // failed: a bool, only its lowest byte counts
+    if (!uint8_t(failed) && At<int>(self, kBoardJob) == kSendScore && (g_changed || g_held)) { failed = 1; g_score = g_news = true; Log("saves: a score was not sent to the leaderboard"); }
+    reinterpret_cast<void(__fastcall*)(void*, void*, const void*, int)>(g_before_board)(self, edx, found, failed);
 }
 
 void* const kOurs[kSites] = {
@@ -179,6 +192,17 @@ void HookSaves(uint8_t* base, const game::Build* build) {
     Log("saves: the switch is ready (%d places, %d file calls); the game saves as usual", n, calls / 100 + calls % 100);
 }
 
+// On its own: without it the switch still works, and the other way round.
+void HookScores(uint8_t* base, const game::Build* build) {
+    const uint32_t at = build ? kBoardFound[build - game::kBuilds] : 0;
+    if (!at) return;
+    auto* room = Looks(base + at, kBoardCode) ? static_cast<uint8_t*>(VirtualAlloc(nullptr, 16, MEM_COMMIT | MEM_RESERVE, PAGE_EXECUTE_READWRITE)) : nullptr;
+    const bool ok = room && Detour(base + at, kBoardTake, reinterpret_cast<void*>(&BoardFound), room, g_before_board);
+    DWORD old; if (room) VirtualProtect(room, 16, PAGE_EXECUTE_READ, &old);
+    Log(ok ? "saves: scores can be kept off the leaderboards" : "saves: scores cannot be kept off the leaderboards: something else is there (0x%X)", at);
+}
+void HoldScores() { if (!g_changed.exchange(true)) Log("saves: the game's files are changed: no scores go to the leaderboards until the game closes"); }
+
 void SavesOff(const char* why) { g_problem = why; }
 void HoldSaves(bool hold) { if (!g_problem) g_wanted = hold; g_news = true; }
 void TellSaves() { g_news = true; }
@@ -193,5 +217,6 @@ void SavesFrame() {
     snprintf(text, sizeof(text), "{\"event\":\"saves\",\"saves\":{\"problem\":\"%s\",\"wanted\":%s,\"held\":%s,\"kept\":%u,\"last\":\"%s\"}}",
              problem ? problem : "", g_wanted ? "true" : "false", g_held ? "true" : "false", g_kept.load(), g_last.load());
     SendJson(text);
+    if (g_score.exchange(false)) SendJson("{\"event\":\"score\"}");
 }
 } // namespace drydock

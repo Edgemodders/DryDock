@@ -30,6 +30,7 @@ Every app and mod that DryDock has, what it does, and how to use it. Press **F10
 | [Resources](#resources) | How much the station hides, and how much of it you can carry |
 | [Ammo](#ammo) | Endless ammo for the weapons you pick, and how fast fuel burns |
 | [Weapons](#weapons) | What each weapon does to people, androids and the Alien |
+| [Challenges](#challenges) | More time, or more points, in the survivor challenges |
 
 **Mods to add yourself**
 
@@ -146,9 +147,24 @@ What each weapon and thrown device does, and to whom.
 3. **Effect** is its reach, how long it stuns, blinds or disables, and how hard it pushes.
 4. **Restart the game.**
 
-> Alien, Resources, Ammo and Weapons are checked against the real files, but not yet played with. DryDock keeps the originals, and **Put originals back** undoes everything. See [Change the game](tuning.html).
+> Endless ammo and weapon damage work in the real game. The rest of Alien, Resources, Ammo and Weapons is checked against the real files, but not yet played with. DryDock keeps the originals, and **Put originals back** undoes everything. See [Change the game](tuning.html).
 
 {% include shot.html id="weapons" name="The Weapons app" %}
+
+## Challenges {#challenges}
+
+For the survivor challenges, where each objective's score runs down while you play and is lost at zero.
+
+1. On **All challenges**, pick a start: *More time* is twice as long, *Much more time* five times, and *No countdown* stops the scores from running down. Or set the **Time** and the **Score** yourself.
+2. On **One challenge**, pick a map and set each objective by itself: its score at the start, and after how many minutes it is zero. This goes before what you set for all.
+3. The two **Salvage challenges** have ten tasks one after another. There you can only make the countdown slower or faster.
+4. **Restart the game.**
+
+The minutes are close, not exact. If you change only a score, the time stays the same. **Your scores stay off the online leaderboards** while DryDock changes the game's files: [why and how](tuning.html#scores-and-leaderboards).
+
+> Checked against the files of all twelve challenges, but not yet played with.
+
+{% include shot.html id="challenges" name="The Challenges app" %}
 
 ## Low health {#low-health}
 

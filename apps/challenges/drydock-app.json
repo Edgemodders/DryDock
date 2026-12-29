@@ -1,0 +1,9 @@
+{
+  "id": "challenges",
+  "name": "Challenges",
+  "version": "0.1.0",
+  "author": "DryDock",
+  "description": "More time in the survivor challenges: what each objective is worth, and how long until that has run down to zero.",
+  "changesGame": true,
+  "window": { "page": "index.html", "width": 860, "height": 740, "anchor": "center" }
+}

@@ -12,14 +12,14 @@ Use
   The game is not paused meanwhile.
 
 Remove
-  1. If you changed something in the Alien, Resources, Ammo or Weapons app, press
-     "Put originals back" there first.
+  1. If you changed something in the Alien, Resources, Ammo, Weapons or Challenges app,
+     press "Put originals back" there first.
   2. Close the game, then delete winmm.dll and the scripts folder. If other mods have files
      in scripts, delete only DryDock.asi, global.ini and the DryDock folder there.
   Your settings are in %APPDATA%\drydock-host.
 
-DryDock itself changes no game file. Only those four apps, and mods you add, can change the
-game's settings files. The originals are kept in %APPDATA%\drydock-host\game-files, so do
+DryDock itself changes no game file. Only those five apps, and mods you add, can change the
+game's files. The originals are kept in %APPDATA%\drydock-host\game-files, so do
 not delete that folder before you have put them back.
 
 Guide:  https://aliendrydock.ai/install.html
