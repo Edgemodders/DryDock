@@ -60,9 +60,11 @@ static void Order(const char* json) { AlienOrder(json); }
 
 // A made-up room for the made-up rays: a ceiling at `roof` and a wall at x = `wall`, or none
 static float roof = 1e6f, wall_x = 1e6f; static int rays, ends; static RayQuery asked;
-static void __fastcall MadeRay(uint32_t* h, void*, const RayQuery* q) { rays++; asked = *q; *h = (*h & ~kNoRay) | (q->to[1] > q->from[1] + 1 ? 1 : q->to[0] > q->from[0] ? 2 : 3); }
-static int __fastcall MadeState(uint32_t* h) { const uint32_t n = *h & kNoRay; return (n == 1 && roof < 1e5f) || (n == 2 && wall_x < 1e5f) ? kRayHit : 2; }
-static bool __fastcall MadeAnswer(uint32_t* h, void*, RayFound* f) { const bool up = (*h & kNoRay) == 1; f->part = up ? (roof - asked.from[1]) / kReach[cling::Ceiling] : (wall_x - asked.from[0]) / kReach[cling::Wall]; f->normal[0] = up ? 0.f : -1.f; f->normal[1] = up ? -1.f : 0.f; return true; }
+static bool bringing = false; static float wall_ahead = 1e6f, behind = 1e6f, ground = 0; static int downs; // a made-up room for bringing it: how far a wall is ahead (and to its sides) and behind, and where the floor is
+static void __fastcall MadeRay(uint32_t* h, void*, const RayQuery* q) { rays++; asked = *q; if (bringing) { const bool down = q->to[1] < q->from[1] - 1; downs += down; *h = (*h & ~kNoRay) | (down ? 4 : 5); return; } *h = (*h & ~kNoRay) | (q->to[1] > q->from[1] + 1 ? 1 : q->to[0] > q->from[0] ? 2 : 3); }
+static float Wall5() { const float x = asked.to[0] - asked.from[0], z = asked.to[2] - asked.from[2], len = std::sqrt(x * x + z * z); return (std::fabs(std::atan2(x, z)) < 0.9f ? wall_ahead : behind) / len; }
+static int __fastcall MadeState(uint32_t* h) { const uint32_t n = *h & kNoRay; if (n == 4) return ground > -99 ? kRayHit : 2; if (n == 5) return Wall5() <= 1 ? kRayHit : 2; return (n == 1 && roof < 1e5f) || (n == 2 && wall_x < 1e5f) ? kRayHit : 2; }
+static bool __fastcall MadeAnswer(uint32_t* h, void*, RayFound* f) { if (bringing) { f->part = (*h & kNoRay) == 4 ? (asked.from[1] - ground) / (asked.from[1] - asked.to[1]) : Wall5(); return true; } const bool up = (*h & kNoRay) == 1; f->part = up ? (roof - asked.from[1]) / kReach[cling::Ceiling] : (wall_x - asked.from[0]) / kReach[cling::Wall]; f->normal[0] = up ? 0.f : -1.f; f->normal[1] = up ? -1.f : 0.f; return true; }
 static void __fastcall MadeEnd(uint32_t* h) { ends++; *h |= kNoRay; }
 static float drawn_y, drawn_x; static int drawn, drawn_pose; static void __fastcall MadeWhere(uint8_t* a, void*, int pose) { drawn++; drawn_pose = pose; drawn_x = At<float>(a, kDrawAt); drawn_y = At<float>(a, kDrawAt + 4); }
 static void __fastcall MadeDraw(uint8_t* a, void*) { OurWhere(a, nullptr, 7); }
@@ -198,6 +200,60 @@ static void __fastcall MadeMatch(uint8_t* self, void*, uint32_t side, uint32_t s
     for (int i = 0; i < At<int>(list, 8); i++) { uint8_t* a = each + i * 0x84; self[0x20 + i * 0x10] = At<uint32_t>(a, 8) == stance && (a[0x12] & side) && At<int>(a, 0xC) == target ? 4 : 0; }
 }
 
+// Bringing the Alien to the player
+static int leaves, homes, placed, idles, locks, calls; static uint32_t called; static void *put_body, *called_on; static float put[3];
+static void __fastcall MadeSetBackstage(uint8_t* c, void*, int on) { leaves += !on; c[kBackstage] = uint8_t(on); } static void __fastcall MadeAtHome(void*) { homes++; }
+static void __fastcall MadePutBack(void* body, void*, const float* at) { placed++; put_body = body; memcpy(put, at, 12); } static void __fastcall MadeIdle(uint8_t* a) { idles++; a[0x1A] = 1; }
+static void __fastcall MadeLock(void*) { locks++; } static void __fastcall MadeUnlock(void*) { locks--; }
+static void __fastcall MadeCall(uint8_t* caller, void*, void** to, const uint32_t* method, uint32_t) { calls += locks == 1 && At<void*>(caller, 0x24) == *to; called = *method; called_on = *to; }
+struct Scripts { // a level's scripts: a part for a door, and one for an Alien that is used twice, each with a part and a character thing in it
+    std::vector<uint8_t> manager = std::vector<uint8_t>(0x200), pack = std::vector<uint8_t>(0x1000), store = std::vector<uint8_t>(0x4000); uint8_t* next = store.data(); uint8_t* who[2]{}; uint8_t* base;
+    uint8_t* New(size_t n) { auto* p = next; next += (n + 15) & ~size_t{15}; return p; }
+    uint8_t* Record(void* thing) { auto* r = New(16); At<int>(r, 4) = 1; At<void*>(r, 12) = thing; return r; }
+    uint8_t* Array(std::initializer_list<uint8_t*> all) { auto* a = New(16); auto** l = reinterpret_cast<uint8_t**>(New(4 * all.size())); int i = 0; for (auto* p : all) l[i++] = p; At<int>(a, 8) = int(all.size()); At<void*>(a, 12) = l; return a; }
+    uint8_t* Thing(uint32_t kind, uint8_t* things = nullptr) { auto* t = New(0x100); At<void*>(t, 0) = base + kind; if (things) At<void*>(t, kThings) = things; return t; }
+    explicit Scripts(uint8_t* b) : base(b) {
+        for (int i = 0; i < 2; i++) { who[i] = Thing(kCharacterThing); At<int>(who[i], kStage) = 6; At<uint32_t>(who[i], 4) = 1; }
+        auto alien = [&](int i) { return Record(Thing(kPartThing, Array({Record(Thing(0x1234)), nullptr, Record(Thing(kPartThing, Array({Record(who[i])})))}))); };
+        auto part = [&](int at, const char* name, uint8_t* uses) { At<const char*>(pack.data(), at) = name; At<void*>(pack.data(), at + kUses) = uses; };
+        At<uint32_t>(manager.data(), kParts) = 4; At<uint32_t>(manager.data(), kParts + 4) = 4; auto* list = reinterpret_cast<uint32_t*>(pack.data() + 16); list[0] = 0x40; list[1] = ~0u; list[2] = 0x80; list[3] = 0xC0;
+        part(0x100, "ARCHETYPES\\DOOR", Array({Record(Thing(kPartThing))})); part(0x200, "ARCHETYPES\\NPCS\\ALIEN\\XENOMORPH_NPC", Array({alien(0), alien(1)})); part(0x300, "ARCHETYPES\\NPCS\\ALIEN\\XENOMORPH_NPC", nullptr);
+        manager[kReady] = 1; DWORD old; VirtualProtect(b + kScripts, 8, PAGE_READWRITE, &old); At<void*>(b, kScripts) = manager.data(); At<void*>(b, kPack) = pack.data();
+    }
+    ~Scripts() { At<void*>(base, kScripts) = At<void*>(base, kPack) = nullptr; }
+};
+static void Brings(Level& l) {
+    bringing = true; wall_ahead = behind = 1e6f; ground = 2.1f; *l.clock = 100; auto* body = l.base + kBodies + 3 * kBodySize; { DWORD old; VirtualProtect(l.base + kBodies, kMostBodies * kBodySize, PAGE_READWRITE, &old); }
+    At<int>(l.alien.data(), kBody) = 3; At<void*>(body, 0) = l.alien.data(); body[kBodyReady] = 1; At<float>(l.player.data(), kPosition) = 10; At<float>(l.player.data(), kPosition + 4) = 2; At<float>(l.player.data(), kPosition + 8) = 20; At<float>(l.player.data(), kFacing) = 0; l.Act(56); At<int>(l.tree.data(), 0x54) = 11;
+    static void* walks[8]; static void* home = nullptr; for (auto& w : walks) w = (void*)&Level::NoName; walks[7] = (void*)static_cast<void*(__fastcall*)(void*)>([](void*) -> void* { return &home; }); At<void*>(l.alien.data(), 0) = walks;
+    bool alive = true; auto step = [&](double seconds) { for (double t = 0; t < seconds; t += 0.016) { l.Step(l.player); if (alive) l.Step(l.alien); Call<void>(kPlace[Settle].at, nullptr); } };
+    auto said = [&](const char* t) { return Has(Told(), t); }; rays = ends = placed = idles = leaves = homes = downs = 0; lines.clear();
+    step(0.2); Check("bring: nothing happens by itself", !placed && !rays && said("\"bring\":false,\"said\":\"\""));
+    const int held = held_scores; Order("{\"do\":\"bring\"}"); const bool on = said("\"bring\":true"); step(0.2);
+    Check("bring: it is put 6 m ahead of the player, on the floor, and idle", on && placed == 1 && put_body == body && idles == 1 && Near({put[0], put[1], put[2]}, {10, 2.15f, 26}) && downs == 1 && held_scores > held && said("\"bring\":false,\"said\":\"it is here\""));
+    Check("bring: an Alien in the level is not taken out of hiding, and each ray is given back", !leaves && !homes && rays == ends);
+    At<float>(l.player.data(), kFacing) = 1.5707963f; Order("{\"do\":\"bring\"}"); step(0.2); Check("bring: ahead is where the player looks", placed == 2 && Near({put[0], put[1], put[2]}, {16, 2.15f, 20}, 0.01f)); At<float>(l.player.data(), kFacing) = 0;
+    wall_ahead = 5; Order("{\"do\":\"bring\"}"); step(0.2); Check("bring: before a wall it stands nearer", placed == 3 && std::fabs(put[2] - 23.8f) < 0.01f);
+    wall_ahead = 2; Order("{\"do\":\"bring\"}"); step(0.4); Check("bring: without room ahead it comes to a side", placed == 4 && std::fabs(put[0] - 10 - 6 * std::sin(1.2f)) < 0.01f);
+    behind = 2; Order("{\"do\":\"bring\"}"); step(0.5); Check("bring: without any room it stays, and says so", placed == 4 && said("no room for it around you")); wall_ahead = behind = 1e6f;
+    ground = -100; Order("{\"do\":\"bring\"}"); step(0.8); Check("bring: nor where there is no floor", placed == 4 && said("no room for it around you")); ground = 0.4f; Order("{\"do\":\"bring\"}"); step(0.8); Check("bring: nor down a shaft", placed == 4); ground = 2.1f;
+    l.alien[kBackstage] = 1; At<uint16_t>(l.alien.data(), kBackstageMove) = 0x101; l.Act(77); Order("{\"do\":\"bring\"}"); step(0.2); Check("bring: from out of the level, it comes in first as after a load", placed == 5 && leaves == 1 && homes == 1 && !l.alien[kBackstage] && !At<uint16_t>(l.alien.data(), kBackstageMove));
+    l.Act(65); Order("{\"do\":\"bring\"}"); step(0.3); const int in = placed; l.Act(56); step(0.1); Check("bring: it waits for the end of an attack", in == 5 && placed == 6); l.Act(kPlaysClip); Order("{\"do\":\"bring\"}"); step(0.2); g_bring.since = GetTickCount() - 6000; step(0.05);
+    Check("bring: not out of a scene", placed == 6 && g_bring.step == NotAsked && said("in a scene of the level")); l.Act(56); l.alien[kCrouched] = 1; stands = 0; Order("{\"do\":\"bring\"}"); step(0.2); Check("bring: from a vent it stands up", placed == 7 && stands == 1 && !l.alien[kCrouched]);
+    body[kBodyReady] = 0; Order("{\"do\":\"bring\"}"); step(0.2); const bool waits = g_bring.step == Moves; body[kBodyReady] = 1; step(0.05); Check("bring: it waits until its body is ready", waits && placed == 8);
+    At<void*>(body, 0) = nullptr; Order("{\"do\":\"bring\"}"); step(0.2); g_bring.since = GetTickCount() - 6000; step(0.05); Check("bring: somebody else's body is never moved", placed == 8 && said("its body is not ready")); At<void*>(body, 0) = l.alien.data();
+    Order("{\"do\":\"bring\"}"); *l.clock = 5; step(0.05); Check("bring: a load ends it", placed == 8 && g_bring.step == NotAsked && said("a load ended it")); Order("{\"do\":\"bring\"}"); ForgetAlien(); step(0.2); Check("bring: so does the end of the host", placed == 8);
+
+    alive = false; Order("{\"do\":\"bring\"}"); step(1.3); Check("bring: a level without scripts has none", said("this level has no Alien at all") && !calls);
+    Scripts s(l.base); Waiting found[8]; Check("scripts: both of the level's Aliens are found, and nothing else", AliensInScripts(found, 8) == 2 && found[0].thing == s.who[0] && found[1].thing == s.who[1] && found[0].active && found[0].stage == 6 && AliensInScripts(found, 1) == 1);
+    At<uint32_t>(s.who[0], 4) = 0; Order("{\"do\":\"bring\"}"); step(0.8); const int early = calls; step(0.5); Check("bring: with none about, the level is asked for the one that can come, once", early == 0 && calls == 1 && called == 0x38BD237A && At<void*>(called_on, 0xC) == s.who[1] && locks == 0 && said("asked the level for one"));
+    step(3); Check("bring: it is given time", calls == 1 && g_bring.step == Wanted); At<int>(s.who[1], kStage) = kIsHere; alive = true; step(0.2); Check("bring: and when it is there, it comes", placed == 9 && said("it is here") && calls == 1);
+    alive = false; At<int>(s.who[1], kStage) = 6; Order("{\"do\":\"bring\"}"); step(10); Check("bring: when it does not come, it says so", calls == 2 && said("did not come when asked"));
+    At<uint32_t>(s.who[1], 4) = 0; Order("{\"do\":\"bring\"}"); step(1.3); Check("bring: one that sleeps is left alone", calls == 2 && said("not in this part of the mission")); At<int>(s.who[1], kStage) = kIsHere; Order("{\"do\":\"bring\"}"); step(3); const bool patient = g_bring.step == Wanted; step(3); Check("bring: one that is there is not asked for again", patient && calls == 2 && said("does not answer"));
+    s.manager[kEnds] = 1; Check("scripts: a level that ends is left alone", AliensInScripts(found, 8) == 0); s.manager[kEnds] = 0; At<void*>(s.who[0] - 0, 0) = nullptr; At<uint32_t>(s.manager.data(), kParts + 4) = 900; (void)AliensInScripts(found, 8); Check("scripts: broken ones do no harm", true);
+    At<void*>(l.alien.data(), 0) = l.table; At<void*>(body, 0) = nullptr; At<float>(l.player.data(), kPosition) = At<float>(l.player.data(), kPosition + 4) = At<float>(l.player.data(), kPosition + 8) = 0; ForgetAlien(); bringing = false; rays = ends = 0; l.alien[kCrouched] = 0; g_said[0] = 0; posted = 0; l.Act(56);
+}
+
 static uint32_t Play(uint8_t* base, void* self, const char* name, uint32_t id) { struct { uint32_t id; const char* name; } e{id, name}; return Call<uint32_t>(kPlace[Sound].at, self, static_cast<const void*>(&e), static_cast<const void*>(nullptr), static_cast<void*>(nullptr), static_cast<void*>(nullptr), 0); (void)base; }
 
 // With either game: what an order does to an Alien
@@ -224,14 +280,14 @@ static void MadeUp() {
     { const int32_t far_ = 0x292210 - 0x2A509E; memcpy(base + kDrawCall + 1, &far_, 4); } // asks a function that says no, and then clears what it has
     HookAlien(base, nullptr); Order("{\"do\":\"crawl\"}"); Check("a game we do not know: no orders, and it says so", !g_on && Has(Told(), "does not know"));
     HookAlien(base, &game::kBuilds[1]); Check("another release: the same", Has(Told(), "Steam release only"));
-    for (auto& p : kPlace) { base[p.at + 1] ^= 1; const uint8_t first = base[kPlace[0].at]; HookAlien(base, &game::kBuilds[0]); base[p.at + 1] ^= 1; if (!g_problem || base[kPlace[0].at] != first || !Has(Told(), "in the way")) Check(std::string("something else is there: nothing is changed: ") + p.what, false); }
+    for (auto& p : kPlace) { const uint8_t first = base[kPlace[0].at]; base[p.at] ^= 1; HookAlien(base, &game::kBuilds[0]); base[p.at] ^= 1; if (!g_problem || base[kPlace[0].at] != first || !Has(Told(), "in the way")) Check(std::string("something else is there: nothing is changed: ") + p.what, false); }
     HookAlien(base, &game::kBuilds[0]);
     bool in = !g_problem; for (int i = 0; i < kHooks; i++) in = in && base[kPlace[i].at] == 0xE9; Check("the orders can be put in", in);
     Level l(base);
     memset(l.search.data() + 8, 1, 7); Call<void>(kPlace[Search].at, l.search.data()); Check("a function that begins with a call still works when it is moved", l.search[8] == 0 && l.search[14] == 0);
     g_before[Step] = (void*)&MadeStep; g_before[Feet] = (void*)&MadeFeet; g_before[Sound] = (void*)&MadeSound; g_before[Ambush] = (void*)&MadeAmbush;
     Check("the call that says where it is drawn goes to us, and we know where it went", base[kDrawCall] == 0xE8 && kDrawCall + 5 + At<int32_t>(base, kDrawCall + 1) == uint32_t(uintptr_t(&OurWhere) - uintptr_t(base)) && g_where_before == base + 0x292210);
-    g_before[Draw] = (void*)&MadeDraw; g_before[Notice] = (void*)&MadeNotice; g_before[Match] = (void*)&MadeMatch; Jump(base + kForget, (void*)&MadeForget); g_where_before = (void*)&MadeWhere; Jump(base + kRay, (void*)&MadeRay); Jump(base + kRayState, (void*)&MadeState); Jump(base + kRayAnswer, (void*)&MadeAnswer); Jump(base + kRayEnd, (void*)&MadeEnd);
+    g_before[Draw] = (void*)&MadeDraw; g_before[Notice] = (void*)&MadeNotice; g_before[Match] = (void*)&MadeMatch; g_before[Settle] = (void*)static_cast<void(__cdecl*)()>([] {}); Jump(base + kSetBackstage, (void*)&MadeSetBackstage); Jump(base + kAtHome, (void*)&MadeAtHome); Jump(base + kPutBack, (void*)&MadePutBack); Jump(base + kIdle, (void*)&MadeIdle); Jump(base + kLock, (void*)&MadeLock); Jump(base + kUnlock, (void*)&MadeUnlock); Jump(base + kCallMethod, (void*)&MadeCall); Jump(base + kForget, (void*)&MadeForget); g_where_before = (void*)&MadeWhere; Jump(base + kRay, (void*)&MadeRay); Jump(base + kRayState, (void*)&MadeState); Jump(base + kRayAnswer, (void*)&MadeAnswer); Jump(base + kRayEnd, (void*)&MadeEnd);
     Jump(base + kCrouch, (void*)&MadeCrouch); Jump(base + kStand, (void*)&MadeStand); Jump(base + kMakeSensed, (void*)&MadeSensed); Jump(base + kPostSensed, (void*)&MadePost);
     Jump(base + kPlayClip, (void*)&MadePlay); Jump(base + kClipSet, (void*)&MadeSet); Jump(base + kSetLoaded, (void*)&MadeSetLoaded); Jump(base + kSetEnd, (void*)&MadeSetEnd); Jump(base + kClipKnown, (void*)&MadeKnown); Jump(base + kClipLoaded, (void*)&MadeLoaded); Jump(base + kLoadClip, (void*)&MadeLoad); Jump(base + kSetFlag, (void*)&MadeFlag);
     Crawl(l, "made up"); Check("  the game's own step always runs, and each crouch had its stand", steps > 15 && crouches == 3 && stands == 3);
@@ -253,7 +309,7 @@ static void MadeUp() {
     Order("{\"do\":\"set\",\"rise\":false}"); At<int>(l.tree.data(), 0x54) = 2; l.Step(l.alien); Check("it can also be told to stay down in an attack", l.Crouched() && Has(Told(), "\"rise\":false"));
     Order("{\"do\":\"stand\"}"); l.Step(l.alien); Order("{\"do\":\"set\",\"rise\":true}"); At<int>(l.tree.data(), 0x54) = 11;
 
-    High(l); Jumps(l); Notices(l); Androids(l, "androids: "); *l.clock = 3;
+    High(l); Jumps(l); Notices(l); Androids(l, "androids: "); Brings(l); *l.clock = 3;
     Order("{\"do\":\"suspicious\"}"); *l.clock = 100; l.Step(l.alien); l.Step(l.alien); Check("it can be made suspicious, once", sensed == 1 && sensed_how == 1 && posted == 1 && posted_to == l.alien.data() + kSenses);
     Order("{\"do\":\"alerted\"}"); l.Step(l.player); Check("the player is not told", posted == 1); l.Step(l.alien); Check("or alerted", sensed == 2 && sensed_how == 2 && posted == 2);
 
@@ -309,6 +365,11 @@ static void RealGame(const char* path) {
         { DWORD old; VirtualProtect(base + 0x123EA50, 0x168, PAGE_READWRITE, &old); } Call<void>(0x371F80, nullptr); Call<void>(0x371FD0, l.groups); Check("  its own code: from the start the Alien hates the player and leaves androids alone", hates(l.alien, l.player) && !hates(l.alien, joe));
         Order("{\"do\":\"set\",\"androids\":true}"); l.Step(l.alien); const bool on = hates(l.alien, joe) && hates(l.alien, l.player); const bool back = (Call<uint32_t>(0x37A790, joe.data() + 0x280, static_cast<void*>(l.alien.data())) & 0xFF) != 0;
         Order("{\"do\":\"set\",\"androids\":false}"); l.Step(l.alien); Check("  its own code: with the switch it hates androids, they not it, and after it all is as before", on && !back && !hates(l.alien, joe)); Androids(l, "  its own code: ");
+    }
+    { // bringing it: the parts that run without a whole level
+        ours(0x391B00, (void*)static_cast<void(__fastcall*)(void*, void*, int)>([](void*, void*, int) {})); At<uint16_t>(l.alien.data(), kBackstageMove) = 0x101; l.alien[kBackstage] = 1;
+        Call<void>(kNotLeaving, l.alien.data()); Call<void>(kSetBackstage, l.alien.data(), 0); Check("  its own code: it comes back into the level", !l.alien[kBackstage] && !At<uint16_t>(l.alien.data(), kBackstageMove));
+        Call<void>(kPlace[Settle].at, nullptr); Check("  its own code: the pass over the bodies runs from where it was moved to", true);
     }
     { // its own action takes our order for a clip apart
         std::vector<uint8_t> a(0x200); ClipOrder o{}; o.set = kAlienClips.name; o.clip = kJumpUp.name; o.last = 40; o.times = 1; o.speed = 1; o.flags[0] = kGravity | kCollision | kStays; o.flags[1] = kNoIk | kNoFootIk;

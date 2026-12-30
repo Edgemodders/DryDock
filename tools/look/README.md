@@ -97,6 +97,14 @@ Guesses until seen in the game: how the jump looks, whether the action lets it f
 - **The tree does not mind:** `alien_target_is_npc` goes to any enemy that is not the player and attacks when an attack fits. The victim's action (`0x275F10`) takes the clip above for everybody but the player.
 - Not known: whether an android dies of the attack, and what it does meanwhile. `0x2D47D0`, called from three places in the attack code, only takes targets of class 3, 4, 6 and 9, so no androids; we do not know what for. Androids that a level marks as showroom dummies (flag `0x17`) never die.
 
+**Bringing the Alien somewhere** (`Bring`, `OurSettle` and `WakeOne` in `plugin/src/alien.cpp`; not yet seen in the real game):
+
+- **Out of hiding:** `0x38B140` (character; 0 or 1) says whether it is out of the level (`+0x2DA`), and `0x37A310` that it is not on its way there. When a save is loaded in which it is there, the game then calls `0x3C0220` on what its eighth virtual function answers. We do the same.
+- **To a place** (from OpenCAGE's `PLAYER_CHEATS.cpp`): `0x3ECCA0` with one of the 18 bodies at `0x1307A48` (0xB0 bytes each: the character, and `+0xA8` ready; the character has its number at `+0x60`), then `0x25BDD0` on its action. At the end of the pass over the bodies, `0x4031B0`, where the game does it itself.
+- **A new one** (from `AI_STATE.cpp` and `SCRIPT_DEBUG.cpp`): the scripts' manager (`0x134EF40`) has a list of parts, each with the places it is used in, each with its things. In every `XENOMORPH_NPC` there is a character thing; calling "spawn" on it (`0x5425A0`, with the scripts' lock) makes the Alien, if the thing is awake (bit 0 at `+4`). `+0xF0` says how far it is.
+- **Who is where:** every campaign level with androids also has an Alien in its scripts. Most androids are in the Android Lab (41), the reactor (41), Comms (26) and the shopping centre (15).
+- The Alien in `BACKSTAGEPLAYERDETECTION`, which nearly every level has, belongs to the level's roaming script (`AMB_01_SCRIPT`), which also places the roaming androids. So it is most likely the one that hunts you between the missions' own scenes. Not known: at which moments of a mission it is awake, and whether it can be spawned early.
+
 **The Alien's bones** (from OpenCAGE's `ANIM_DEBUG.cpp`): the last of eight poses at `+0x620` in the character; in it the rig (`+0`), and the bones relative to the character (`+0x10`, 48 bytes each: place, turn, size; `+0x28` says that they are up to date). The rig has each bone's parent (`+0x0C`, two bytes each) and their number (`+0x1C`). `+0x400` in the character puts them into the world.
 
 **The camera** (from `DEBUG_MARKER.cpp`): `0x13583A0 + 0xE660`, then `+8`: view and projection, sixteen numbers each.

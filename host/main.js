@@ -458,7 +458,7 @@ ipcMain.handle('drydock:apps:themes', builtin(() => themes.list()));
 ipcMain.handle('drydock:apps:theme', builtin((id) => setTheme(String(id))));
 ipcMain.handle('drydock:apps:saves', builtin((hold) => { log(hold === true ? 'Asked the game not to save' : 'Asked the game to save again'); link.json({ cmd: 'saves', hold: hold === true }); }));
 ipcMain.handle('drydock:apps:alien', builtin((order, o = {}) => { // the plugin checks the values
-  if (!['crawl', 'stand', 'jump', 'away', 'suspicious', 'alerted', 'set'].includes(order)) throw new Error('no such order');
+  if (!['crawl', 'stand', 'jump', 'away', 'bring', 'suspicious', 'alerted', 'set'].includes(order)) throw new Error('no such order');
   log(`Told the Alien: ${order}${['crawl', 'jump'].includes(order) && o.seconds ? ` for ${Number(o.seconds)} s` : ''}`);
   link.json({ cmd: 'alien', do: order, ...(Number.isFinite(o.seconds) && { seconds: o.seconds }), ...(Number.isInteger(o.feet) && { feet: o.feet }), ...(Number.isInteger(o.where) && { where: o.where }), ...(Number.isInteger(o.notice) && { notice: o.notice }), ...(typeof o.rustle === 'boolean' && { rustle: o.rustle }), ...(typeof o.safe === 'boolean' && { safe: o.safe }), ...(typeof o.rise === 'boolean' && { rise: o.rise }), ...(typeof o.androids === 'boolean' && { androids: o.androids }) });
 }));

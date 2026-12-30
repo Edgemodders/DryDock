@@ -64,7 +64,7 @@ For a drop-down menu, use `dd-select` and not a page's own `<select>`, whose lis
 | `{ event: 'mod', data }` | What this app's Node mod sent |
 | `{ event: 'window', pinned, rolled }` | This window was pinned or let go, rolled up or down |
 | `{ event: 'saves', saves }` | The switch that keeps the game from saving: `held` (nothing is written now), `wanted`, `kept` (how many saves were kept back), `last` and `problem` (why there is no switch, or empty). `null` without the game |
-| `{ event: 'alien', alien }` | The orders of the Test Bench: `on`, `left` (seconds), `feet`, `rustle`, `safe`, `rise`, `notice` (what others notice of the player: 0 all, 1 only what they hear or feel, 2 nothing), `androids` (whether it attacks them), `where` (0 floor, 1 ceiling, 2 wall), `high` (how far it is on its way there, 0 to 1), `jump` (1 waits to jump up, 2 in the air), `problem`, and `here` with what the Alien does now. `null` without the game |
+| `{ event: 'alien', alien }` | The orders of the Test Bench: `on`, `left` (seconds), `feet`, `rustle`, `safe`, `rise`, `notice` (what others notice of the player: 0 all, 1 only what they hear or feel, 2 nothing), `androids` (whether it attacks them), `where` (0 floor, 1 ceiling, 2 wall), `high` (how far it is on its way there, 0 to 1), `jump` (1 waits to jump up, 2 in the air), `bring` (it is being brought to the player) and `said` (what came of it), `problem`, and `here` with what the Alien does now. `null` without the game |
 | `{ event: 'theme', id, css }` | Another theme. The UI kit uses it for you |
 
 ## What the game tells

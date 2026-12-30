@@ -29,7 +29,9 @@ function show(a) { // a: what the plugin last said, or null
   for (const b of document.querySelectorAll('[data-androids]')) b.toggleAttribute('active', String(a?.androids) === b.dataset.androids);
   $('safe').toggleAttribute('active', !!a?.safe);
 
-  const now = { ours: !!h?.ours, aware: h?.aware, action: h && does(h), again: a?.again ?? 0, attacks: a?.attacks ?? 0, high: a?.high ?? 0, jump: a?.jump ?? 0, away: !!(h?.vent || h?.backstage), here: !!h };
+  const now = { ours: !!h?.ours, aware: h?.aware, action: h && does(h), again: a?.again ?? 0, attacks: a?.attacks ?? 0, high: a?.high ?? 0, jump: a?.jump ?? 0, away: !!(h?.vent || h?.backstage), here: !!h, said: a?.said ?? '' };
+  if (now.said && now.said !== was.said) note(now.said);
+  document.querySelector('[data-do="bring"]').toggleAttribute('active', !!a?.bring);
   if (was.here && now.here) {
     if (now.aware !== was.aware) note(`${AWARE[now.aware] ?? now.aware}, ${Math.round(h.distance)} m away`);
     if (now.action !== was.action && now.ours) note(`crawling: ${now.action}`);
