@@ -31,6 +31,7 @@ Every app and mod that DryDock has, what it does, and how to use it. Press **F10
 | [Ammo](#ammo) | Endless ammo for the weapons you pick, and how fast fuel burns |
 | [Weapons](#weapons) | What each weapon does to people, androids and the Alien |
 | [Challenges](#challenges) | More time, or more points, in the survivor challenges |
+| [X-ray](#xray) | Hold a button and see the Alien's bones through walls, for a flashlight battery |
 
 **To try things out**
 
@@ -174,6 +175,25 @@ The minutes are close, not exact. If you change only a score, the time stays the
 
 <p class="shot"><a href="{{ '/assets/challenges-one.png' | relative_url }}"><img src="{{ '/assets/challenges-one.png' | relative_url }}" alt="Picking one challenge from the list" loading="lazy"></a></p>
 
+## X-ray {#xray}
+
+Hold a button, and everything goes dark except the Alien: its outline and its bones show in bright green, through any wall. It costs flashlight batteries, so you have to choose when to look. It works in the Steam release only, so far.
+
+1. Open the X-ray from the launcher and press **On**. You can close the window again; DryDock remembers it.
+2. In the game, hold **X** on the keyboard, or **up on the D-pad**. Let go to stop.
+3. The sign at the bottom of the screen shows what is left in the battery, with a small bar for each spare one. An empty battery is replaced by the next from your pockets. Without any, the sign turns red and nothing shows.
+4. To change the button, press the one behind **Keyboard** or **Controller**, then the key or button you want. **On and off** means that you press it once to begin and once to end.
+5. **One lasts** says how long a battery holds. What is left in it stays when you let go. With **Nothing**, it needs no batteries.
+6. **Look for 5 seconds** shows it once, without the button or a battery.
+
+The Alien does not show while it is in a vent, or out of the level: then you see only the dark. After you load a save, the battery in use is gone, but your pockets are as they were in that save.
+
+While you use it, challenge scores stay off the online leaderboards until you close the game. In VR it shows on the monitor, not in the headset.
+
+> New, and not yet seen in the real game. It draws the Alien from its bones, so the outline follows its body closely, but not to the last detail.
+
+{% include shot.html id="xray" name="The X-ray" %}
+
 ## Test Bench {#bench}
 
 Buttons to try things out on the Alien while you play. It is for people who test and build mods, not for a fair game. It works in the Steam release only, so far.
@@ -194,7 +214,7 @@ Buttons to try things out on the Alien while you play. It is for people who test
 
 All of it ends when you close the game or DryDock. After the first order, challenge scores stay off the online leaderboards until you close the game.
 
-> The crawl on the floor and on the ceiling, and the way down from it, work in the real game. Getting up in an attack, the walls, the jump up, **Bring it here**, **Send away**, **Notices you** and **Androids** are new, and not yet seen there. Nobody knows yet whether an android dies when the Alien grabs it. An Alien that you bring in early may upset the mission's own events, so do not save. On the ceiling or a wall only the picture of the Alien moves: for the game it still crawls on the floor below. So you may bump into it there, and shots at the ceiling may miss.
+> The crawl on the floor and on the ceiling, the way down from it, **Bring it here** and the attack on **Androids** work in the real game. Getting up in an attack, the walls, the jump up, **Send away** and **Notices you** are new, and not yet confirmed there. Nobody has told us yet whether an android dies when the Alien grabs it. An Alien that you bring in early may upset the mission's own events, so do not save. On the ceiling or a wall only the picture of the Alien moves: for the game it still crawls on the floor below. So you may bump into it there, and shots at the ceiling may miss.
 
 {% include shot.html id="bench" name="The Test Bench" %}
 

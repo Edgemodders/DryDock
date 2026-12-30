@@ -54,10 +54,12 @@ Needs Visual Studio Build Tools 2022 with C++, and Node 22 or newer. Run `build.
 | `plugin\build\game_test.exe` | Checks the game reader against a made-up `AI.exe` |
 | `plugin\build\saves_test.exe [<AI.exe>]` | Checks the switch that keeps the game from saving, and that scores stay off the leaderboards, with a made-up `AI.exe`. With the real one it also runs the game's own save queue, in the test's memory only |
 | `plugin\build\alien_test.exe [<AI.exe>]` | Checks the orders for the Alien (Test Bench) with a made-up `AI.exe`. With the real one it also runs the game's own crouch, stand and attack code, in the test's memory only |
+| `plugin\build\xray_test.exe [<empty folder>] [<AI.exe>]` | The X-ray: when it shows and what it costs, and the picture, drawn without a graphics card and saved in the folder. With the real `AI.exe` it also runs the game's own code for the batteries, in the test's memory only |
 | `cd host` and `npm test` | The host's own tests |
 | `node tests\run.mjs <empty folder>` | The stand-in game, the plugin and the host together; saves pictures. Add `input` for mouse and keyboard (only messages to its own hidden window), and `srgb`, `msaa`, `plain`, `4k`, `theme=terminal` or `loader=<dll>` for those cases |
 | `node tests\mods.mjs <empty folder>` | Node mods, notices, hot reload and the Mod Manager, with a made-up game. Needs no graphics card |
 | `node tests\bench.mjs <empty folder>` | The Test Bench: what each button asks for, and what the window shows, with a made-up game. Needs no graphics card |
+| `node tests\xray.mjs <empty folder>` | The same for the X-ray's window, and that the game is told what the player set. Needs no graphics card |
 | `node tests\apps.mjs <the game's folder> <empty folder>` | The Alien, Resources, Ammo, Weapons and Challenges apps on a copy of the real settings files: every value they use, and all originals back byte for byte. It only reads in the game's folder |
 | `cd tools`, `npm ci`, `node release\claude-sdk.mjs` | Puts Anthropic's SDK into MUTHUR. Without it, MUTHUR cannot use Claude in this copy; the download always has it |
 | `node tests\muthur.mjs <empty folder>` | MUTHUR from the first key to a running mod, with stand-ins for Claude, OpenCode and the game. Needs the SDK, but no graphics card, key or internet |

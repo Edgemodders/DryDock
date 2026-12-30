@@ -1,0 +1,8 @@
+{
+  "id": "xray",
+  "name": "X-ray",
+  "version": "0.1.0",
+  "author": "DryDock",
+  "description": "Hold a button and see the Alien's outline and bones through walls, while it is out of the vents. It runs on your flashlight's batteries.",
+  "window": { "page": "index.html", "width": 460, "height": 744, "anchor": "top-right", "x": 40, "y": 40 }
+}

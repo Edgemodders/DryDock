@@ -1,6 +1,7 @@
 // Draws DryDock's windows on the game's finished picture, just before it is shown.
 // Present is hooked in the swap chain's function table and passes on to whatever was there, so other mods keep working.
 #include "drydock.hpp"
+#include "xray.hpp"
 #include <d3d11_1.h>
 #include <d3dcompiler.h>
 #include <dxgi1_2.h>
@@ -187,7 +188,9 @@ void Render(IDXGISwapChain* chain) {
     const bool all = ShowAll();
     const auto views = VisibleWindows(screen_width, all);
     const bool host = HostConnected();
-    if (views.empty() && (host || !all || !GetConfig().placeholder)) return;
+    static xray::Picture seen_through;
+    const bool xray_on = XrayFrame(seen_through), placeholder = views.empty() && !host && all && GetConfig().placeholder;
+    if (views.empty() && !placeholder && !xray_on) return;
 
     ComPtr<ID3D11RenderTargetView> target;
     D3D11_RENDER_TARGET_VIEW_DESC rd{};
@@ -203,6 +206,7 @@ void Render(IDXGISwapChain* chain) {
 
     ComPtr<ID3DDeviceContextState> games;
     g.context1->SwapDeviceContextState(g.state.Get(), &games);
+    if (xray_on) xray::Draw(g.device.Get(), g.context.Get(), target.Get(), bb.Width, bb.Height, seen_through); // under the windows
     const D3D11_VIEWPORT vp{0, 0, (float)bb.Width, (float)bb.Height, 0, 1};
     g.context->RSSetViewports(1, &vp);
     g.context->RSSetState(g.raster.Get());
@@ -226,7 +230,7 @@ void Render(IDXGISwapChain* chain) {
         TakePixels(v.id, CopyPixels, &w);
         if (w.view) Draw(v.x, v.y, v.width, v.height, screen_width, w.view.Get(), seconds);
     }
-    if (views.empty()) Draw(40, 40, 420, 120, screen_width, nullptr, seconds);
+    if (placeholder) Draw(40, 40, 420, 120, screen_width, nullptr, seconds);
     for (auto it = g.windows.begin(); it != g.windows.end();) // windows that were closed
         it = WindowExists(it->first) ? std::next(it) : g.windows.erase(it);
 

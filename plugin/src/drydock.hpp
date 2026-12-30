@@ -28,6 +28,7 @@ void HookInputCalls();
 void AttachWindow(HWND window);
 void InputFrame(float screen_width, bool announce); // every frame
 bool ShowAll(); // false: only the pinned windows
+bool WindowsHaveInput();
 void SetCursorShape(const std::string& type);
 
 // ---- game.cpp: what the game is doing, for the host
@@ -50,6 +51,19 @@ void AlienOrder(const std::string& json);
 void TellAlien(); // a host just connected
 void ForgetAlien(); // the host went away
 void AlienFrame(); // every frame
+bool AlienHooked(); // the X-ray is told of the Alien's bones from there
+
+// ---- xray.cpp: the X-ray, which shows the Alien through walls
+namespace xray { struct Picture; }
+void HookXray(uint8_t* base, const game::Build* build); // after HookAlien
+void XrayOff(const char* why); // instead of that
+void XrayOrder(const std::string& json);
+void TellXray(); // a host just connected
+void ForgetXray(); // the host went away
+bool XrayWatches(); // the Alien's bones are wanted
+void XrayDrawn(const uint8_t* alien); // they were just worked out
+void XraySettle(); // each frame, on the thread of the level's scripts
+bool XrayFrame(xray::Picture& picture); // every frame. False: nothing to draw
 
 // ---- link.cpp: the pipe to the host program
 void StartLink();

@@ -5,7 +5,7 @@ const { contextBridge, ipcRenderer } = require('electron');
 const listeners = new Set();
 const last = {}; // the newest of these, for pages that start listening late
 ipcRenderer.on('drydock', (event, message) => {
-  if (['state', 'window', 'game', 'shown', 'files', 'saves', 'alien'].includes(message.event)) last[message.event] = message;
+  if (['state', 'window', 'game', 'shown', 'files', 'saves', 'alien', 'xray'].includes(message.event)) last[message.event] = message;
   for (const fn of listeners) fn(message);
 });
 
@@ -38,6 +38,8 @@ contextBridge.exposeInMainWorld('drydock', {
     holdSaves: (hold) => ipcRenderer.invoke('drydock:apps:saves', hold), // true: the game writes no saves. It answers with { event: 'saves', saves }
     // 'crawl' { seconds } (0: until told), 'stand', 'jump' { seconds } (up to the ceiling, and crawl there), 'away' (back into a vent), 'bring' (in front of the player), 'suspicious', 'alerted', or 'set' { feet, rustle, safe, rise, where, notice, androids }. It answers with { event: 'alien', alien }
     alien: (order, options) => ipcRenderer.invoke('drydock:apps:alien', order, options),
+    // 'set' { enabled, key (a Windows key code), pad (XInput's buttons), hold, seconds (one battery), free }, 'listen' { for: 'key' or 'pad' }, 'stop' (listening), 'show' { seconds }. It answers with { event: 'xray', set, xray }
+    xray: (order, options) => ipcRenderer.invoke('drydock:apps:xray', order, options),
     setBlink: (on) => ipcRenderer.invoke('drydock:apps:blink', on), // whether the theme's lamps may blink
   },
 });

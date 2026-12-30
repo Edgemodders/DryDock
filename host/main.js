@@ -132,6 +132,14 @@ const files = new Files({
 // Scores from a changed game stay off the online leaderboards. The plugin keeps to it until the game closes, for the game may have read the changed files already.
 let alien = null; // what the plugin last said about the orders for the Alien (plugin/src/alien.cpp). null: no game
 const setAlien = (a) => { alien = a; toAll({ event: 'alien', alien }); };
+// The X-ray (plugin/src/xray.cpp) works with its window closed too, so what the player set is kept here and told to each game that starts.
+const XRAY = { enabled: false, key: 0x58, pad: 1, hold: true, seconds: 30, free: false }; // the X key, and up on the D-pad: the game leaves both free
+const FITS = { enabled: (v) => typeof v === 'boolean', hold: (v) => typeof v === 'boolean', free: (v) => typeof v === 'boolean', key: (v) => Number.isInteger(v) && v >= 0 && v < 255, pad: (v) => Number.isInteger(v) && v >= 0 && v <= 0x3FFFF, seconds: (v) => Number.isFinite(v) && v >= 1 && v <= 3600 };
+const fitting = (o) => Object.fromEntries(Object.entries(o ?? {}).filter(([k, v]) => Object.hasOwn(FITS, k) && FITS[k](v)));
+let xray = null; // what the plugin last said about it. null: no game
+const xrayNow = () => ({ event: 'xray', set: { ...XRAY, ...fitting(settings.xray) }, xray });
+const setXray = (x) => { xray = x; toBuiltin(xrayNow()); };
+const tellXray = () => link.json({ cmd: 'xray', do: 'set', ...xrayNow().set });
 let scoresHeld = false;
 function holdScores() { if (!scoresHeld && link.connected && files.changed()) { scoresHeld = true; link.json({ cmd: 'scores' }); } }
 const appsChanged = () => setImmediate(() => { toAll({ event: 'apps' }); tray?.refresh(); });
@@ -322,7 +330,7 @@ function openApp(a) {
     if (bad && !a.builtin) mods.log(a.id, level, `${message} (${String(sourceId).replace(`drydock://${a.id}.app/`, '')}:${lineNumber})`, w.talk); // its maker looks in the mods' log
   });
   page_.on('render-process-gone', (event, d) => { if (d.reason !== 'clean-exit') log(`[${a.id}] page stopped: ${d.reason}`); });
-  page_.on('did-finish-load', () => { page_.send('drydock', { event: 'state', state: state() }); page_.send('drydock', { event: 'game', game }); page_.send('drydock', { event: 'saves', saves }); page_.send('drydock', { event: 'alien', alien }); page_.send('drydock', about(w)); page_.send('drydock', { event: 'shown', ...shown }); if (w.app.id === NOTICES) sendNotices(w); if (link.connected) openInGame(w); });
+  page_.on('did-finish-load', () => { page_.send('drydock', { event: 'state', state: state() }); page_.send('drydock', { event: 'game', game }); page_.send('drydock', { event: 'saves', saves }); page_.send('drydock', { event: 'alien', alien }); if (w.app.builtin) page_.send('drydock', xrayNow()); page_.send('drydock', about(w)); page_.send('drydock', { event: 'shown', ...shown }); if (w.app.id === NOTICES) sendNotices(w); if (link.connected) openInGame(w); });
   if (!windowed) {
     page_.setFrameRate(FPS);
     // The page must believe it has the keyboard, while Windows' own focus stays with the game.
@@ -352,11 +360,12 @@ link.on('connected', () => {
   log('Connected to the game');
   gameSince ||= Date.now();
   link.json({ cmd: 'host', pid: process.pid, version: VERSION });
+  tellXray();
   scoresHeld = false; holdScores();
   for (const w of windows.values()) openInGame(w);
   sendState(); tray?.refresh();
 });
-link.on('disconnected', () => { log('The game is gone'); gameSince = 0; files.soon(); screen = stats = drag = mouse = null; shown = { input: false, all: true }; toAll({ event: 'shown', ...shown }); waiting.clear(); release(() => true); setGame(null); setSaves(null); setAlien(null); sendState(); tray?.refresh(); if (fromGame) quitSoon(3000); });
+link.on('disconnected', () => { log('The game is gone'); gameSince = 0; files.soon(); screen = stats = drag = mouse = null; shown = { input: false, all: true }; toAll({ event: 'shown', ...shown }); waiting.clear(); release(() => true); setGame(null); setSaves(null); setAlien(null); setXray(null); sendState(); tray?.refresh(); if (fromGame) quitSoon(3000); });
 link.on('problem', (e) => log(`Link: ${e.message}`));
 link.on('ready', () => {
   for (const [id, image] of [...waiting]) { if (!link.ready) break; waiting.delete(id); if (windows.has(id)) sendPicture(windows.get(id), image); }
@@ -366,6 +375,7 @@ link.on('message', (m) => {
   else if (m.event === 'game') setGame(m.game ?? null);
   else if (m.event === 'saves') setSaves(m.saves ?? null);
   else if (m.event === 'alien') setAlien(m.alien ?? null);
+  else if (m.event === 'xray') setXray(m.xray ?? null);
   else if (m.event === 'score') notice({ from: 'DryDock', title: 'Score not sent', text: `Your score is not on the online leaderboard, because ${files.changed() ? 'DryDock changes the game’s files' : 'of what you changed since the game started'}.`, tone: 'warn', seconds: 10 });
   else if (m.event === 'stats') { stats = { fps: m.fps, cpuMs: m.cpuMs, cpuMsMax: m.cpuMsMax }; sendState(); }
   else if (m.event === 'screen') {
@@ -461,6 +471,13 @@ ipcMain.handle('drydock:apps:alien', builtin((order, o = {}) => { // the plugin 
   if (!['crawl', 'stand', 'jump', 'away', 'bring', 'suspicious', 'alerted', 'set'].includes(order)) throw new Error('no such order');
   log(`Told the Alien: ${order}${['crawl', 'jump'].includes(order) && o.seconds ? ` for ${Number(o.seconds)} s` : ''}`);
   link.json({ cmd: 'alien', do: order, ...(Number.isFinite(o.seconds) && { seconds: o.seconds }), ...(Number.isInteger(o.feet) && { feet: o.feet }), ...(Number.isInteger(o.where) && { where: o.where }), ...(Number.isInteger(o.notice) && { notice: o.notice }), ...(typeof o.rustle === 'boolean' && { rustle: o.rustle }), ...(typeof o.safe === 'boolean' && { safe: o.safe }), ...(typeof o.rise === 'boolean' && { rise: o.rise }), ...(typeof o.androids === 'boolean' && { androids: o.androids }) });
+}));
+ipcMain.handle('drydock:apps:xray', builtin((order, o = {}) => {
+  if (order === 'set') { settings.xray = { ...fitting(settings.xray), ...fitting(o) }; saveSettings(); tellXray(); toBuiltin(xrayNow()); }
+  else if (order === 'listen') link.json({ cmd: 'xray', do: 'listen', for: o.for === 'pad' ? 'pad' : 'key' });
+  else if (order === 'stop') link.json({ cmd: 'xray', do: 'stop' });
+  else if (order === 'show') link.json({ cmd: 'xray', do: 'show', seconds: Number.isFinite(o.seconds) ? o.seconds : 5 });
+  else throw new Error('no such order');
 }));
 ipcMain.handle('drydock:apps:blink', builtin((on) => setBlink(on === true)));
 

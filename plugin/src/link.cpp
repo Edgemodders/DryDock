@@ -130,6 +130,7 @@ void Run() {
             g_connected = false;
             ForgetWindows();
             ForgetAlien();
+            ForgetXray();
             Log("link: host disconnected");
         }
         if (g_host) { CloseHandle(g_host); g_host = nullptr; }

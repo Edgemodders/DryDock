@@ -15,6 +15,10 @@ void Log(const char* format, ...) { char text[600]; va_list a; va_start(a, forma
 bool HostConnected() { return true; }
 void SendJson(std::string json) { told = std::move(json); }
 void HoldScores() { held_scores++; }
+static bool xray_watches = false; static int xray_settled = 0; static const uint8_t* xray_drawn = nullptr;
+bool XrayWatches() { return xray_watches; }
+void XrayDrawn(const uint8_t* c) { xray_drawn = c; }
+void XraySettle() { xray_settled++; }
 }
 static std::string Told() { Sleep(260); TellAlien(); AlienFrame(); return told; }
 static bool Has(const std::string& text, const char* part) { return text.find(part) != text.npos; }
@@ -89,6 +93,7 @@ static void High(Level& l) {
     At<float>(l.alien.data(), kPosition + 4) = 2; At<float>(anim, kDrawAt) = 3; At<float>(anim, kDrawAt + 4) = 2; At<float>(anim, kDrawAt + 8) = 4; At<float>(anim, kDrawTurn + 12) = 1;
     lines.clear(); Order("{\"do\":\"crawl\"}"); step(1); draw(); Check("on the floor no ray is asked for, and it is drawn where it is", rays == 0 && drawn == 1 && drawn_pose == 7 && drawn_y == 2);
     Order("{\"do\":\"set\",\"where\":1}"); step(1.2); draw(); bool said = false; for (auto& t : lines) said |= Has(t, "finds no ceiling"); Check("without a ceiling it stays on the floor, and the log says so", drawn_y == 2 && said && rays > 10);
+    const bool quiet = !xray_drawn; xray_watches = true; draw(); xray_watches = false; Check("the X-ray is told of the Alien's bones, but only when it wants them", quiet && xray_drawn == l.alien.data());
     roof = 5; step(0.3); draw(); const float some = drawn_y; step(1); draw(); Check("under a ceiling it goes up, softly", some > 2.05f && some < 4.9f && std::fabs(drawn_y - 5) < 1e-3f && Has(Told(), "\"where\":1,\"high\":1.00"));
     Check("the game's own place and turn are back after it", At<float>(anim, kDrawAt + 4) == 2 && At<float>(anim, kDrawTurn) == 0 && At<float>(anim, kDrawTurn + 12) == 1 && l.Crouched());
     std::vector<uint8_t> other(0x1000); At<float>(other.data(), kDrawAt + 4) = 9; OurDraw(other.data(), nullptr); Check("nobody else is moved", drawn_y == 9);
@@ -238,6 +243,8 @@ static void Brings(Level& l) {
     behind = 2; Order("{\"do\":\"bring\"}"); step(0.5); Check("bring: without any room it stays, and says so", placed == 4 && said("no room for it around you")); wall_ahead = behind = 1e6f;
     ground = -100; Order("{\"do\":\"bring\"}"); step(0.8); Check("bring: nor where there is no floor", placed == 4 && said("no room for it around you")); ground = 0.4f; Order("{\"do\":\"bring\"}"); step(0.8); Check("bring: nor down a shaft", placed == 4); ground = 2.1f;
     l.alien[kBackstage] = 1; At<uint16_t>(l.alien.data(), kBackstageMove) = 0x101; l.Act(77); Order("{\"do\":\"bring\"}"); step(0.2); Check("bring: from out of the level, it comes in first as after a load", placed == 5 && leaves == 1 && homes == 1 && !l.alien[kBackstage] && !At<uint16_t>(l.alien.data(), kBackstageMove));
+    { const int was = placed; l.alien[kBackstage] = 1; Order("{\"do\":\"bring\"}"); step(0.1); l.alien[kBackstage] = 1; step(0.1); const bool back = placed == was + 2 && !l.alien[kBackstage] && said("\"bring\":false,\"said\":\"it is here\""); step(2.5); l.alien[kBackstage] = 1; step(0.2); Check("bring: one that goes straight back out of the level is brought again, for two seconds", back && placed == was + 2 && l.alien[kBackstage] && g_bring.step == NotAsked);
+      l.alien[kBackstage] = 0; Order("{\"do\":\"bring\"}"); for (int i = 0; i < 30; i++) { step(0.03); l.alien[kBackstage] = 1; } Check("bring: but not for ever", placed == was + 8 && said("went back out of the level at once")); l.alien[kBackstage] = 0; placed = was; }
     l.Act(65); Order("{\"do\":\"bring\"}"); step(0.3); const int in = placed; l.Act(56); step(0.1); Check("bring: it waits for the end of an attack", in == 5 && placed == 6); l.Act(kPlaysClip); Order("{\"do\":\"bring\"}"); step(0.2); g_bring.since = GetTickCount() - 6000; step(0.05);
     Check("bring: not out of a scene", placed == 6 && g_bring.step == NotAsked && said("in a scene of the level")); l.Act(56); l.alien[kCrouched] = 1; stands = 0; Order("{\"do\":\"bring\"}"); step(0.2); Check("bring: from a vent it stands up", placed == 7 && stands == 1 && !l.alien[kCrouched]);
     body[kBodyReady] = 0; Order("{\"do\":\"bring\"}"); step(0.2); const bool waits = g_bring.step == Moves; body[kBodyReady] = 1; step(0.05); Check("bring: it waits until its body is ready", waits && placed == 8);
@@ -369,7 +376,7 @@ static void RealGame(const char* path) {
     { // bringing it: the parts that run without a whole level
         ours(0x391B00, (void*)static_cast<void(__fastcall*)(void*, void*, int)>([](void*, void*, int) {})); At<uint16_t>(l.alien.data(), kBackstageMove) = 0x101; l.alien[kBackstage] = 1;
         Call<void>(kNotLeaving, l.alien.data()); Call<void>(kSetBackstage, l.alien.data(), 0); Check("  its own code: it comes back into the level", !l.alien[kBackstage] && !At<uint16_t>(l.alien.data(), kBackstageMove));
-        Call<void>(kPlace[Settle].at, nullptr); Check("  its own code: the pass over the bodies runs from where it was moved to", true);
+        xray_settled = 0; Call<void>(kPlace[Settle].at, nullptr); Check("  its own code: the pass over the bodies runs from where it was moved to, and the X-ray may take a battery after it", xray_settled == 1);
     }
     { // its own action takes our order for a clip apart
         std::vector<uint8_t> a(0x200); ClipOrder o{}; o.set = kAlienClips.name; o.clip = kJumpUp.name; o.last = 40; o.times = 1; o.speed = 1; o.flags[0] = kGravity | kCollision | kStays; o.flags[1] = kNoIk | kNoFootIk;

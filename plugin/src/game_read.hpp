@@ -96,6 +96,10 @@ inline bool Guarded(Part part, const uint8_t* base, const Build& b, Now& n) {
 inline bool Fine(double v) { return std::isfinite(v) && std::fabs(v) < 1e9; }
 } // namespace detail
 
+inline bool IsAlien(const uint8_t* c) {
+    __try { const auto* kind = detail::Ptr(c, 0x64); return kind && detail::At<int>(kind, 4) == detail::kAlienClass; } __except (EXCEPTION_EXECUTE_HANDLER) { return false; }
+}
+
 inline Now Read(const uint8_t* base, const Build& b) {
     Now n;
     if (!detail::Guarded(detail::ReadLevel, base, b, n) || !detail::Fine(n.time) || !detail::Fine(n.speed)) n = Now{};

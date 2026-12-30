@@ -264,6 +264,7 @@ void InputFrame(float screen_width, bool announce) {
 }
 
 bool ShowAll() { return g_all; }
+bool WindowsHaveInput() { return g_active; }
 
 void SetCursorShape(const std::string& type) {
     static const struct { const char* name; LPCWSTR id; } kShapes[]{

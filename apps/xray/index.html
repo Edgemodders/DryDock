@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' drydock://ui; style-src 'self' 'unsafe-inline' drydock://theme">
+<title>X-ray</title>
+<script src="drydock://ui/drydock-ui.js"></script>
+<style>
+.row { display: flex; gap: 8px; align-items: center; margin-top: 8px; } .row:first-child { margin-top: 0; } .row > dd-button, .row > dd-select { flex: 1 1 0; } .row > dd-button.small { flex: 0 0 auto; } .row > span { flex: 0 0 96px; color: var(--dd-dim); }
+p { margin: 0; color: var(--dd-dim); font-size: 13px; line-height: 1.4; } p + .row, .row + p, dd-readout + dd-meter { margin-top: 8px; } #problem, #taken { color: var(--dd-warn); }
+</style>
+<dd-window title="X-ray">
+  <p>Shows the Alien's outline and bones through walls, while it is out of the vents. Everything else goes dark.</p>
+  <p id="problem" hidden></p>
+  <div class="row"><dd-button data-set='{"enabled":false}'>Off</dd-button><dd-button data-set='{"enabled":true}'>On</dd-button></div>
+  <dd-panel label="Now">
+    <dd-readout id="now" label="X-ray"></dd-readout>
+    <dd-readout id="spare" label="Batteries you carry"></dd-readout>
+    <dd-readout id="left" label="Left in this one"></dd-readout>
+    <dd-meter id="charge"></dd-meter>
+    <div class="row"><dd-button id="look">Look for 5 seconds</dd-button></div>
+  </dd-panel>
+  <dd-panel label="The button">
+    <div class="row"><span>Keyboard</span><dd-button id="key" title="Press this, then the key you want"></dd-button><dd-button class="small" data-set='{"key":0}'>None</dd-button></div>
+    <div class="row"><span>Controller</span><dd-button id="pad" title="Press this, then the button you want"></dd-button><dd-button class="small" data-set='{"pad":0}'>None</dd-button></div>
+    <div class="row"><span>It shows</span><dd-button data-set='{"hold":true}'>While held</dd-button><dd-button data-set='{"hold":false}'>On and off</dd-button></div>
+    <p id="taken" hidden></p>
+  </dd-panel>
+  <dd-panel label="Batteries">
+    <div class="row"><span>It uses</span><dd-button data-set='{"free":false}'>Flashlight's</dd-button><dd-button data-set='{"free":true}'>Nothing</dd-button></div>
+    <div class="row"><span>One lasts</span><dd-select id="seconds" aria-label="One battery lasts"></dd-select></div>
+  </dd-panel>
+</dd-window>
+<script src="app.js"></script>
+</html>

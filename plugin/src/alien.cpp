@@ -117,9 +117,7 @@ const uint8_t* Player() {
     } __except (EXCEPTION_EXECUTE_HANDLER) { return nullptr; }
 }
 
-bool IsAlien(const uint8_t* c) {
-    __try { const auto* kind = Ptr(c, 0x64); return kind && game::detail::At<int>(kind, 4) == game::detail::kAlienClass; } __except (EXCEPTION_EXECUTE_HANDLER) { return false; }
-}
+using game::IsAlien;
 
 bool Look(const uint8_t* c, const uint8_t* player, Seen& s) {
     using game::detail::At;
@@ -282,8 +280,8 @@ void Jump(uint8_t* c, Seen& s, double now, bool fights) {
 
 // ---- Bringing the Alien to the player. If the level has none yet, its scripts are asked for the one they have. All under g_mutex.
 constexpr uint32_t kFacing = 0x174, kBody = 0x60, kBodies = 0x1307A48, kBodySize = 0xB0, kBodyReady = 0xA8; constexpr int kMostBodies = 18; // facing: ahead is (sin, 0, cos). The bodies: one for each character, which is the first thing in it
-enum { NotAsked, Wanted, Searches, Comes, Moves }; // wanted: no Alien yet. looks: for a free place. comes: back into the level. moves: to that place
-struct { int step = NotAsked, way = 0; bool down = false, floor = false; DWORD since = 0; double began = 0, asked = 0; const void* who = nullptr; uint32_t ray = kNoRay; cling::V from, to, spot; int tried = 0; const void* asked_of[24]{}; } g_bring;
+enum { NotAsked, Wanted, Searches, Comes, Moves, Stays }; // wanted: no Alien yet. searches: for a free place. comes: back into the level. moves: to that place. stays: it is there, but one that was hidden may go straight back out of the level
+struct { int step = NotAsked, way = 0; bool down = false, floor = false; DWORD since = 0; double began = 0, asked = 0; const void* who = nullptr; uint32_t ray = kNoRay; cling::V from, to, spot; int tried = 0, again = 0; double until = 0; const void* asked_of[24]{}; } g_bring;
 char g_said[120] = ""; // the last word about it, for the page
 constexpr float kWays[] = {0, 0.6f, -0.6f, 1.2f, -1.2f, 2.1f, -2.1f, 3.1416f}, kAhead = 6, kRoomBehind = 1.2f, kNearest = 2.5f, kChest = 1; // it is to stand 6 m ahead, or nearer, or more to a side
 
@@ -318,6 +316,12 @@ void FindPlace(const uint8_t* player, double now) { // each frame, for the playe
 void Bring(uint8_t* c, const Seen& s) { // each frame, for each Alien
     auto& b = g_bring; if (b.step == NotAsked) return;
     if (b.step == Wanted) { b.who = c; b.way = 0; b.down = false; b.step = Searches; b.since = GetTickCount(); return; }
+    if (b.who == c && b.step == Stays) {
+        if (g_now >= b.until) return EndBring(nullptr);
+        if (!s.backstage) return;
+        if (b.again++ >= 5) return EndBring("it went back out of the level at once: try again");
+        b.step = Comes; b.since = GetTickCount();
+    }
     if (b.who != c || b.step != Comes) return;
     if (!s.backstage && std::find(std::begin(kOnFoot), std::end(kOnFoot), s.action) == std::end(kOnFoot) && !s.vent && GetTickCount() - b.since < 5000) return; // not in the middle of a leap or an attack
     if (s.action == kPlaysClip && !s.backstage) return EndBring("it is in a scene of the level: try again later");
@@ -413,7 +417,7 @@ void Orders(uint8_t* c) { // for each Alien, each frame, on the game's thread
     if (!Look(c, player, s)) return;
     const double now = At<double>(g_base, g_build->clock);
     std::scoped_lock _{g_mutex};
-    if (now < g_now) { g_until = 0; for (auto& p : g_crawlers) p = nullptr; LetGo(); g_jump = {}; if (g_bring.step) EndBring("a load ended it"); g_bring.ray = kNoRay; g_watch = g_away_since = g_forget_until = 0; } // another level, or a save was loaded: its characters are new
+    if (now < g_now) { g_until = 0; for (auto& p : g_crawlers) p = nullptr; LetGo(); g_jump = {}; if (g_bring.step) EndBring(g_bring.step == Stays ? nullptr : "a load ended it"); g_bring.ray = kNoRay; g_watch = g_away_since = g_forget_until = 0; } // another level, or a save was loaded: its characters are new
     g_now = now;
     if (g_on && g_until && now >= g_until) { g_on = false; Log("alien: its time is up"); }
     if (g_forget) { g_forget = false; g_forget_until = now + 0.1; }
@@ -560,16 +564,18 @@ void __fastcall OurWhere(uint8_t* animation, void* edx, int pose) { // in the mi
 void __fastcall OurDraw(uint8_t* animation, void* edx) {
     reinterpret_cast<void(__fastcall*)(void*, void*)>(g_before[Draw])(animation, edx);
     if (g_moved == animation) { std::memcpy(&At<float>(animation, kDrawAt), g_real, 16); std::memcpy(&At<float>(animation, kDrawTurn), g_real + 4, 16); g_moved = nullptr; }
+    if (XrayWatches() && IsAlien(animation - kAnimation)) XrayDrawn(animation - kAnimation);
 }
 // The end of the game's pass over the bodies, on the thread of the level's scripts. Here the game itself puts back who fell out of the world.
 void __cdecl OurSettle() {
     reinterpret_cast<void(__cdecl*)()>(g_before[Settle])();
+    XraySettle();
     std::scoped_lock _{g_mutex}; auto& b = g_bring;
     if (b.step == Wanted) WakeOne();
     else if (b.step == Moves) {
-        if (PutThere(const_cast<uint8_t*>(static_cast<const uint8_t*>(b.who)), b.spot)) { g_watch = g_now + 40; EndBring("it is here"); }
+        if (PutThere(const_cast<uint8_t*>(static_cast<const uint8_t*>(b.who)), b.spot)) { g_watch = g_now + 40; if (!b.again) { SayBring("it is here"); b.until = g_now + 2; } b.step = Stays; }
         else if (GetTickCount() - b.since > 5000) EndBring("it could not be moved: its body is not ready");
-    } else if (b.step != NotAsked && GetTickCount() - b.since > 15000) EndBring("it could not come: try again");
+    } else if (b.step != NotAsked && b.step != Stays && GetTickCount() - b.since > 15000) EndBring("it could not come: try again");
 }
 void* const kOurs[kHooks] = {(void*)&OurStep, (void*)&OurFeet, (void*)&OurSound, (void*)&OurSearch, (void*)&OurAmbush, (void*)&OurDraw, (void*)&OurNotice, (void*)&OurMatch, (void*)&OurSettle};
 } // namespace
@@ -592,6 +598,7 @@ void HookAlien(uint8_t* base, const game::Build* build) {
 }
 static void CallOff() { if (g_jump.step == Flies) g_jump.off = true; else g_jump.step = NoJump; } // one that has begun ends in a fall
 void AlienOff(const char* why) { g_problem = why; }
+bool AlienHooked() { return !g_problem; }
 
 // {"cmd":"alien","do":"crawl","seconds":10} (0: until told), "stand", "jump" with "seconds" (up to the ceiling, and crawl there), "away" (back into a vent), "bring" (in front of the player), "suspicious", "alerted", or "set" with "feet", "rustle", "safe", "rise", "where" (0 the floor, 1 the ceiling, 2 a wall), "notice" (0 all, 1 only what is heard or felt, 2 nothing of the player) and "androids" (it attacks them).
 void AlienOrder(const std::string& j) {
@@ -608,7 +615,7 @@ void AlienOrder(const std::string& j) {
         if (g_jump.step == Flies) return;
         g_jump = {}; g_jump.step = Waits; g_jump.seconds = seconds > 0 && seconds < 3600 ? seconds : 0; g_steps = g_rustles = g_again = 0;
     } else if (what == "stand" || what == "away") { std::scoped_lock _{g_mutex}; g_on = false; CallOff(); g_away = what == "away"; g_away_since = 0; }
-    else if (what == "bring") { std::scoped_lock _{g_mutex}; if (g_bring.step) return; const uint32_t ray = g_bring.ray; g_bring = {}; g_bring.ray = ray; g_bring.step = Wanted; g_bring.since = GetTickCount(); g_away = false; g_said[0] = 0; }
+    else if (what == "bring") { std::scoped_lock _{g_mutex}; if (g_bring.step != NotAsked && g_bring.step != Stays) return; const uint32_t ray = g_bring.ray; g_bring = {}; g_bring.ray = ray; g_bring.step = Wanted; g_bring.since = GetTickCount(); g_away = false; g_said[0] = 0; }
     else if (what == "suspicious") g_sense = 1;
     else if (what == "alerted") g_sense = 2;
     else if (what == "set") { g_feet = std::clamp(int(json::Number(j, "feet", g_feet)), int(AsAlways), int(Never)); g_rustle = json::Bool(j, "rustle", g_rustle); g_safe = json::Bool(j, "safe", g_safe); g_rise = json::Bool(j, "rise", g_rise); g_where = std::clamp(int(json::Number(j, "where", g_where)), int(cling::Floor), int(cling::Wall));
@@ -633,7 +640,7 @@ void AlienFrame() {
     const DWORD now = GetTickCount();
     if (now - last < 250 || !HostConnected()) return;
     Seen s; bool on, bring; double left; int jump; char said[120];
-    { std::scoped_lock _{g_mutex}; if (g_seen.there && now - g_seen_at < 1500) s = g_seen; on = g_on; jump = g_jump.step; bring = g_bring.step != NotAsked; strcpy_s(said, g_said); left = !g_on ? 0 : g_until ? g_until - g_now : g_seconds; }
+    { std::scoped_lock _{g_mutex}; if (g_seen.there && now - g_seen_at < 1500) s = g_seen; on = g_on; jump = g_jump.step; bring = g_bring.step != NotAsked && g_bring.step != Stays; strcpy_s(said, g_said); left = !g_on ? 0 : g_until ? g_until - g_now : g_seconds; }
     if (!g_news.exchange(false) && !s.there && !was) return; // nothing new, and no Alien
     last = now; was = s.there;
     const char* problem = g_problem; const auto yes = [](bool b) { return b ? "true" : "false"; };

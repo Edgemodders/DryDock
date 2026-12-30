@@ -85,7 +85,7 @@ Guesses: how it looks, lamps and pipes it goes through, and whether its hit boxe
 
 Guesses until seen in the game: how the jump looks, whether the action lets it finish, and that `ActionBreakout` is the run to the nearest vent.
 
-## The Alien against androids, and seeing it through walls (read on 2026-12-29; the androids are built, the X-ray is not)
+## The Alien against androids, and seeing it through walls (read on 2026-12-29 and 30; both are built)
 
 **Who is whose enemy** is a table: the game's globals (`0x12F0C88`), then `+0x34`: one number for each of nine groups, with a bit for each group that is its enemy. 0 neutral, 1 player, 2 the player's allies, 3 Alien, 4 androids, 5 civilians, 6 security, 7 dead, 8 as good as dead. A character's group is at `+0x2E4`.
 
@@ -95,21 +95,27 @@ Guesses until seen in the game: how the jump looks, whether the action lets it f
 - **A rule in the code:** `0x37A800` always says yes when an android (class 2, or 7 the heavy one) asks about an Alien or a facehugger (class 1, 5). It is used where characters sense each other.
 - **The table alone is not enough:** the Alien would hunt androids and never strike. To pick an attack, `0x2E3960` says what the target is: 1 the player, 4 an android, 5 other people, 8 an Alien. `0x2D5DC0` then takes only attacks for just that number (`+0x0C` in each attack of 0x84 bytes), and the Alien has them for 1 and 5. So with the switch on, we tell `0x2D5DC0` 5 instead of 4, when it is the Alien that asks (attack search `+4`, then `+0x128`: the character).
 - **The tree does not mind:** `alien_target_is_npc` goes to any enemy that is not the player and attacks when an attack fits. The victim's action (`0x275F10`) takes the clip above for everybody but the player.
+- **Seen in the real game** (2026-12-30): it goes for androids and attacks them, and the animation looks right.
 - Not known: whether an android dies of the attack, and what it does meanwhile. `0x2D47D0`, called from three places in the attack code, only takes targets of class 3, 4, 6 and 9, so no androids; we do not know what for. Androids that a level marks as showroom dummies (flag `0x17`) never die.
 
-**Bringing the Alien somewhere** (`Bring`, `OurSettle` and `WakeOne` in `plugin/src/alien.cpp`; not yet seen in the real game):
+**Bringing the Alien somewhere** (`Bring`, `OurSettle` and `WakeOne` in `plugin/src/alien.cpp`; seen in the real game for an Alien that was in the level):
 
 - **Out of hiding:** `0x38B140` (character; 0 or 1) says whether it is out of the level (`+0x2DA`), and `0x37A310` that it is not on its way there. When a save is loaded in which it is there, the game then calls `0x3C0220` on what its eighth virtual function answers. We do the same.
 - **To a place** (from OpenCAGE's `PLAYER_CHEATS.cpp`): `0x3ECCA0` with one of the 18 bodies at `0x1307A48` (0xB0 bytes each: the character, and `+0xA8` ready; the character has its number at `+0x60`), then `0x25BDD0` on its action. At the end of the pass over the bodies, `0x4031B0`, where the game does it itself.
+- **One that was hidden goes back:** in the game it was 6 m away for ten milliseconds, and then out of the level again (branch 9, then 31). Its tree was still on its way with an action for out there (76). So for two seconds we now bring it again. Not yet seen in the game.
 - **A new one** (from `AI_STATE.cpp` and `SCRIPT_DEBUG.cpp`): the scripts' manager (`0x134EF40`) has a list of parts, each with the places it is used in, each with its things. In every `XENOMORPH_NPC` there is a character thing; calling "spawn" on it (`0x5425A0`, with the scripts' lock) makes the Alien, if the thing is awake (bit 0 at `+4`). `+0xF0` says how far it is.
 - **Who is where:** every campaign level with androids also has an Alien in its scripts. Most androids are in the Android Lab (41), the reactor (41), Comms (26) and the shopping centre (15).
 - The Alien in `BACKSTAGEPLAYERDETECTION`, which nearly every level has, belongs to the level's roaming script (`AMB_01_SCRIPT`), which also places the roaming androids. So it is most likely the one that hunts you between the missions' own scenes. Not known: at which moments of a mission it is awake, and whether it can be spawned early.
 
-**The Alien's bones** (from OpenCAGE's `ANIM_DEBUG.cpp`): the last of eight poses at `+0x620` in the character; in it the rig (`+0`), and the bones relative to the character (`+0x10`, 48 bytes each: place, turn, size; `+0x28` says that they are up to date). The rig has each bone's parent (`+0x0C`, two bytes each) and their number (`+0x1C`). `+0x400` in the character puts them into the world.
+**The Alien's bones** (from OpenCAGE's `ANIM_DEBUG.cpp`): the last of eight poses at `+0x620` in the character; in it the rig (`+0`), and the bones relative to the character (`+0x10`, 48 bytes each: place, turn, size; `+0x28` says that they are up to date). The rig has each bone's parent (`+0x0C`, two bytes each) and their number (`+0x1C`). `+0x400` in the character puts them into the world; the last animation step makes it from the place we may have changed, so the bones follow the Alien onto a ceiling. When `+0x28` is 0, the bones from their parents (`+0x04`, good when `+0x29` is set) have to be put together. The Alien has 127 bones. Their names and rest are in `ANIMATION.PAK` (`SKELE\SK\4020659628`), and their parents are in `plugin/src/xray_body.hpp`.
 
 **The camera** (from `DEBUG_MARKER.cpp`): `0x13583A0 + 0xE660`, then `+8`: view and projection, sixteen numbers each.
 
-**Behind a wall it may stand still:** `0x292600` says for each layer of a character's animation whether it runs. For one out of sight (byte `+0x1B4` of the character is 0) it says no, and then the bones are not made anew. So while the X-ray is on, it has to say yes for the Alien.
+**Behind a wall it may stand still:** `0x292600` says for each layer of a character's animation whether it runs. For one out of sight (byte `+0x1B4` of the character is 0) it says no, and then the bones are not made anew. So while the X-ray is on, it has to say yes for the Alien: `OurRuns` in `plugin/src/xray.cpp` (`this` = the character `+0x3F0`; layer, where to put the weight; 0 means that it runs).
+
+**The flashlight's batteries:** the globals have every kind of thing at `+0x40` and what the player has at `+0x44`. `0x3A19C0` (on the first; `torch_battery`, 0) finds the kind, `0x37F360` (on the second; the kind) counts, and `0x38DEA0` (the kind, 1) takes one, as the level's scripts do in `0x1975A0`. The charge in the torch itself (`+0x3D20` in what the player has) is written anew by the scripts each frame (`0x197490`), so changing it does nothing.
+
+**A battery that is taken:** `0x38DEA0` answers yes only when it was the last one, so we count again instead.
 
 ## Checked, and not
 

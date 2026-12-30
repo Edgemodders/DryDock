@@ -13,6 +13,7 @@ New: Telemetry shows your level, health, stance and light, and how close the Ali
 New: Alien changes how it hunts, hears and sees, with ready-made styles to start from
 New: Resources, Ammo and Weapons change loot, endless ammo, and what each weapon does
 New: Challenges gives you more time or points in the survivor challenges
+New: X-ray shows the Alien's bones through walls while you hold a button, for a flashlight battery
 New: MUTHUR, an assistant in the game that writes, runs and fixes mods with you
 New: the Mod Manager turns mods on and off and shows what went wrong
 New: a switch that keeps the game from saving while you try something out
@@ -38,7 +39,8 @@ The first version, and a preview: things can still change between versions. The 
 - **Alien**, for how it behaves: how close it stays, how long it hunts, its senses, eyes, body and habits, what each difficulty adds, and its behaviour trees step by step. With styles to start from, such as Breathing room and Relentless.
 - **Resources**, **Ammo** and **Weapons**: how much the station hides and you can carry, endless ammo for the weapons you pick, and what each weapon does.
 - **Challenges**, for the survivor challenges: set each objective's score and how long until it has run down, give all of them more time, or stop the countdown.
-- These five change the game's files, from the next start. DryDock keeps the originals, and **Put originals back** undoes everything.
+- **X-ray**: hold a button, and the Alien's outline and bones show in green through walls, while it is out of the vents. It runs on your flashlight's batteries. You choose the key, the controller button and how long a battery lasts. Steam release only.
+- Alien, Resources, Ammo, Weapons and Challenges change the game's files, from the next start. DryDock keeps the originals, and **Put originals back** undoes everything.
 - **MUTHUR**, an assistant in the game: it writes, runs and fixes mods with you. It works with Claude and your own key, or with OpenCode's free models. You allow each change, and can undo it. Original Effect types its answers out letter by letter, as on the ship's own terminal.
 - **Test Bench**, for people who test and build mods: buttons that make the Alien crawl with silent footsteps, stand up, or notice you. It crawls on the floor, and as a first try on the ceiling or a wall. It can also jump up to the ceiling, be brought to you, or be sent away. You can go unnoticed, or only be heard. It can be made to attack androids, too. It gets up by itself when it attacks. It changes no files, and works in the Steam release only.
 - The **Mod Manager** turns mods on and off, opens their windows, shows what went wrong and where, reads their log, and removes them.

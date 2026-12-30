@@ -40,6 +40,8 @@ jobs:
         run: .\plugin\build\saves_test.exe
       - name: Test the orders for the Alien
         run: .\plugin\build\alien_test.exe
+      - name: Test the X-ray (drawn by Windows' software graphics card)
+        run: .\plugin\build\xray_test.exe
       - name: Test the host
         run: node --test
         working-directory: host
@@ -50,6 +52,8 @@ jobs:
           node ..\tests\mods.mjs $env:RUNNER_TEMP\mods
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           node ..\tests\bench.mjs $env:RUNNER_TEMP\bench
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          node ..\tests\xray.mjs $env:RUNNER_TEMP\xray
         working-directory: host
       - name: Check the Nexus page's text
         run: node tools/release/check-bbcode.mjs nexus/description.bbcode

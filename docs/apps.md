@@ -47,7 +47,7 @@ For a drop-down menu, use `dd-select` and not a page's own `<select>`, whose lis
 
 | Call | What it does |
 |---|---|
-| `drydock.on(fn)` | Calls `fn` with every message below. The newest `state`, `window`, `game`, `saves` and `alien` come at once |
+| `drydock.on(fn)` | Calls `fn` with every message below. The newest `state`, `window`, `game`, `saves`, `alien` and `xray` come at once |
 | `drydock.state()` | The same as the `state` message, when you ask |
 | `drydock.send(data)` | Sends something to this app's own Node mod |
 | `drydock.close()` | Closes the window |
@@ -65,6 +65,7 @@ For a drop-down menu, use `dd-select` and not a page's own `<select>`, whose lis
 | `{ event: 'window', pinned, rolled }` | This window was pinned or let go, rolled up or down |
 | `{ event: 'saves', saves }` | The switch that keeps the game from saving: `held` (nothing is written now), `wanted`, `kept` (how many saves were kept back), `last` and `problem` (why there is no switch, or empty). `null` without the game |
 | `{ event: 'alien', alien }` | The orders of the Test Bench: `on`, `left` (seconds), `feet`, `rustle`, `safe`, `rise`, `notice` (what others notice of the player: 0 all, 1 only what they hear or feel, 2 nothing), `androids` (whether it attacks them), `where` (0 floor, 1 ceiling, 2 wall), `high` (how far it is on its way there, 0 to 1), `jump` (1 waits to jump up, 2 in the air), `bring` (it is being brought to the player) and `said` (what came of it), `problem`, and `here` with what the Alien does now. `null` without the game |
+| `{ event: 'xray', set, xray }` | For built-in apps. `set`: what the player chose for the X-ray: `enabled`, `key` (a Windows key code, 0 none), `pad` (XInput's buttons, 0 none), `hold`, `seconds` (one battery) and `free`. `xray`: `on`, `none` (pressed without a battery), `charge` (0 to 1), `batteries` (-1: not known), `aliens`, `listens` (`key`, `pad` or nothing), `heardKey`, `heardPad` and `problem`; null without a game |
 | `{ event: 'theme', id, css }` | Another theme. The UI kit uses it for you |
 
 ## What the game tells
