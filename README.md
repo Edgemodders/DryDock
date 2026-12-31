@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/brand/banner.png" alt="DryDock: live windows, apps and themes over Alien: Isolation, built from ordinary web pages." width="100%">
+  <img src="docs/assets/brand/banner.png" alt="DryDock: A new modding platform and windowing system on top of the game. Build AI assisted apps, widgets and mods easily!" width="100%">
 </p>
 
 <p align="center">
