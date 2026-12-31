@@ -1,7 +1,7 @@
 'use strict';
 const el = (tag, text) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; return e; };
 const $ = (id) => document.getElementById(id);
-const CLOSED = [190, 44], WIDE = [250, 44], OPEN = [440, 720];
+const CLOSED = [190, 44], WIDE = [250, 44], OPEN = [440, 720], TALL = [440, 840]; // TALL: with word of a new version
 let theme = '', blink = true;
 let saves = null, sure = false; // saves: what the game last said about the switch that keeps it from saving
 
@@ -10,7 +10,7 @@ function show(open) {
   $('toggle').toggleAttribute('active', open); $('toggle').setAttribute('aria-expanded', open);
   size();
 }
-const size = () => drydock.resize(...(!$('panel').hidden ? OPEN : saves?.held ? WIDE : CLOSED));
+const size = () => drydock.resize(...(!$('panel').hidden ? ($('update').hidden ? OPEN : TALL) : saves?.held ? WIDE : CLOSED));
 $('toggle').onclick = () => show($('panel').hidden);
 document.querySelector('.grip').onpointerdown = (e) => { if (e.button === 0) drydock.drag(); };
 
@@ -63,7 +63,30 @@ $('hold').onclick = () => {
   sure = false; drydock.apps.holdSaves(!on);
 };
 
+// A newer DryDock: told here, fetched when the player says so, and put in once the game is closed.
+const MB = (n) => Math.round(n / 1048576);
+let loadDoes = 'load';
+function drawUpdate(u) {
+  const there = !!u && u.state !== 'none', ready = u?.state === 'ready', busy = u?.state === 'loading' || u?.state === 'unpacking';
+  if ($('update').hidden !== !there) { $('update').hidden = !there; size(); }
+  $('new').hidden = !there || ready;
+  if (!there) return;
+  $('news').className = u.problem ? 'wrong' : '';
+  $('news').textContent = (u.problem ? `${u.problem} ` : '') + (ready ? `DryDock ${u.version} is ready. It goes in when you close the game.`
+    : u.state === 'unpacking' ? `Unpacking DryDock ${u.version}.`
+    : busy ? `Fetching DryDock ${u.version}: ${MB(u.done)} of ${MB(u.size)} MB. You can play on.`
+    : `DryDock ${u.version} is out (${MB(u.size)} MB).${u.hand === 'vortex' ? ' Vortex looks after your files, so update it there.' : u.hand ? ' Its page has the download.' : u.problem ? '' : ' Your settings and apps stay.'}`);
+  $('far').hidden = !busy; $('far').setAttribute('value', u.state === 'unpacking' ? 100 : (100 * u.done) / u.size);
+  $('load').hidden = !!u.hand; $('page').hidden = busy;
+  loadDoes = busy || ready ? 'drop' : 'load';
+  $('load').textContent = busy ? 'Stop' : ready ? 'Not now' : u.problem ? 'Try again' : 'Update';
+  $('load').toggleAttribute('active', loadDoes === 'load');
+}
+$('load').onclick = () => drydock.apps.update(loadDoes);
+$('page').onclick = () => drydock.apps.update('page');
+
 drydock.on((m) => {
+  if (m.event === 'update') drawUpdate(m.update);
   if (m.event === 'saves') { saves = m.saves; drawSaves(); }
   if (m.event === 'shown') $('key').textContent = m.input ? '' : 'F10'; // the button works once the windows have the mouse
   if (m.event === 'state' && (m.state.theme !== theme || m.state.blink !== blink)) { ({ theme, blink } = m.state); draw(); }

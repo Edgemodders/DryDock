@@ -55,6 +55,7 @@ The button at the bottom left, and the panel above it. Everything else starts he
 2. **Open** and **Close** beside an app do just that. A mod that is off is not in the list; turn it on in the [Mod Manager](#manager).
 3. Under **Theme**, pick how all windows look. The MUTHUR theme also has a switch for its blinking lamps.
 4. Under **Saving**, **Stop saving** keeps the game from writing saves, so you can try something out. [Read this first](tuning.html#try-it-without-risking-your-campaign).
+5. A small mark on the button means that a new version of DryDock is out. The panel then has **Update** at the top. [How updating works](install.html#new-versions).
 
 Drag the button by its striped grip if it is in the way.
 

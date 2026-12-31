@@ -11,6 +11,10 @@ Use
   F10 gives the mouse and keyboard to DryDock's windows, and F10 again gives them back.
   The game is not paused meanwhile.
 
+New versions
+  DryDock looks for one on GitHub once a day and tells you. It updates only when you press
+  Update, after you close the game. To turn that off, use the icon beside the clock.
+
 Remove
   1. If you changed something in the Alien, Resources, Ammo, Weapons or Challenges app,
      press "Put originals back" there first.

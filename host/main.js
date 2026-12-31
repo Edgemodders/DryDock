@@ -15,6 +15,7 @@ const { Mods } = require('./mods');
 const { Files, findGame } = require('./files');
 const makeDesk = require('./desk');
 const replaceFile = require('./replace');
+const { Updates } = fs.existsSync(path.join(__dirname, 'update.js')) ? require('./update') : {}; // not in the download from Nexus Mods
 
 const VERSION = require('./package.json').version;
 const ROOT = path.join(__dirname, '..');
@@ -91,7 +92,7 @@ const link = new Link(process.env.DRYDOCK_PIPE || '\\\\.\\pipe\\drydock-overlay'
 const state = () => ({ version: VERSION, connected: link.connected, screen, stats, theme: themeId(), blink: blink(), pictures: gpu ? 'gpu' : 'plain' });
 const sendState = () => { toAll({ event: 'state', state: state() }); };
 let game = null; // what the game last said it is doing
-function setGame(g) { game = g; toAll({ event: 'game', game }); mods.setGame(game); }
+function setGame(g) { game = g; toAll({ event: 'game', game }); mods.setGame(game); if (unsaid.length) sayNews(); }
 
 // ---------- Node mods ----------
 let fresh = []; // log lines the windows have not been sent yet
@@ -143,6 +144,24 @@ const tellXray = () => link.json({ cmd: 'xray', do: 'set', ...xrayNow().set });
 let scoresHeld = false;
 function holdScores() { if (!scoresHeld && link.connected && files.changed()) { scoresHeld = true; link.json({ cmd: 'scores' }); } }
 const appsChanged = () => setImmediate(() => { toAll({ event: 'apps' }); tray?.refresh(); });
+
+// A newer DryDock (update.js). Only a DryDock that came as a download looks for one; tests bring their own GitHub.
+const standIn = process.env.DRYDOCK_DATA && /^http:\/\/127\.0\.0\.1:\d+\/$/.exec(process.env.DRYDOCK_RELEASES)?.[0];
+let updates = null, comeBack = false, unsaid = []; // unsaid: news for the player while the game is still starting
+if (Updates && !windowed && app.isPackaged && (standIn || !process.env.DRYDOCK_DATA)) {
+  const folder = path.join(ROOT, '..', '..', '..', '..'); // <game>/scripts/DryDock/host/resources
+  settings.updates = { ...settings.updates };
+  updates = new Updates({
+    version: VERSION, folder: path.join(DATA, 'update'), game: ['AI.exe', 'scripts/DryDock.asi', 'scripts/DryDock/host/DryDock.exe'].every((f) => fs.existsSync(path.join(folder, f))) ? folder : null, standIn,
+    saved: settings.updates, save: saveSettings, fetch: (...a) => net.fetch(...a), log, onChange: () => { toBuiltin(updateNow()); tray?.refresh(); },
+    tell: (title, text, tone) => { unsaid.push({ from: 'DryDock', title, text, tone, seconds: 12 }); sayNews(); },
+  });
+}
+const updateNow = () => ({ event: 'update', update: updates && { ...updates.now(), connected: link.connected } });
+function sayNews() {
+  if (link.connected ? !['menu', 'playing'].includes(game?.state) : fromGame) return; // nobody looks at a loading screen
+  for (const n of unsaid.splice(0)) if (link.connected) notice(n); else tray?.say(n.title, n.text);
+}
 
 // Short messages at the top of the screen, shown by an app of their own that is open only while there are any.
 const NOTICES = 'notices';
@@ -330,7 +349,7 @@ function openApp(a) {
     if (bad && !a.builtin) mods.log(a.id, level, `${message} (${String(sourceId).replace(`drydock://${a.id}.app/`, '')}:${lineNumber})`, w.talk); // its maker looks in the mods' log
   });
   page_.on('render-process-gone', (event, d) => { if (d.reason !== 'clean-exit') log(`[${a.id}] page stopped: ${d.reason}`); });
-  page_.on('did-finish-load', () => { page_.send('drydock', { event: 'state', state: state() }); page_.send('drydock', { event: 'game', game }); page_.send('drydock', { event: 'saves', saves }); page_.send('drydock', { event: 'alien', alien }); if (w.app.builtin) page_.send('drydock', xrayNow()); page_.send('drydock', about(w)); page_.send('drydock', { event: 'shown', ...shown }); if (w.app.id === NOTICES) sendNotices(w); if (link.connected) openInGame(w); });
+  page_.on('did-finish-load', () => { page_.send('drydock', { event: 'state', state: state() }); page_.send('drydock', { event: 'game', game }); page_.send('drydock', { event: 'saves', saves }); page_.send('drydock', { event: 'alien', alien }); if (w.app.builtin) { page_.send('drydock', xrayNow()); page_.send('drydock', updateNow()); } page_.send('drydock', about(w)); page_.send('drydock', { event: 'shown', ...shown }); if (w.app.id === NOTICES) sendNotices(w); if (link.connected) openInGame(w); });
   if (!windowed) {
     page_.setFrameRate(FPS);
     // The page must believe it has the keyboard, while Windows' own focus stays with the game.
@@ -363,9 +382,9 @@ link.on('connected', () => {
   tellXray();
   scoresHeld = false; holdScores();
   for (const w of windows.values()) openInGame(w);
-  sendState(); tray?.refresh();
+  sendState(); toBuiltin(updateNow()); tray?.refresh();
 });
-link.on('disconnected', () => { log('The game is gone'); gameSince = 0; files.soon(); screen = stats = drag = mouse = null; shown = { input: false, all: true }; toAll({ event: 'shown', ...shown }); waiting.clear(); release(() => true); setGame(null); setSaves(null); setAlien(null); setXray(null); sendState(); tray?.refresh(); if (fromGame) quitSoon(3000); });
+link.on('disconnected', () => { log('The game is gone'); gameSince = 0; files.soon(); screen = stats = drag = mouse = null; shown = { input: false, all: true }; toAll({ event: 'shown', ...shown }); waiting.clear(); release(() => true); setGame(null); setSaves(null); setAlien(null); setXray(null); sendState(); toBuiltin(updateNow()); tray?.refresh(); if (updates?.state === 'ready' && !fromGame) comeBack = true; if (fromGame || comeBack) quitSoon(3000); });
 link.on('problem', (e) => log(`Link: ${e.message}`));
 link.on('ready', () => {
   for (const [id, image] of [...waiting]) { if (!link.ready) break; waiting.delete(id); if (windows.has(id)) sendPicture(windows.get(id), image); }
@@ -395,7 +414,7 @@ link.on('message', (m) => {
     toAll({ event: 'shown', ...shown });
   } else if (m.event === 'shared-failed' && gpu) { gpu = false; log('Using plain pictures'); setImmediate(reopenAll); }
 });
-const quitSoon = (ms) => setTimeout(() => { if (!link.connected) app.quit(); }, ms); // unless the game is there again
+const quitSoon = (ms) => setTimeout(() => { if (!link.connected) app.quit(); else comeBack = false; }, ms); // unless the game is there again
 setInterval(() => link.json({ cmd: 'alive' }), 500).unref(); // without it the plugin gives the input back to the game
 setInterval(() => { const old = Date.now() - 2000; release((f) => f.at < old); }, 1000).unref(); // never keep a texture for ever
 
@@ -479,6 +498,9 @@ ipcMain.handle('drydock:apps:xray', builtin((order, o = {}) => {
   else if (order === 'show') link.json({ cmd: 'xray', do: 'show', seconds: Number.isFinite(o.seconds) ? o.seconds : 5 });
   else throw new Error('no such order');
 }));
+const update = { load: () => { updates.load(); }, drop: () => { updates.drop(); }, look: () => { updates.look(true); }, page: () => { shell.openExternal(updates.found?.page ?? `${SITE}changelog.html`); }, check: (on) => updates.setCheck(on === true),
+  now: () => { if (link.connected || updates.state !== 'ready') return false; comeBack = true; app.quit(); return true; } }; // the game is not running
+ipcMain.handle('drydock:apps:update', builtin((order, value) => { if (!updates || !Object.hasOwn(update, order)) throw new Error('no such order'); return update[order](value); }));
 ipcMain.handle('drydock:apps:blink', builtin((on) => setBlink(on === true)));
 
 function setOpen(id, open) {
@@ -508,11 +530,13 @@ app.whenReady().then(() => {
   for (const a of apps.values()) if (!a.hidden && (!only || only.includes(a.id))) startApp(a, !!only);
   if (windowed) return;
   tray = new TrayIcon({ Tray, Menu }, path.join(__dirname, 'icons', 'tray.ico'),
-    () => ({ version: VERSION, connected: link.connected, theme: themeId(), blink: blink(), themes: themes.list(), apps: [...apps.values()].filter((a) => a.window && !a.hidden && isOn(a)).map((a) => ({ id: a.id, name: a.name, open: !!windowOf(a.id) })) }),
-    { setOpen, setTheme, setBlink, openFolder: () => shell.openPath(DATA), openLog: () => shell.openPath(logFile), openSite: () => shell.openExternal(SITE), quit: () => app.quit() });
+    () => ({ version: VERSION, connected: link.connected, update: updates?.now(), theme: themeId(), blink: blink(), themes: themes.list(), apps: [...apps.values()].filter((a) => a.window && !a.hidden && isOn(a)).map((a) => ({ id: a.id, name: a.name, open: !!windowOf(a.id) })) }),
+    { setOpen, setTheme, setBlink, update, openFolder: () => shell.openPath(DATA), openLog: () => shell.openPath(logFile), openSite: () => shell.openExternal(SITE), quit: () => app.quit() });
   log('Waiting for the game');
   link.start();
-  if (fromGame) quitSoon(60_000); else if (!process.env.DRYDOCK_DATA) tray.say('DryDock is ready', 'Start the game. F10 opens the windows there.');
+  updates?.start();
+  if (fromGame) quitSoon(60_000); else if (!process.env.DRYDOCK_DATA && !process.argv.includes('--updated')) tray.say('DryDock is ready', 'Start the game. F10 opens the windows there.');
 });
-app.on('before-quit', () => { mods.stopAll(); link.stop(); });
+app.on('before-quit', () => { if (link.connected) updates = null; mods.stopAll(); link.stop(); });
+app.on('will-quit', () => { updates?.putIn(comeBack); }); // with the game still running, it waits for the next time
 app.on('window-all-closed', () => { if (windowed) app.quit(); }); // in the game, the host stays

@@ -65,6 +65,8 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           node release/package.mjs
         working-directory: tools
+      - name: Test that the download updates itself (a stand-in for GitHub's releases, and a made-up game)
+        run: node tests/update.mjs build/release/game $env:RUNNER_TEMP\update
       - name: Test MUTHUR (stand-ins for Claude, OpenCode and the game)
         run: node tests/muthur.mjs $env:RUNNER_TEMP\muthur
       - uses: actions/upload-artifact@v7

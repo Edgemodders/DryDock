@@ -60,11 +60,12 @@ Needs Visual Studio Build Tools 2022 with C++, and Node 22 or newer. Run `build.
 | `node tests\mods.mjs <empty folder>` | Node mods, notices, hot reload and the Mod Manager, with a made-up game. Needs no graphics card |
 | `node tests\bench.mjs <empty folder>` | The Test Bench: what each button asks for, and what the window shows, with a made-up game. Needs no graphics card |
 | `node tests\xray.mjs <empty folder>` | The same for the X-ray's window, and that the game is told what the player set. Needs no graphics card |
+| `node tests\update.mjs build\release\game <empty folder>` | The download updates itself: from the message to the new version running, with a stand-in for GitHub and a made-up game. Needs the download (below), but no graphics card or internet |
 | `node tests\apps.mjs <the game's folder> <empty folder>` | The Alien, Resources, Ammo, Weapons and Challenges apps on a copy of the real settings files: every value they use, and all originals back byte for byte. It only reads in the game's folder |
 | `cd tools`, `npm ci`, `node release\claude-sdk.mjs` | Puts Anthropic's SDK into MUTHUR. Without it, MUTHUR cannot use Claude in this copy; the download always has it |
 | `node tests\muthur.mjs <empty folder>` | MUTHUR from the first key to a running mod, with stand-ins for Claude, OpenCode and the game. Needs the SDK, but no graphics card, key or internet |
 | `node tools\nexus\check.mjs` | Tests the Nexus upload against a stand-in for Nexus |
-| `cd tools`, `npm ci`, `node release\package.mjs` | Builds the download, `build\release\DryDock-<version>.zip` |
+| `cd tools`, `npm ci`, `node release\package.mjs` | Builds the download, `build\release\DryDock-<version>.zip`, and the same without the updater for Nexus Mods, `-nexus.zip` |
 | `node tests\packaged.mjs build\release\game <empty folder>` | Checks that download: the plugin starts `DryDock.exe`, which closes after the game |
 | `host\node_modules\electron\dist\electron.exe tools\brand\render.cjs` | Draws the brand pictures and icons again |
 
@@ -75,7 +76,7 @@ Needs Visual Studio Build Tools 2022 with C++, and Node 22 or newer. Run `build.
 1. The version is in `host/package.json`, `plugin/src/drydock.hpp` and `ui/drydock-ui.js`; a test checks that they agree.
 2. In `docs/changelog.md`, rename **Unreleased** to `## <version> (<date>)` and add a short `<!-- nexus ... -->` summary (`tools/release/notes.mjs` says how).
 3. Name the version in the status line above and in `tools/brand/badges.json`, and draw the pictures again.
-4. Run every test above, and test in the real game. Then run the **Release** workflow with **Make a release** ticked. For Nexus, see [nexus/README.md](nexus/README.md).
+4. Run every test above, and test in the real game. Then run the **Release** workflow with **Make a release** ticked. From then on every DryDock out there offers the new version, within a day. For Nexus, see [nexus/README.md](nexus/README.md).
 
 ## Licence
 

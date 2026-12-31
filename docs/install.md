@@ -20,6 +20,22 @@ Drag a window by its title bar. A double-click on the bar rolls the window up to
 
 Click it to open and close apps, pick a theme, open the log or your own apps folder, or quit. Windows may hide it behind the small arrow; drag it out to keep it in view.
 
+## New versions
+
+DryDock looks on its [releases page](https://github.com/Edgemodders/DryDock/releases) once a day. When there is a new version, a message says so, and the DryDock button gets a small mark.
+
+1. Press the DryDock button, then **Update**. DryDock fetches the new version while you play on.
+2. Close the game. The new version goes in within a minute.
+3. Start the game again. A message says which version you have now.
+
+Your settings, your own apps, `drydock.ini` and other mods' files stay. If you use another `winmm.dll`, or took out `global.ini`, that stays as it is too. Nothing is put in unless the whole download is what GitHub lists, and if a file cannot be replaced, the old version is put back.
+
+**To turn it off,** click the icon beside the clock and untick **Look for new versions once a day**. You can also look at once there. GitHub sees your internet address, as with any website, and DryDock sends nothing else about you.
+
+- **It could not reach GitHub:** a firewall may be blocking `DryDock.exe`.
+- **You use Vortex:** DryDock only tells you, because Vortex looks after its files. Install the new version there.
+- **Something went wrong:** `%APPDATA%\drydock-host\update.log` says what. You can always extract the new zip over the old one, with the game closed.
+
 ## Other mods
 
 The game loads a few Windows files by name, and each name can belong to one mod only. DryDock's loader uses `winmm.dll`, which was free when we looked.

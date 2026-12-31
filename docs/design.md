@@ -34,6 +34,7 @@ Sizes are REDnode's, in lines, to show what "small" has to beat.
 | Mod Manager and log | 1,239 | One app: installed mods, on and off, details, log | Done |
 | AI assistant | REDagent, 1,900 | An app, MUTHUR: writes, runs and fixes mods with you | Done |
 | Settings files, originals kept | - | In the core, on a thread of its own. The Alien, Resources, Ammo, Weapons and Challenges apps use it | Done |
+| Updates | - | In the core: looks at GitHub's releases once a day, and puts a new version in after the game closes | Done, not used with a real release yet |
 | Mod Editor | 1,587 | An app: edit a mod's files in the game, with templates | Step 8 |
 | App hotkeys, saved window places | 291 + | Yes, small | Step 2 |
 
