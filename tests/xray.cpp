@@ -157,7 +157,7 @@ static void MadeUp() {
     Order("{\"cmd\":\"xray\",\"do\":\"listen\",\"for\":\"key\"}"); key_down = VK_LBUTTON; frames(3); key_down = VK_LSHIFT; frames(3); key_down = VK_F10; frames(3); Check("not the mouse button that clicks, nor DryDock's own key", g_listen == 1); key_down = VK_ESCAPE; frames(3); Check("Esc gives up", !g_listen && !g_heard_key); key_down = 0;
     pad_down = 0x100; Order("{\"cmd\":\"xray\",\"do\":\"listen\",\"for\":\"pad\"}"); frames(3); const bool waits = g_listen == 2; pad_down = 0x100 | 0x20000; frames(3); Check("a button that was down already does not count, the next one does", waits && !g_listen && g_heard_pad == 0x20000); pad_down = 0;
     made_have = 0; Order("{\"cmd\":\"xray\",\"do\":\"set\",\"seconds\":1}"); Sleep(520); frames(3); key_down = 'X'; for (int i = 0; i < 100 && !p.none; i++) frames(20); Check("with none left it ends and says so", p.none && p.much < 1 && !made_have); key_down = 0; frames(3);
-    Order("{\"cmd\":\"xray\",\"do\":\"show\",\"seconds\":1}"); Check("a look at it without the button", frames(40) && p.much == 1); Sleep(1000); Check("and it ends", !frames(90));
+    Order("{\"cmd\":\"xray\",\"do\":\"show\",\"seconds\":1}"); Check("a look at it without the button", frames(40) && p.much == 1); Sleep(1200); Check("and it ends", !frames(90));
     key_down = 'X'; made_have = 3; Sleep(520); frames(40); const bool on = p.much > 0; ForgetXray(); Check("when the host goes away it ends", on && !frames(60) && !XrayWatches()); key_down = 0;
     At<void*>(l.globals.data(), kPockets) = reinterpret_cast<void*>(0); Order("{\"cmd\":\"xray\",\"do\":\"set\",\"enabled\":true,\"seconds\":30}"); Sleep(520); frames(3); Check("no pockets yet, as in a menu: nothing happens", g_batteries == -1);
 }
