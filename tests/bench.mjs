@@ -4,7 +4,7 @@ import { spawn } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
-import { madeUpGame } from './made-up-game.mjs';
+import { leave, madeUpGame } from './made-up-game.mjs';
 const root = path.resolve(import.meta.dirname, '..'), out = path.resolve(process.argv[2]), theme = process.argv.find((a) => a.startsWith('theme='))?.slice(6), data = path.join(out, 'data'), pipe = `\\\\.\\pipe\\drydock-bench-${process.pid}`;
 const wait = (ms) => new Promise((r) => setTimeout(r, ms)), read = (f) => { try { return readFileSync(path.join(data, f), 'utf8'); } catch { return ''; } };
 let bad = 0; const check = (what, ok) => { console.log(`${ok ? 'PASS' : 'FAIL'} ${what}`); bad += !ok; };
@@ -70,4 +70,4 @@ tell({ on: true, left: 9.3, where: 0, high: 0, itself: true, downs: 2, stays: 1,
 await asks('off', "document.getElementById('crawls').click()", { enabled: false }); await asks('and on', "document.getElementById('crawls').click()", { enabled: true }); check('it is kept', JSON.stringify(JSON.parse(read('settings.json')).crawl) === '{"enabled":true,"seconds":15,"chance":80,"aware":0}');
 { const had = game.orders.length; await js("drydock.apps.setOn('alien', false)"); await soon('turned off in the Mod Manager, the Alien app changes nothing', () => game.orders.slice(had).some((o) => o.do === 'habit' && o.enabled === false)); }
 check('no page and nothing in the host reported a problem', !/\] (error|warning):|page stopped|TypeError|Uncaught/.test(read('host.log')));
-if (bad) console.log(`--- host\n${read('host.log')}`); clearTimeout(limit); host.kill(); console.log(bad ? 'FAILED' : 'ALL PASSED'); process.exit(bad ? 1 : 0);
+if (bad) console.log(`--- host\n${read('host.log')}`); clearTimeout(limit); await leave(host, bad);

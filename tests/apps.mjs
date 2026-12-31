@@ -5,7 +5,7 @@ import { copyFileSync, mkdirSync, readFileSync, readdirSync, writeFileSync } fro
 import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { createRequire } from 'node:module';
-import { madeUpGame } from './made-up-game.mjs';
+import { leave, madeUpGame } from './made-up-game.mjs';
 const root = path.resolve(import.meta.dirname, '..'), [from, out] = process.argv.slice(2, 4).map((p) => path.resolve(p)), theme = process.argv.find((a) => a.startsWith('theme='))?.slice(6);
 const need = createRequire(path.join(root, 'host', 'package.json')), electron = need('electron'), bml = need('./bml'), loot = need('./loot');
 const folder = path.join(out, 'game'), data = path.join(out, 'data'), pipe = `\\\\.\\pipe\\drydock-apps-${process.pid}`, LEVELS = ['TECH_HUB', 'HAB_AIRPORT'], DLC = path.join('PRODUCTION', 'DLC');
@@ -89,4 +89,4 @@ for (const id of Object.keys(SIZES)) await manager.js(`drydock.apps.originals('$
 await soon('all originals come back, byte for byte', () => !changed().length); if (bad) console.log(changed().slice(0, 10));
 check('no page and nothing in the host reported a problem', !problems.length && !/\] (error|warning):|page stopped|TypeError|Uncaught|Game files: (?!wrote)/.test(read('host.log')));
 if (bad) console.log(`--- host\n${read('host.log')}\n--- pages\n${problems.join('\n')}`);
-clearTimeout(limit); host.kill(); console.log(bad ? 'FAILED' : 'ALL PASSED'); process.exit(bad ? 1 : 0);
+clearTimeout(limit); await leave(host, bad);

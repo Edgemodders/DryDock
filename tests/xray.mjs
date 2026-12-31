@@ -5,7 +5,7 @@ import { spawn } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
-import { madeUpGame } from './made-up-game.mjs';
+import { leave, madeUpGame } from './made-up-game.mjs';
 const root = path.resolve(import.meta.dirname, '..'), out = path.resolve(process.argv[2]), theme = process.argv.find((a) => a.startsWith('theme='))?.slice(6), data = path.join(out, 'data'), pipe = `\\\\.\\pipe\\drydock-xray-${process.pid}`;
 const wait = (ms) => new Promise((r) => setTimeout(r, ms)), read = (f) => { try { return readFileSync(path.join(data, f), 'utf8'); } catch { return ''; } };
 let bad = 0; const check = (what, ok) => { console.log(`${ok ? 'PASS' : 'FAIL'} ${what}`); bad += !ok; };
@@ -48,4 +48,4 @@ check('it is kept', (() => { const x = JSON.parse(read('settings.json')).xray; r
 tell({ problem: 'This works in the Steam release only, so far.' }); await soon('when it cannot work, it says why', async () => /Steam release only/.test(await text('problem')) && !await hidden('problem'));
 check('an order that does not exist is refused', /no such order/.test(await js("drydock.apps.xray('explode').catch((e) => e.message)")));
 check('no page and nothing in the host reported a problem', !/\] (error|warning):|page stopped|TypeError|Uncaught/.test(read('host.log')));
-if (bad) console.log(`--- host\n${read('host.log')}`); clearTimeout(limit); host.kill(); console.log(bad ? 'FAILED' : 'ALL PASSED'); process.exit(bad ? 1 : 0);
+if (bad) console.log(`--- host\n${read('host.log')}`); clearTimeout(limit); await leave(host, bad);

@@ -3,6 +3,11 @@ import net from 'node:net';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+// Ends a test: the host first, and all of it. Node once hung on GitHub's build machine when it left with connections to the host's pages still open.
+export async function leave(host, bad) {
+  const gone = new Promise((r) => { host.once('exit', r); }); if (host.exitCode === null && host.signalCode === null) { host.kill(); await Promise.race([gone, wait(5000)]); }
+  await wait(300); console.log(bad ? 'FAILED' : 'ALL PASSED'); process.exit(bad ? 1 : 0);
+}
 export function madeUpGame(pipe, out) {
   const json = (o) => { const b = Buffer.from(JSON.stringify(o)), h = Buffer.alloc(8); h.writeUInt32LE(2, 0); h.writeUInt32LE(b.length, 4); return Buffer.concat([h, b]); };
   const windows = new Map(), pictures = new Map(); let socket;

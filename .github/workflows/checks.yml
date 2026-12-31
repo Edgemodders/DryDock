@@ -20,6 +20,7 @@ concurrency:
 jobs:
   checks:
     runs-on: windows-2022 # Visual Studio 2022's compiler, as on the dev PC
+    timeout-minutes: 15 # it takes about four
     defaults:
       run:
         shell: pwsh
@@ -50,11 +51,13 @@ jobs:
           npm ci
           if (-not (Test-Path node_modules\electron\dist\electron.exe)) { node node_modules\electron\install.js }
           node ..\tests\mods.mjs $env:RUNNER_TEMP\mods
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          node ..\tests\bench.mjs $env:RUNNER_TEMP\bench
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          node ..\tests\xray.mjs $env:RUNNER_TEMP\xray
         working-directory: host
+      - name: Test the Test Bench and the Alien app's Crawling page (made-up game)
+        timeout-minutes: 3
+        run: node tests/bench.mjs $env:RUNNER_TEMP\bench
+      - name: Test the X-ray's window (made-up game)
+        timeout-minutes: 3
+        run: node tests/xray.mjs $env:RUNNER_TEMP\xray
       - name: Check the Nexus page's text
         run: node tools/release/check-bbcode.mjs nexus/description.bbcode
       - name: Test the Nexus tool (against a stand-in; nothing reaches Nexus)
