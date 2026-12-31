@@ -78,4 +78,32 @@ inline Leaping LeapAt(float frame, float high) {
     return {v, much};
 }
 inline Spot Lift(const Spot& p, V lift) { return {p.at + Turn(p.turn, lift), p.turn}; }
+
+// The grab from the ceiling. In a vent, the game plays two clips from one place, one on the Alien and one on the player: it hangs 4 to 5 m up, where
+// nobody sees it, while the player looks up for a second or two; then it drops head first, and pulls the player up. Our Alien is on the ceiling already,
+// so it crawls over the player in that time and joins its clip at the drop. It hangs head down there as it does here, so only its hips have to meet.
+constexpr float kGrabLow = 2.4f, kHipsUp = 0.8f, kFall = 8; // the lowest ceiling for it; how high its hips are when it crawls; the frames after the drop in which they get to where the clip has them
+struct HeadAt { float frame, up; };
+struct Way { float drop, frames; V hips[int(kFall) + 1]; HeadAt head[8]; }; // hips: from the drop on, one for each frame. head: the player's, on the way up
+constexpr Way kGrabs[] = {
+    {32, 94, {{-0.06f, 2.99f, 0.65f}, {-0.12f, 2.8f, 0.74f}, {-0.11f, 2.58f, 0.79f}, {-0.11f, 2.54f, 0.78f}, {-0.12f, 2.44f, 0.75f}, {-0.14f, 2.3f, 0.71f}, {-0.16f, 2.15f, 0.67f}, {-0.17f, 1.96f, 0.62f}, {-0.18f, 1.78f, 0.57f}},
+        {{52, 0.68f}, {56, 1.49f}, {60, 2.0f}, {64, 2.44f}, {68, 2.93f}, {72, 3.35f}, {80, 3.87f}, {92, 4.26f}}},
+    {52, 110, {{-0.06f, 2.99f, 0.66f}, {-0.12f, 2.8f, 0.74f}, {-0.14f, 2.71f, 0.76f}, {-0.15f, 2.67f, 0.76f}, {-0.16f, 2.63f, 0.77f}, {-0.16f, 2.62f, 0.77f}, {-0.16f, 2.61f, 0.76f}, {-0.16f, 2.6f, 0.76f}, {-0.16f, 2.6f, 0.76f}},
+        {{76, 1.18f}, {80, 1.51f}, {84, 1.87f}, {90, 2.36f}, {94, 2.65f}, {98, 3.0f}, {105, 3.85f}, {108, 4.12f}}}};
+inline float GrabEnds(const Way& w, float high) { // the frame in which the player's eyes come to the ceiling: a vent has a hole there, a ceiling has none
+    const float up = high - 0.35f; const HeadAt* h = w.head;
+    for (; h + 1 < std::end(w.head); h++) if (up < h[1].up) return h->frame + (h[1].frame - h->frame) * std::clamp((up - h->up) / (h[1].up - h->up), 0.0f, 1.0f);
+    return h->frame;
+}
+// Where it is drawn in the grab. from: where it would be drawn without one. over: the player's place and turn. high: the ceiling, from there.
+inline Spot GrabAt(const Spot& from, const Spot& over, float high, const Way& w, float frame) {
+    if (frame < w.drop) {
+        const Spot there = Hold(over, {Ceiling, {0, -1, 0}, -(over.at.y + high)}, 1); const float much = Up(std::clamp(frame / (w.drop - 2), 0.0f, 1.0f));
+        return {from.at + (there.at - from.at) * much, Between(from.turn, there.turn, much)};
+    }
+    const float t = std::min(frame - w.drop, kFall); const int i = std::min(int(t), int(kFall) - 1);
+    const V hips = w.hips[i] + (w.hips[i + 1] - w.hips[i]) * (t - i), up{0, high - kHipsUp, 0};
+    const V to{hips.x, std::min(hips.y, std::max(up.y, w.hips[int(kFall)].y)), hips.z}; // under a low ceiling it does not go up first
+    return Lift(over, up + (to - up) * Up(t / kFall) - hips);
+}
 } // namespace drydock::cling

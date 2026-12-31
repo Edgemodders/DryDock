@@ -110,10 +110,13 @@ static void High(Level& l) {
 
 // The jump up to the ceiling, and the order to go away
 static int plays, loads, clip_steps, set_ends, flag_set; static ClipOrder played; static bool has_set = true, knows = true, loaded = false, takes = true; static uint8_t clip_set[0x60];
-static void __fastcall MadePlay(uint8_t* a, void*, const ClipOrder* o, int) { plays++; clip_steps = 0; played = *o; if (takes) { a[0x1A] = kPlaysClip; a[8] = 0; } }
-static void** __cdecl MadeSet(void** out, const Named* n) { out[0] = has_set && n->name == 4020659628u ? clip_set : nullptr; out[1] = nullptr; return out; }
+static ClipOrder on_player; static uint8_t* player_action = nullptr; static int hurts; static bool out_of_reach = false; // for the grab from the ceiling
+static bool __fastcall MadeReach(void*) { return out_of_reach; }
+static void __fastcall MadeHurt(uint8_t* who, void*, int amount, const uint8_t* by, int a, int b, int c, int d, int kind, int e, int f) { hurts++; if (amount == 10000 && IsAlien(by) && !a && !b && c == 1 && !d && kind == 0x16 && !e && !f) At<uint16_t>(who, kHealth) = 0; }
+static void __fastcall MadePlay(uint8_t* a, void*, const ClipOrder* o, int) { if (a == player_action) { on_player = *o; if (takes) a[0x1A] = kPlaysClip; return; } plays++; clip_steps = 0; played = *o; if (takes) { a[0x1A] = kPlaysClip; a[8] = 0; } }
+static void** __cdecl MadeSet(void** out, const Named* n) { out[0] = has_set && (n->name == 4020659628u || n->name == 4166642057u) ? clip_set : nullptr; out[1] = nullptr; return out; }
 static bool __fastcall MadeSetLoaded(void* s) { return s == clip_set; } static void __fastcall MadeSetEnd(void*) { set_ends++; }
-static bool __fastcall MadeKnown(void*, void*, const Named* clip, const Named* context) { return knows && clip->name == 3431139550u && context->name == 2913447899u; } static bool __fastcall MadeLoaded(void*, void*, const Named*, const Named*) { return loaded; }
+static bool __fastcall MadeKnown(void*, void*, const Named* clip, const Named* context) { return knows && (clip->name == 3431139550u || clip->name == 3564189967u || clip->name == 3580967586u) && context->name == 2913447899u; } static bool __fastcall MadeLoaded(void*, void*, const Named*, const Named*) { return loaded; }
 static bool __fastcall MadeLoad(void*, void*, const Named*, const Named*) { loads++; loaded = true; return true; }
 static void __fastcall MadeFlag(uint8_t* c, void*, int flag, bool on) { flag_set++; c[0x423C + flag] = on; }
 static bool Said(const char* part) { for (auto& t : lines) if (Has(t, part)) return true; return false; }
@@ -151,6 +154,48 @@ static void Jumps(Level& l) { // as in the game, a clip that has come to its end
 }
 
 // What others notice of the player
+static void GrabSums() {
+    using namespace cling; const Q turn{0, 0.70710678f, 0, 0.70710678f}; // it looks along x
+    bool smooth = true, falls = true, stops = true, met = true;
+    for (const Way& w : kGrabs) for (float high = kGrabLow; high <= kHigh; high += 0.2f) {
+        const Spot over{{10, 2, 5}, turn}, from = Hold({{11, 2, 5.5f}, {0, 0, 0, 1}}, {Ceiling, {0, -1, 0}, -(2 + high)}, 1);
+        const auto hips = [&](float f) { const Spot p = GrabAt(from, over, high, w, f); const float t = std::min(f - w.drop, kFall); const int i = std::min(int(t), 7); return f < w.drop ? p.at + Turn(p.turn, {0, kHipsUp, 0}) : p.at + Turn(p.turn, w.hips[i] + (w.hips[i + 1] - w.hips[i]) * (t - i)); };
+        V was = hips(0); for (float f = 0; f <= w.drop + kFall; f += 0.25f) { const V h = hips(f); smooth = smooth && Length(h - was) < 0.25f; falls = falls && h.y - was.y < 0.05f; was = h; }
+        met = met && Length(hips(w.drop) - V{10, 2 + high - kHipsUp, 5}) < 1e-3f && Length(GrabAt(from, over, high, w, w.drop + kFall).at - over.at) < 1e-4f && Length(GrabAt(from, over, high, w, 0).at - from.at) < 1e-4f;
+        const float end = GrabEnds(w, high); stops = stops && end > w.drop + 2 * kFall && end <= w.frames - 2;
+    }
+    Check("grab: from the ceiling to the player without a leap, whatever the ceiling", smooth && falls); Check("grab: its hips are at the ceiling at the drop, and it is where the clip has it eight frames later", met);
+    Check("grab: it ends when the player's eyes are at the ceiling", stops && std::fabs(GrabEnds(kGrabs[0], 3) - 65.7f) < 0.2f && std::fabs(GrabEnds(kGrabs[1], 3) - 94) < 0.2f);
+}
+static void Grabs(Level& l) { // as in the game, a clip that has come to its end makes room for another action
+    std::vector<uint8_t> act(0x100); player_action = act.data(); At<void*>(l.player.data(), kAction) = act.data(); act[0x1A] = 56; At<uint16_t>(l.player.data(), kHealth) = 100; At<float>(l.player.data(), kFacing) = 1.5707963f;
+    int alien_left = 0, player_left = 0; const auto frame = [&] {
+        const int a = plays; const bool had = act[0x1A] == kPlaysClip; l.Step(l.alien); *l.clock -= 0.016; l.Step(l.player); if (plays != a) alien_left = int((played.last - played.first) / 30.0f / 0.016f); else if (alien_left > 0 && !--alien_left) l.Act(56);
+        if (!had && act[0x1A] == kPlaysClip) player_left = int((on_player.last - on_player.first) / 30.0f / 0.016f); else if (player_left > 0 && !--player_left) act[0x1A] = 1; };
+    auto step = [&](double seconds) { for (double t = 0; t < seconds; t += 0.016) frame(); }; uint8_t* anim = l.alien.data() + kAnimation; auto draw = [&] { OurDraw(anim, nullptr); return drawn_y; };
+    auto beside = [&](float x) { At<float>(l.alien.data(), kPosition) = At<float>(l.player.data(), kPosition) + x; At<float>(l.alien.data(), kPosition + 8) = At<float>(l.player.data(), kPosition + 8); At<float>(anim, kDrawAt) = At<float>(l.alien.data(), kPosition); At<float>(anim, kDrawAt + 8) = At<float>(l.alien.data(), kPosition + 8); };
+    const auto place = std::vector<uint8_t>(l.alien.begin() + kPosition, l.alien.begin() + kPosition + 12); const auto drawn_at = std::vector<uint8_t>(anim + kDrawAt, anim + kDrawAt + 12);
+    const float floor = At<float>(l.alien.data(), kPosition + 4) = At<float>(l.player.data(), kPosition + 4); At<float>(anim, kDrawAt + 4) = floor; roof = floor + 3; *l.clock = 1000; loaded = false; lines.clear(); hurts = 0; l.Act(56); At<int>(l.tree.data(), 0x54) = 11; beside(1); step(0.1);
+    Order("{\"do\":\"grab\"}"); step(5.2); Check("grab: not when it is not on the ceiling, and it says so", Said("it is not on the ceiling") && g_grab.step == NoGrab && act[0x1A] == 56);
+    Order("{\"do\":\"set\",\"where\":1}"); Order("{\"do\":\"crawl\"}"); step(3); Check("grab: off, it only crawls over the player", std::fabs(draw() - roof) < 0.01f && act[0x1A] == 56);
+    beside(3); Order("{\"do\":\"set\",\"snatch\":true}"); step(1); Check("grab: on, it waits until the player is beneath", act[0x1A] == 56 && loaded);
+    beside(1); out_of_reach = true; step(0.5); const bool hidden = act[0x1A] == 56; out_of_reach = false; l.player[kInVent] = 1; step(0.5); const bool vent = act[0x1A] == 56; l.player[kInVent] = 0; act[0x1A] = 18; step(0.5); const bool scene = g_grab.step == NoGrab; act[0x1A] = 56; Order("{\"do\":\"set\",\"safe\":true}"); step(0.5); const bool safe = act[0x1A] == 56; Order("{\"do\":\"set\",\"safe\":false}");
+    Check("grab: not a player who hides, is in a vent or in a scene, nor when it cannot grab you", hidden && vent && scene && safe); const int before = plays; held_scores = 0;
+    frame(); Check("grab: first the player's clip, with the view led by it", act[0x1A] == kPlaysClip && on_player.set == 4166642057u && on_player.clip == 3564189967u && on_player.first == 0 && on_player.last == 75 && on_player.blend == 1 && on_player.flags[0] == 0 && on_player.flags[1] == 0x68 && plays == before && held_scores == 1 && Has(Told(), "\"grab\":2"));
+    At<int>(l.tree.data(), 0x54) = 2; std::memset(l.search.data() + 8, 1, 7); OurSearch(l.search.data(), nullptr); const bool none = !l.search[8] && !l.search[14]; step(0.95); Check("grab: it crawls over the player in that second, and no other attack comes between", none && l.Crouched() && std::fabs(draw() - roof) < 0.02f && std::fabs(drawn_x - At<float>(l.player.data(), kPosition)) < 0.02f && plays == before); At<int>(l.tree.data(), 0x54) = 11;
+    step(0.15); Check("grab: then it drops, with its own clip from that moment on", plays == before + 1 && played.set == 4020659628u && played.clip == 3564189967u && played.first == 32 && played.last == 93 && played.blend == 0 && played.flags[1] == 0x28 && Has(Told(), "\"grab\":3"));
+    step(0.4); Check("grab: it is drawn from the player's place, as in a vent", std::fabs(draw() - floor) < 1e-3f && std::fabs(drawn_x - At<float>(l.player.data(), kPosition)) < 1e-3f && hurts == 0);
+    step(0.7); Check("grab: at the ceiling the player dies, once", hurts == 1 && At<uint16_t>(l.player.data(), kHealth) == 0 && Said("it got you")); step(1.5); Check("grab: and it is over", g_grab.step == NoGrab && !g_grabs && !g_drawn.who && hurts == 1);
+    At<uint16_t>(l.player.data(), kHealth) = 100; act[0x1A] = 56; player_left = 0; step(2); Check("grab: it rests before the next", act[0x1A] == 56); Order("{\"do\":\"set\",\"snatch\":false,\"spare\":true}"); beside(3); step(1); lines.clear();
+    Order("{\"do\":\"grab\"}"); step(0.1); Check("grab: when asked, from farther off, the other way", act[0x1A] == kPlaysClip && on_player.clip == 3580967586u && (on_player.last == 93 || on_player.last == 94)); step(4); Check("grab: spared, the player lives, and it is on the ceiling again", hurts == 1 && At<uint16_t>(l.player.data(), kHealth) == 100 && Said("and let go") && !g_drawn.who && std::fabs(draw() - roof) < 0.02f && std::fabs(drawn_x - At<float>(l.alien.data(), kPosition)) < 0.02f);
+    beside(6); Order("{\"do\":\"grab\"}"); step(5.2); Check("grab: not from too far", Said("you are not beneath it")); beside(1);
+    Order("{\"do\":\"grab\"}"); step(0.5); act[0x1A] = 5; player_left = 0; step(0.1); Check("grab: it is called off when something else happens to the player", Said("something else happened") && !g_drawn.who && !g_grabs); act[0x1A] = 56;
+    Order("{\"do\":\"grab\"}"); step(0.5); *l.clock = 5; step(0.1); Check("grab: a load ends it", g_grab.step == NoGrab && !g_drawn.who && !g_grabs); l.alien[kCrouched] = 0; l.Act(56); act[0x1A] = 56; player_left = 0; step(2);
+    takes = false; Order("{\"do\":\"grab\"}"); step(0.2); Check("grab: a game that will not play the clip", Said("did not play the clip") && g_grab.step == NoGrab); takes = true; knows = false; Order("{\"do\":\"grab\"}"); step(0.2); Check("grab: a game without the clips", Said("does not have its clips")); knows = true;
+    Order("{\"do\":\"grab\"}"); step(0.5); for (double t = 0; t < 1.3; t += 0.016) l.Step(l.player); Check("grab: it is over when the Alien is gone", g_grab.step == NoGrab && !g_drawn.who); act[0x1A] = 56;
+    Order("{\"do\":\"stand\"}"); ForgetAlien(); l.Act(56); step(2); *l.clock = 3; l.Step(l.alien); std::memcpy(l.alien.data() + kPosition, place.data(), 12); std::memcpy(anim + kDrawAt, drawn_at.data(), 12); roof = 1e6f; At<void*>(l.player.data(), kAction) = nullptr; player_action = nullptr; loaded = false; At<float>(l.player.data(), kFacing) = 0; l.alien[kCrouched] = 0; ForgetAlien(); g_said[0] = 0;
+}
+
 static float let_more; static int let_least, let_how; static int let_in, forgot; static void* forgot_who; static uint32_t __fastcall MadeNotice(uint8_t*, void*, uint32_t at, uint32_t, float more, int, int how, int least, uint32_t, uint32_t, uint32_t time) { let_in += at == 11 && how == 9 && time == 0x41200000; let_more = more; let_how = how; let_least = least; return 1; }
 static void __fastcall MadeForget(void* behaviour) { forgot++; forgot_who = behaviour; }
 struct Sense1 { // one sense of the Alien for the player, as the game has it
@@ -328,7 +373,7 @@ static void MadeUp() {
     Check("the call that says where it is drawn goes to us, and we know where it went", base[kDrawCall] == 0xE8 && kDrawCall + 5 + At<int32_t>(base, kDrawCall + 1) == uint32_t(uintptr_t(&OurWhere) - uintptr_t(base)) && g_where_before == base + 0x292210);
     g_before[Draw] = (void*)&MadeDraw; g_before[Notice] = (void*)&MadeNotice; g_before[Match] = (void*)&MadeMatch; g_before[Settle] = (void*)static_cast<void(__cdecl*)()>([] {}); Jump(base + kSetBackstage, (void*)&MadeSetBackstage); Jump(base + kAtHome, (void*)&MadeAtHome); Jump(base + kPutBack, (void*)&MadePutBack); Jump(base + kIdle, (void*)&MadeIdle); Jump(base + kLock, (void*)&MadeLock); Jump(base + kUnlock, (void*)&MadeUnlock); Jump(base + kCallMethod, (void*)&MadeCall); Jump(base + kForget, (void*)&MadeForget); g_where_before = (void*)&MadeWhere; Jump(base + kRay, (void*)&MadeRay); Jump(base + kRayState, (void*)&MadeState); Jump(base + kRayAnswer, (void*)&MadeAnswer); Jump(base + kRayEnd, (void*)&MadeEnd);
     Jump(base + kCrouch, (void*)&MadeCrouch); Jump(base + kStand, (void*)&MadeStand); Jump(base + kMakeSensed, (void*)&MadeSensed); Jump(base + kPostSensed, (void*)&MadePost);
-    Jump(base + kPlayClip, (void*)&MadePlay); Jump(base + kClipSet, (void*)&MadeSet); Jump(base + kSetLoaded, (void*)&MadeSetLoaded); Jump(base + kSetEnd, (void*)&MadeSetEnd); Jump(base + kClipKnown, (void*)&MadeKnown); Jump(base + kClipLoaded, (void*)&MadeLoaded); Jump(base + kLoadClip, (void*)&MadeLoad); Jump(base + kSetFlag, (void*)&MadeFlag);
+    Jump(base + kHurt, (void*)&MadeHurt); Jump(base + kOutOfReach, (void*)&MadeReach); Jump(base + kPlayClip, (void*)&MadePlay); Jump(base + kClipSet, (void*)&MadeSet); Jump(base + kSetLoaded, (void*)&MadeSetLoaded); Jump(base + kSetEnd, (void*)&MadeSetEnd); Jump(base + kClipKnown, (void*)&MadeKnown); Jump(base + kClipLoaded, (void*)&MadeLoaded); Jump(base + kLoadClip, (void*)&MadeLoad); Jump(base + kSetFlag, (void*)&MadeFlag);
     Crawl(l, "made up"); Check("  the game's own step always runs, and each crouch had its stand", steps > 15 && crouches == 3 && stands == 3);
 
     auto step = [&] { Call<void>(kPlace[Feet].at, l.sound.data(), 1); }; feet = 0;
@@ -348,7 +393,7 @@ static void MadeUp() {
     Order("{\"do\":\"set\",\"rise\":false}"); At<int>(l.tree.data(), 0x54) = 2; l.Step(l.alien); Check("it can also be told to stay down in an attack", l.Crouched() && Has(Told(), "\"rise\":false"));
     Order("{\"do\":\"stand\"}"); l.Step(l.alien); Order("{\"do\":\"set\",\"rise\":true}"); At<int>(l.tree.data(), 0x54) = 11;
 
-    High(l); Jumps(l); Notices(l); Habits(l); Noises(l); Androids(l, "androids: "); Brings(l); *l.clock = 3;
+    High(l); Jumps(l); Grabs(l); Notices(l); Habits(l); Noises(l); Androids(l, "androids: "); Brings(l); *l.clock = 3;
     Order("{\"do\":\"suspicious\"}"); *l.clock = 100; l.Step(l.alien); l.Step(l.alien); Check("it can be made suspicious, once", sensed == 1 && sensed_how == 1 && posted == 1 && posted_to == l.alien.data() + kSenses);
     Order("{\"do\":\"alerted\"}"); l.Step(l.player); Check("the player is not told", posted == 1); l.Step(l.alien); Check("or alerted", sensed == 2 && sensed_how == 2 && posted == 2);
 
@@ -414,6 +459,8 @@ static void RealGame(const char* path) {
         std::vector<uint8_t> a(0x200); ClipOrder o{}; o.set = kAlienClips.name; o.clip = kJumpUp.name; o.last = 40; o.times = 1; o.speed = 1; o.flags[0] = kGravity | kCollision | kStays; o.flags[1] = kNoIk | kNoFootIk;
         Call<void>(0x2568B0, a.data(), static_cast<const void*>(&o), 0);
         Check("  its own code: our order for the jump is in the action that plays clips", a[0x1A] == kPlaysClip && At<uint32_t>(a.data(), 0x68) == kAlienClips.name && At<uint32_t>(a.data(), 0x6C) == kJumpUp.name && At<int>(a.data(), 0x74) == 40 && At<int>(a.data(), 0x78) == 1 && a[0x98] == 0x58 && a[0x99] == 0x18 && !a[0x9A]);
+        o = {}; o.set = kPlayerClips.name; o.clip = kGrab[0].name; o.last = 75; o.times = 1; o.speed = 1; o.blend = 1; o.flags[1] = kNoIk | kNoLayers | kLeadsView; Call<void>(0x2568B0, a.data(), static_cast<const void*>(&o), 0);
+        Check("  its own code: and so is the one for the player in a grab", At<uint32_t>(a.data(), 0x68) == kPlayerClips.name && At<uint32_t>(a.data(), 0x6C) == kGrab[0].name && At<float>(a.data(), 0x84) == 1 && !a[0x98] && a[0x99] == 0x68);
         Call<void>(kSetFlag, l.alien.data(), kBreakOut, 1); const bool on = l.alien[0x4245] == 1; Call<void>(kSetFlag, l.alien.data(), kBreakOut, 0); Check("  its own code: the flag to break out goes on and off", on && !l.alien[0x4245]);
         void* set[2]{}; Call<void>(kSetEnd, static_cast<void*>(set)); std::vector<uint8_t> s(0x60); const bool no = !Call<bool>(kSetLoaded, s.data()); At<int>(s.data(), 0x40) = 3; Check("  its own code: a set of clips is loaded when it says 3", no && Call<bool>(kSetLoaded, s.data()));
     }
@@ -422,7 +469,7 @@ static void RealGame(const char* path) {
 }
 
 int main(int argc, char** argv) {
-    Sums(); JumpSums();
+    Sums(); JumpSums(); GrabSums();
     MadeUp();
     if (argc > 1) RealGame(argv[1]);
     printf("%s\n", bad ? "FAILED" : "ALL PASSED"); return bad;

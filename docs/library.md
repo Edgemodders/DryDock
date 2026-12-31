@@ -37,7 +37,7 @@ Every app and mod that DryDock has, what it does, and how to use it. Press **F10
 
 | App | What it does |
 |---|---|
-| [Test Bench](#bench) | Buttons that make the Alien crawl, on the floor, the ceiling or a wall, jump up, come to you, go away, notice you or attack androids |
+| [Test Bench](#bench) | Buttons that make the Alien crawl, on the floor, the ceiling or a wall, jump up, grab you from above, come to you, go away, notice you or attack androids |
 
 **Mods to add yourself**
 
@@ -217,14 +217,15 @@ Buttons to try things out on the Alien while you play. It is for people who test
 7. **Jump to the ceiling** lets it leap up from the floor and crawl there for 10 seconds. It needs a ceiling 2.2 to 5.2 m above it. If it finds none within ten seconds, it goes up as it does with **Ceiling**.
 8. **Footsteps** and **Its body** say what you still hear of it. **Silent crawl** keeps it quiet only while it crawls because of you. Its body is the rustle and the tail; its voice stays.
 9. **In an attack** says whether it gets up when it goes for you. While it only suspects you, it stays low.
-10. **Suspicious** and **Alerted** make it notice you where you stand, even when nothing else does.
-11. **Bring it here** puts it in front of you, up to 6 m away on clear floor, also when it is hidden out of the level. If the level has no Alien yet, DryDock asks it for the one in its scripts, which can take some seconds. In some parts of a mission there is none to ask for; **What happened** says so. Set **Notices you** to **Never** first, or it is on you at once.
-12. **Send away** makes it flee as it does from fire, to a vent. If it can reach you at once, it may attack first. It comes back when it wants to.
-13. **Androids** set to **Attacks them** makes the Alien go for androids as it does for people. How the androids see the Alien stays the same. Try it near androids: **Notices you** on **Never**, then **Bring it here**.
+10. **Beneath it** set to **It grabs you** makes an Alien on the ceiling grab you when you are within 1.6 m of the spot below it, as it does from a vent: you look up, it drops, and it pulls you up. **That grab** says how it ends: **Kills** is the real thing, **Spares** is for watching it again and again. **Grab me** does it at once, from up to 4 m away, when the Alien is on a ceiling 2.4 to 5.2 m high. By itself it rests 15 seconds between two. There are two such attacks, and they take turns.
+11. **Suspicious** and **Alerted** make it notice you where you stand, even when nothing else does.
+12. **Bring it here** puts it in front of you, up to 6 m away on clear floor, also when it is hidden out of the level. If the level has no Alien yet, DryDock asks it for the one in its scripts, which can take some seconds. In some parts of a mission there is none to ask for; **What happened** says so. Set **Notices you** to **Never** first, or it is on you at once.
+13. **Send away** makes it flee as it does from fire, to a vent. If it can reach you at once, it may attack first. It comes back when it wants to.
+14. **Androids** set to **Attacks them** makes the Alien go for androids as it does for people. How the androids see the Alien stays the same. Try it near androids: **Notices you** on **Never**, then **Bring it here**.
 
 All of it ends when you close the game or DryDock. After the first order, challenge scores stay off the online leaderboards until you close the game.
 
-> The crawl on the floor and on the ceiling, the way down from it, **Bring it here** and the attack on **Androids** work in the real game. Getting up in an attack, the walls, the jump up, **Send away** and **Notices you** are new, and not yet confirmed there. Nobody has told us yet whether an android dies when the Alien grabs it. An Alien that you bring in early may upset the mission's own events, so do not save. On the ceiling or a wall only the picture of the Alien moves: for the game it still crawls on the floor below. So you may bump into it there, and shots at the ceiling may miss.
+> The crawl on the floor and on the ceiling, the way down from it, **Bring it here** and the attack on **Androids** work in the real game. Getting up in an attack, the walls, the jump up, the grab from the ceiling, **Send away** and **Notices you** are new, and not yet confirmed there. Nobody has told us yet whether an android dies when the Alien grabs it. An Alien that you bring in early may upset the mission's own events, so do not save. On the ceiling or a wall only the picture of the Alien moves: for the game it still crawls on the floor below. So you may bump into it there, and shots at the ceiling may miss.
 
 {% include shot.html id="bench" name="The Test Bench" %}
 

@@ -4,5 +4,5 @@
   "version": "0.1.0",
   "author": "DryDock",
   "description": "Buttons to try things out on the Alien: crawl on the floor, the ceiling or a wall, stand up, come to you, notice you, attack androids. For testing, not for a fair game.",
-  "window": { "page": "index.html", "width": 480, "height": 930, "anchor": "top-right", "x": 40, "y": 40 }
+  "window": { "page": "index.html", "width": 480, "height": 1010, "anchor": "top-right", "x": 40, "y": 40 }
 }

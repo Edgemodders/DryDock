@@ -20,16 +20,18 @@ function show(a) { // a: what the plugin last said, or null
   set('mood', h ? AWARE[h.aware] ?? h.aware : '-', h?.aware > 1 ? 'danger' : h?.aware ? 'warn' : '');
   set('does', h ? (h.vent ? 'in a vent' : h.backstage ? 'out of the level' : does(h)) : '-');
   const left = a?.left > 0 ? `, ${Math.ceil(a.left)} s` : '';
-  set('crawls', !a || problem ? '-' : a.jump === 2 ? 'jumps up' : a.jump === 1 ? 'waits to jump' : h?.ours ? `${high(a)}${left}${a.itself ? ', by itself' : ''}` : a.on ? `waits for its chance${left}` : h?.crouched ? 'by itself' : 'no', h?.ours || a?.jump === 2 ? 'ok' : a?.on || a?.jump ? 'warn' : '');
+  set('crawls', !a || problem ? '-' : a.jump === 2 ? 'jumps up' : a.jump === 1 ? 'waits to jump' : a.grab > 1 ? 'grabs you' : h?.ours ? `${high(a)}${left}${a.itself ? ', by itself' : ''}` : a.on ? `waits for its chance${left}` : h?.crouched ? 'by itself' : 'no', a?.grab > 1 ? 'danger' : h?.ours || a?.jump === 2 ? 'ok' : a?.on || a?.jump ? 'warn' : '');
   for (const b of document.querySelectorAll('[data-feet]')) b.toggleAttribute('active', a?.feet === Number(b.dataset.feet));
   for (const b of document.querySelectorAll('[data-where]')) b.toggleAttribute('active', a?.where === Number(b.dataset.where));
   for (const b of document.querySelectorAll('[data-notice]')) b.toggleAttribute('active', a?.notice === Number(b.dataset.notice));
   for (const b of document.querySelectorAll('[data-rustle]')) b.toggleAttribute('active', String(a?.rustle) === b.dataset.rustle);
   for (const b of document.querySelectorAll('[data-rise]')) b.toggleAttribute('active', String(a?.rise) === b.dataset.rise);
+  for (const what of ['snatch', 'spare']) for (const b of document.querySelectorAll(`[data-${what}]`)) b.toggleAttribute('active', String(a?.[what]) === b.dataset[what]);
+  document.querySelector('[data-do="grab"]').toggleAttribute('active', a?.grab > 0);
   for (const b of document.querySelectorAll('[data-androids]')) b.toggleAttribute('active', String(a?.androids) === b.dataset.androids);
   $('safe').toggleAttribute('active', !!a?.safe);
 
-  const now = { ours: !!h?.ours, aware: h?.aware, action: h && does(h), again: a?.again ?? 0, attacks: a?.attacks ?? 0, high: a?.high ?? 0, jump: a?.jump ?? 0, away: !!(h?.vent || h?.backstage), here: !!h, said: a?.said ?? '' };
+  const now = { ours: !!h?.ours, aware: h?.aware, action: h && does(h), again: a?.again ?? 0, attacks: a?.attacks ?? 0, high: a?.high ?? 0, jump: a?.jump ?? 0, grab: a?.grab ?? 0, away: !!(h?.vent || h?.backstage), here: !!h, said: a?.said ?? '' };
   if (now.said && now.said !== was.said) note(now.said);
   document.querySelector('[data-do="bring"]').toggleAttribute('active', !!a?.bring);
   if (was.here && now.here) {
@@ -37,6 +39,7 @@ function show(a) { // a: what the plugin last said, or null
     if (now.action !== was.action && now.ours) note(`crawling: ${now.action}`);
   }
   if (now.jump === 2 && was.jump !== 2) note('it jumps');
+  if (now.grab > 1 && !(was.grab > 1)) note('it grabs you from the ceiling');
   if (now.away && !was.away && was.here) note('it is gone: in a vent or out of the level');
   if (now.ours && !was.ours && !now.jump && was.jump !== 2) note('it goes down');
   if (now.high === 1 && was.high !== 1) note(`it is ${high(a)}`);
@@ -54,6 +57,7 @@ for (const b of document.querySelectorAll('[data-notice]')) b.onclick = () => dr
 for (const b of document.querySelectorAll('[data-rustle]')) b.onclick = () => drydock.apps.alien('set', { rustle: b.dataset.rustle === 'true' });
 for (const b of document.querySelectorAll('[data-rise]')) b.onclick = () => drydock.apps.alien('set', { rise: b.dataset.rise === 'true' });
 for (const b of document.querySelectorAll('[data-androids]')) b.onclick = () => drydock.apps.alien('set', { androids: b.dataset.androids === 'true' });
+for (const what of ['snatch', 'spare']) for (const b of document.querySelectorAll(`[data-${what}]`)) b.onclick = () => drydock.apps.alien('set', { [what]: b.dataset[what] === 'true' });
 $('safe').onclick = () => drydock.apps.alien('set', { safe: !alien?.safe });
 
 show(null);
