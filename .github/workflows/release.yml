@@ -4,7 +4,7 @@
 #   ... "Make a release" ticked             also makes the GitHub release v<version in host/package.json> with the zip, and tags this commit.
 #                                           Stops first if it is not run on main, if that tag exists, if docs/changelog.md has no section for
 #                                           the version, or if README.md's status line and badge do not name it
-#   ... and "Update Nexus Mods" ticked      also uploads the -nexus zip (without the updater, which Nexus does not allow) to the Nexus page, adds the changelog and pushes nexus/description.bbcode,
+#   ... and "Update Nexus Mods" ticked      also uploads the zip to the Nexus page, adds the changelog and pushes nexus/description.bbcode,
 #                                           with tools/nexus/nexus.mjs and the organization's NEXUS_KEY secret. Stops before building if
 #                                           nexus/nexus.json names no page, or if the page was edited on Nexus since the last release
 #
@@ -113,4 +113,4 @@ jobs:
         if: inputs.release && inputs.nexus
         env:
           NEXUS_KEY: ${{ secrets.NEXUS_KEY }}
-        run: node tools/nexus/nexus.mjs release --version "$VERSION" --zip "build/release/DryDock-${VERSION}-nexus.zip" --notes "$RUNNER_TEMP/nexus-notes.txt"
+        run: node tools/nexus/nexus.mjs release --version "$VERSION" --zip "build/release/DryDock-${VERSION}.zip" --notes "$RUNNER_TEMP/nexus-notes.txt"

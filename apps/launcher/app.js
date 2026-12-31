@@ -1,7 +1,7 @@
 'use strict';
 const el = (tag, text) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; return e; };
 const $ = (id) => document.getElementById(id);
-const CLOSED = [190, 44], WIDE = [250, 44], OPEN = [440, 720], TALL = [440, 840]; // TALL: with word of a new version
+const CLOSED = [190, 44], WIDE = [250, 44], OPEN = [440, 720], TALL = [440, 840]; // TALL: with the updates
 let theme = '', blink = true;
 let saves = null, sure = false; // saves: what the game last said about the switch that keeps it from saving
 
@@ -63,26 +63,35 @@ $('hold').onclick = () => {
   sure = false; drydock.apps.holdSaves(!on);
 };
 
-// A newer DryDock: told here, fetched when the player says so, and put in once the game is closed.
+// A newer DryDock goes in once the game is closed. DryDock looks for one only when asked, unless auto-update is on.
 const MB = (n) => Math.round(n / 1048576);
-let loadDoes = 'load';
+let loadDoes = 'load', auto = false;
 function drawUpdate(u) {
   const there = !!u && u.state !== 'none', ready = u?.state === 'ready', busy = u?.state === 'loading' || u?.state === 'unpacking';
-  if ($('update').hidden !== !there) { $('update').hidden = !there; size(); }
-  $('new').hidden = !there || ready;
-  if (!there) return;
+  if ($('update').hidden !== !u) { $('update').hidden = !u; size(); }
+  $('new').hidden = u?.state !== 'new';
+  if (!u) return;
+  auto = u.auto; $('auto').toggleAttribute('active', auto); $('update').classList.toggle('there', there); // news goes to the top
+  $('look').hidden = there;
+  if (!there) {
+    $('news').className = ''; $('far').hidden = $('load').hidden = $('page').hidden = true;
+    $('news').textContent = !auto ? `This is DryDock ${u.mine}. It looks for a new version only when you press Look now.` : `This is DryDock ${u.mine}. It looks for a new version once a day${u.lost ? ' and tells you.' : ', and puts it in when you close the game.'}`;
+    return;
+  }
   $('news').className = u.problem ? 'wrong' : '';
   $('news').textContent = (u.problem ? `${u.problem} ` : '') + (ready ? `DryDock ${u.version} is ready. It goes in when you close the game.`
     : u.state === 'unpacking' ? `Unpacking DryDock ${u.version}.`
     : busy ? `Fetching DryDock ${u.version}: ${MB(u.done)} of ${MB(u.size)} MB. You can play on.`
-    : `DryDock ${u.version} is out (${MB(u.size)} MB).${u.hand === 'vortex' ? ' Vortex looks after your files, so update it there.' : u.hand ? ' Its page has the download.' : u.problem ? '' : ' Your settings and apps stay.'}`);
+    : `DryDock ${u.version} is out (${MB(u.size)} MB).${u.lost ? ' Its page has the download.' : u.problem ? '' : ' Your settings and apps stay.'}`);
   $('far').hidden = !busy; $('far').setAttribute('value', u.state === 'unpacking' ? 100 : (100 * u.done) / u.size);
-  $('load').hidden = !!u.hand; $('page').hidden = busy;
+  $('load').hidden = u.lost; $('page').hidden = busy;
   loadDoes = busy || ready ? 'drop' : 'load';
   $('load').textContent = busy ? 'Stop' : ready ? 'Not now' : u.problem ? 'Try again' : 'Update';
   $('load').toggleAttribute('active', loadDoes === 'load');
 }
 $('load').onclick = () => drydock.apps.update(loadDoes);
+$('look').onclick = () => drydock.apps.update('look');
+$('auto').onclick = () => drydock.apps.update('auto', !auto);
 $('page').onclick = () => drydock.apps.update('page');
 
 drydock.on((m) => {

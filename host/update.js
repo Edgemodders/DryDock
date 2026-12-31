@@ -1,5 +1,5 @@
-// Is there a newer DryDock? Asks GitHub for the newest release, fetches it when the player says so, and has install.js put it in once the game is closed.
-// This file and install.js are only in the download from GitHub: Nexus Mods does not allow files that update themselves.
+// Is there a newer DryDock? Asks GitHub for the newest release, fetches it, and has install.js put it in once the game is closed.
+// Unless the player turned auto-update on, it never goes online by itself: only when they press Look now or Update.
 'use strict';
 const fs = require('node:fs');
 const path = require('node:path');
@@ -25,30 +25,29 @@ function pick(release, version, site = REPO) {
   return { version: is, size: a.size, sha256, file: a.browser_download_url, page: `${REPO}releases/tag/v${is}` };
 }
 const plain = (e) => (e.code === 'ENOSPC' ? 'There is not enough room on the disk.' : ['EPERM', 'EACCES', 'EBUSY'].includes(e.code) ? 'Windows did not let DryDock change its files.' : `It did not work: ${e.message}.`);
-const byVortex = (game) => { try { return fs.readdirSync(game).some((f) => /^vortex\.deployment.*\.json$/i.test(f) && fs.readFileSync(path.join(game, f), 'utf8').includes('DryDock.asi')); } catch { return false; } };
 
 class Updates {
-  // version: the one that runs. folder: where downloads go. game: the folder DryDock is installed in, or null. saved: { check, at, found, told }, kept by save().
+  // version: the one that runs. folder: where downloads go. game: the folder DryDock is installed in, or null. saved: { auto, at, found, told, skip }, kept by save().
   // tell(title, text, tone): a message for the player. standIn: a test's own GitHub.
   constructor({ version, folder, game, saved, save, fetch, onChange, tell, log, standIn = null }) {
     Object.assign(this, { version, folder, game, saved, save, fetch, onChange, tell, log });
     this.latest = standIn ? `${standIn}latest` : LATEST; this.site = standIn ?? REPO;
-    this.hand = !game ? 'place' : byVortex(game) ? 'vortex' : ''; // why the player has to do it: we do not know where it is, or a mod manager looks after the files
+    this.lost = !game; // DryDock is not where a download puts it, so it cannot replace itself
     this.state = 'none'; this.found = null; this.done = 0; this.problem = '';
     if (saved.found && newer(saved.found.version, version)) { this.found = saved.found; this.state = 'new'; }
   }
   at(...p) { return path.join(this.folder, ...p); }
-  now() { const f = this.found; return { state: this.state, version: f?.version, size: f?.size, done: this.done, hand: this.hand, problem: this.problem, check: this.saved.check !== false }; }
+  now() { const f = this.found; return { state: this.state, version: f?.version, size: f?.size, done: this.done, lost: this.lost, problem: this.problem, auto: this.saved.auto === true, mine: this.version }; }
   become(state, problem = '') { this.state = state; this.problem = problem; this.onChange(); }
 
-  // What came of the last time, and what still waits. Then it looks once a day.
+  // What came of the last time, and what still waits. With auto-update on, it then looks once a day.
   async start() {
     let result = null, ready = null;
     try { result = JSON.parse(fs.readFileSync(this.at('result.json'), 'utf8')); fs.rmSync(this.at('result.json')); } catch { /* nothing happened */ }
     try { ready = JSON.parse(fs.readFileSync(this.at('ready.json'), 'utf8')); } catch { /* nothing waits */ }
     if (result?.problem?.code === 'RUNNING') result = null; // the game was started again at once: it goes in the next time
     if (result && !result.problem) this.tell(`DryDock is now ${this.version}`, 'The update is in. The changelog on aliendrydock.ai says what is new.', 'ok');
-    if (ready && newer(ready.version, this.version) && !this.hand && fs.existsSync(this.at('new'))) {
+    if (ready && newer(ready.version, this.version) && !this.lost && fs.existsSync(this.at('new'))) {
       if (!this.found || this.found.version === ready.version) { this.found = ready; this.become('ready', result?.problem ? plain({ code: result.problem.code, message: result.problem.text }) : ''); }
     }
     if (result?.problem) this.tell(`DryDock is still ${this.version}`, `The update could not be put in. ${plain({ code: result.problem.code, message: result.problem.text })}`, 'warn');
@@ -61,7 +60,7 @@ class Updates {
   // asked: the player wants to know now, and hears it also when there is nothing.
   async look(asked = false) {
     const age = Date.now() - (this.saved.at ?? 0);
-    if (!asked && (this.saved.check === false || (age >= 0 && age < DAY))) return;
+    if (!asked && (this.saved.auto !== true || (age >= 0 && age < DAY))) return;
     if (this.looking || this.state === 'loading' || this.state === 'unpacking') return;
     this.looking = true;
     try {
@@ -75,14 +74,20 @@ class Updates {
       if (found && this.state === 'new' && (asked || this.saved.told !== found.version)) {
         this.saved.told = found.version; this.save();
         this.log(`DryDock ${found.version} is out`);
-        this.tell(`DryDock ${found.version} is out`, this.hand ? `You have ${this.version}.` : `You have ${this.version}. The DryDock button has the update.`, '');
+        this.tell(`DryDock ${found.version} is out`, `You have ${this.version}.${this.lost ? '' : this.wants() ? ' The new one goes in when you close the game.' : ' The DryDock button has the update.'}`, '');
       }
+      if (this.wants()) this.load();
     } catch (e) { this.log(`Looking for a new version: ${e.message}`); if (asked) this.tell('No answer', 'DryDock could not reach GitHub. A firewall may be in the way.', 'warn'); } finally { this.looking = false; }
   }
-  setCheck(on) { this.saved.check = on; this.save(); this.onChange(); if (on) this.look(); }
+  wants() { return this.saved.auto === true && this.state === 'new' && !this.lost && this.saved.skip !== this.found.version; } // shall it be fetched without asking?
+  setAuto(on) {
+    this.saved.auto = on; delete this.saved.skip; this.save(); this.onChange();
+    if (!on) this.drop(false); else if (this.wants()) this.load(); else { this.saved.at = 0; this.look(); }
+  }
 
   async load() {
-    if (this.state !== 'new' || this.hand) return;
+    if (this.state !== 'new' || this.lost) return;
+    if (this.problem) { this.problem = ''; await this.look(true); if (this.state !== 'new') return; } // perhaps the file on GitHub was replaced since
     const { file, size, sha256, version } = this.found, stop = this.stopper = new AbortController();
     this.done = 0; this.become('loading');
     try {
@@ -118,11 +123,11 @@ class Updates {
       const own = stop.signal.aborted && stop.signal.reason?.message === 'stopped';
       if (!own) this.log(`The update: ${e.stack}`);
       await this.clean();
-      this.saved.at = 0; // perhaps the file on GitHub was replaced: ask again soon
       this.become('new', own ? '' : plain(stop.signal.aborted ? stop.signal.reason : e));
     }
   }
-  async drop() { // the player changed their mind
+  async drop(skip = true) { // the player changed their mind; auto-update leaves this version alone then
+    if (skip && this.found) { this.saved.skip = this.found.version; this.save(); }
     if (this.state === 'loading' || this.state === 'unpacking') this.stopper.abort(new Error('stopped'));
     else if (this.state === 'ready') { await this.clean(); this.become('new'); }
   }

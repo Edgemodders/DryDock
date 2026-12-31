@@ -22,18 +22,18 @@ Click it to open and close apps, pick a theme, open the log or your own apps fol
 
 ## New versions
 
-DryDock looks on its [releases page](https://github.com/Edgemodders/DryDock/releases) once a day. When there is a new version, a message says so, and the DryDock button gets a small mark.
+DryDock does not look for new versions by itself, unless you want it to. Both ways are under **Updates** in the launcher:
 
-1. Press the DryDock button, then **Update**. DryDock fetches the new version while you play on.
-2. Close the game. The new version goes in within a minute.
-3. Start the game again. A message says which version you have now.
+- **Look now** asks the [releases page](https://github.com/Edgemodders/DryDock/releases) whether there is a new version. If there is, press **Update**. DryDock fetches it while you play on.
+- **Auto-update** does both for you, once a day. It is off until you turn it on.
+
+Close the game, and the new version goes in within a minute. The next time you start the game, a message says which version you have now. **Not now** keeps the version you have.
 
 Your settings, your own apps, `drydock.ini` and other mods' files stay. If you use another `winmm.dll`, or took out `global.ini`, that stays as it is too. Nothing is put in unless the whole download is what GitHub lists, and if a file cannot be replaced, the old version is put back.
 
-**To turn it off,** click the icon beside the clock and untick **Look for new versions once a day**. You can also look at once there. GitHub sees your internet address, as with any website, and DryDock sends nothing else about you.
+When DryDock looks, GitHub sees your internet address, as with any website. DryDock sends nothing else about you. The menu of the icon beside the clock has the same two choices.
 
 - **It could not reach GitHub:** a firewall may be blocking `DryDock.exe`.
-- **You use Vortex:** DryDock only tells you, because Vortex looks after its files. Install the new version there.
 - **Something went wrong:** `%APPDATA%\drydock-host\update.log` says what. You can always extract the new zip over the old one, with the game closed.
 
 ## Other mods

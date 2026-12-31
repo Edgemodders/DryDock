@@ -40,8 +40,8 @@ contextBridge.exposeInMainWorld('drydock', {
     alien: (order, options) => ipcRenderer.invoke('drydock:apps:alien', order, options),
     // 'set' { enabled, key (a Windows key code), pad (XInput's buttons), hold, seconds (one battery), free }, 'listen' { for: 'key' or 'pad' }, 'stop' (listening), 'show' { seconds }. It answers with { event: 'xray', set, xray }
     xray: (order, options) => ipcRenderer.invoke('drydock:apps:xray', order, options),
-    // A newer DryDock. 'load' (fetch it), 'drop' (stop, or do not put it in), 'look' (ask GitHub now), 'page' (what is new, in the browser), 'check' true or false (once a day), 'now' (put it in; the game must be closed).
-    // It answers with { event: 'update', update: { state: 'none', 'new', 'loading', 'unpacking' or 'ready', version, size, done, hand, problem, check, connected } }; update is null in a copy that does not look
+    // A newer DryDock. 'load' (fetch it), 'drop' (stop, or do not put it in), 'look' (ask GitHub now), 'page' (what is new, in the browser), 'auto' true or false (look once a day and update without asking; off to begin with), 'now' (put it in; the game must be closed).
+    // It answers with { event: 'update', update: { state: 'none', 'new', 'loading', 'unpacking' or 'ready', version, size, done, lost, problem, auto, mine, connected } }; update is null in a copy that does not look
     update: (order, value) => ipcRenderer.invoke('drydock:apps:update', order, value),
     setBlink: (on) => ipcRenderer.invoke('drydock:apps:blink', on), // whether the theme's lamps may blink
   },

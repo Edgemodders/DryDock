@@ -13,6 +13,8 @@ https://www.nexusmods.com/alienisolation/mods/209, not published yet. Its number
 
 After an edit made on Nexus itself, run `node tools/nexus/nexus.mjs pull --ids-only` and commit, or the next release stops. It needs the Nexus key; the top of `tools/nexus/api.mjs` says where it goes.
 
+Before publishing: Nexus's [file rules](https://help.nexusmods.com/article/28-file-submission-guidelines) say something about files that go online and update themselves, and DryDock can. Ask their support first.
+
 ## The form
 
 | Field | Value |

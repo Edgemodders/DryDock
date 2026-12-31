@@ -1,6 +1,5 @@
 // Puts a newer DryDock in the game's folder, once the game and DryDock are closed. update.js starts it, from the new version's own unpacked files, so
 // nothing it replaces is in use by itself. Either all of the new version is in place afterwards, or the old one is, as it was.
-// This file and update.js are only in the download from GitHub: Nexus Mods does not allow files that update themselves.
 'use strict';
 const fs = require('node:fs');
 const path = require('node:path');

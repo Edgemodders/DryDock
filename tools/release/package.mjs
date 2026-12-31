@@ -9,7 +9,6 @@
 //   scripts/global.ini           keeps the loader from starting other .asi files beside the game
 //   scripts/DryDock/host/        DryDock.exe, the tray app, with its own Electron. The plugin starts it with the game
 //   scripts/DryDock/             README.txt, LICENSE.txt, THIRD-PARTY-NOTICES.txt, and files.json: every file's sha256, for the updater
-// and build/release/DryDock-<version>-nexus.zip, the same without the updater: Nexus Mods does not allow files that update themselves.
 import { packager } from '@electron/packager';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -21,8 +20,7 @@ import { fileURLToPath } from 'node:url';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const { version, devDependencies, name, description } = JSON.parse(readFileSync(join(root, 'host', 'package.json'), 'utf8'));
 const out = join(root, 'build', 'release'), stage = join(out, 'game'), cache = join(root, 'build', 'cache');
-const zip = join(out, `DryDock-${version}.zip`), nexus = join(out, `DryDock-${version}-nexus.zip`);
-const UPDATER = ['update.js', 'install.js'];
+const zip = join(out, `DryDock-${version}.zip`);
 const LOADER = {
   url: 'https://github.com/ThirteenAG/Ultimate-ASI-Loader/releases/download/v10.1.4/Ultimate-ASI-Loader-NoPDB.zip',
   sha256: '3b4b3a491ae0a55cb9c2a4ad0106dc4126368a7efb2e02d39d4f7119fd129a0a', // as GitHub lists it for this release
@@ -72,12 +70,7 @@ cpSync(built, join(home, 'host'), { recursive: true });
 cpSync(join(root, 'LICENSE'), join(home, 'LICENSE.txt'));
 cpSync(join(root, 'THIRD-PARTY-NOTICES.md'), join(home, 'THIRD-PARTY-NOTICES.txt'));
 writeFileSync(join(home, 'README.txt'), readFileSync(join(root, 'tools', 'release', 'README.txt'), 'utf8').replaceAll('{version}', version).replace(/\r?\n/g, '\r\n'));
-const inside = join(home, 'host', 'resources', 'app');
-for (const f of UPDATER) rmSync(join(inside, f));
-run(['-a', '-c', '-f', nexus, ...readdirSync(stage)], stage);
-for (const f of UPDATER) cpSync(join(root, 'host', f), join(inside, f));
 createRequire(import.meta.url)(join(root, 'host', 'install.js')).makeList(stage, version);
 run(['-a', '-c', '-f', zip, ...readdirSync(stage)], stage);
 for (const d of [app, join(out, 'electron')]) rmSync(d, { recursive: true, force: true });
-for (const z of [nexus, zip]) console.log(`${z}: ${(statSync(z).size / 1048576).toFixed(1)} MB`);
-console.log(`Unpacked for a look: ${stage}`);
+console.log(`${zip}: ${(statSync(zip).size / 1048576).toFixed(1)} MB. Unpacked for a look: ${stage}`);

@@ -12,8 +12,8 @@ Use
   The game is not paused meanwhile.
 
 New versions
-  DryDock looks for one on GitHub once a day and tells you. It updates only when you press
-  Update, after you close the game. To turn that off, use the icon beside the clock.
+  Press Look now under Updates in the launcher, or turn on Auto-update there. It is off until
+  you do. A new version goes in after you close the game.
 
 Remove
   1. If you changed something in the Alien, Resources, Ammo, Weapons or Challenges app,

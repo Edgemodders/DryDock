@@ -20,16 +20,16 @@
   .app dd-button { grid-area: 1 / 2 / 3 / 3; width: 92px; }
   .app .wrong { color: var(--dd-danger); } #off { margin: 8px 0 0; padding-top: 8px; border-top: 1px solid var(--dd-line); color: var(--dd-warn); font-size: 14px; } #off[hidden] { display: none; }
   #saving p { margin: 0 0 8px; font-size: 14px; } #saving[hidden], #hold[hidden], .nosave[hidden] { display: none; } #saving.on p { color: var(--dd-warn); } #hold { width: 100%; }
-  #update p { margin: 0 0 8px; font-size: 14px; } #update[hidden], #far[hidden], #load[hidden], #page[hidden], .new[hidden] { display: none; } #update .wrong { color: var(--dd-danger); } .two { display: flex; gap: 8px; margin-top: 8px; } .two dd-button { flex: 1; }
+  #update.there { order: -1; } #update p { margin: 0 0 8px; font-size: 14px; } #update[hidden], #far[hidden], #load[hidden], #page[hidden], #look[hidden], .new[hidden] { display: none; } #update .wrong { color: var(--dd-danger); } .two { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; } .two dd-button { flex: 1 1 40%; }
   .new { display: inline-block; width: 8px; height: 8px; margin-left: 8px; background: var(--dd-warn); vertical-align: 1px; } [active] .new { background: currentColor; }
   .nosave { margin-left: 8px; white-space: nowrap; letter-spacing: 0; padding: 0 5px; background: var(--dd-warn); color: #000; font: 600 11px var(--dd-mono); }
   #themes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } #blink { width: 100%; margin-top: 8px; } #blink[hidden] { display: none; }
 </style>
 <div id="panel" hidden><dd-window title="DryDock" fixed>
-  <dd-panel label="New version" id="update" hidden><p id="news"></p><dd-meter id="far" hidden></dd-meter><div class="two"><dd-button id="load"></dd-button><dd-button id="page">What is new</dd-button></div></dd-panel>
   <dd-panel label="Apps" class="list"><div id="apps"></div><p id="off" hidden></p></dd-panel>
   <dd-panel label="Saving" id="saving" hidden><p id="saves"></p><dd-button id="hold"></dd-button></dd-panel>
   <dd-panel label="Theme"><div id="themes"></div><dd-button id="blink" hidden>Blinking lamps</dd-button></dd-panel>
+  <dd-panel label="Updates" id="update" hidden><p id="news"></p><dd-meter id="far" hidden></dd-meter><div class="two"><dd-button id="load"></dd-button><dd-button id="page">What is new</dd-button><dd-button id="look">Look now</dd-button><dd-button id="auto">Auto-update</dd-button></div></dd-panel>
 </dd-window></div>
 <div class="tab"><div class="grip" title="Drag to move"></div><dd-button id="toggle" aria-expanded="false">DryDock<span class="new" id="new" title="There is a new version" hidden></span><span class="key" id="key"></span><span class="nosave" id="nosave" title="The game writes no saves" hidden>NO SAVE</span></dd-button></div>
 <script src="app.js"></script>

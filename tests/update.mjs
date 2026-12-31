@@ -55,9 +55,11 @@ const start = async (...args) => {
 const text = (id) => js(`document.getElementById('${id}').textContent`), hidden = (id) => js(`document.getElementById('${id}').hidden`), press = (id) => js(`document.getElementById('${id}').click()`), notices = async () => { const t = await page('notices'); return t ? (await talk(t))('document.body.innerText') : ''; };
 const shot = async (name, size = [440, 840]) => { let w; const fits = () => { w = game.sized(...size); const p = w && game.pictures.get(w.window); return p?.w === size[0] && p.h === size[1]; }; for (let i = 0; i < 100 && !fits(); i++) await wait(50); await wait(300); game.save(name, w); check(`a picture: ${name}`, fits()); }, whole = async () => await js("(() => { const m = document.querySelector('dd-window').shadowRoot.querySelector('main'); return m.scrollHeight <= m.clientHeight + 1 && m.scrollWidth <= m.clientWidth + 1; })()") === true;
 
-// 1. It says so, a wrong file is refused, and the player can stop it.
+// 1. By itself it never goes online. Asked to look, it says so, a wrong file is refused, and the player can stop it.
 await start('--from-game');
-await soon('it finds the new version, and marks the button', async () => await hidden('new') === false);
+await soon('auto-update is off, and the launcher says so', async () => await js("document.getElementById('auto').hasAttribute('active')") === false && /only when you press Look now/.test(await text('news'))); await press('toggle'); await shot('off'); check('nothing is cut off', await whole());
+await wait(4000); check('nobody asked GitHub anything', hub.asked.length === 0); await press('look'); await press('toggle');
+await soon('asked to look, it finds the new version, and marks the button', async () => await hidden('new') === false);
 await soon('the player is told once the game is past its loading screens', async () => /99\.0\.0 is out/i.test(await notices() ?? ''));
 await shot('button', [190, 44]); await press('toggle'); await soon('the launcher has it', async () => /99\.0\.0 is out \(\d+ MB\)/.test(await text('news')) && await text('load') === 'Update'); await shot('new'); check('nothing is cut off', await whole());
 await press('load'); await soon('it shows how far it is', async () => /Fetching DryDock 99\.0\.0: \d+ of \d+ MB/.test(await text('news')) && Number(await js("document.getElementById('far').getAttribute('value')")) > 5); await shot('loading');
@@ -65,8 +67,7 @@ await press('load'); await soon('it stops when told to', async () => /is out/.te
 hub.slow = false; await press('load'); await soon('a file that is not what GitHub lists is refused', async () => /not the file GitHub lists/.test(await text('news')) && await text('load') === 'Try again', 60_000); await shot('refused'); check('and thrown away', !existsSync(path.join(data, 'update')));
 
 // 2. The right file, fetched while the game runs, and put in after it.
-hub.digest = sum(zip); await js("drydock.apps.update('look')"); await wait(500);
-await press('load'); await soon('the right one is ready', async () => /is ready/.test(await text('news')), 90_000); await shot('ready'); check('nothing is cut off then', await whole());
+hub.digest = sum(zip); await press('auto'); await soon('with auto-update on, the right one is fetched without asking', async () => /is ready/.test(await text('news')), 90_000); await shot('ready'); check('nothing is cut off then', await whole());
 check('while the game runs, nothing of it is changed', sum(asi) === before && !existsSync(path.join(folder, HOME, 'update')));
 check("it can't be put in while the game runs", await js("drydock.apps.update('now')") === false);
 game.close(); await soon('the game closes, and the new version goes in', () => sum(asi) === after && existsSync(path.join(data, 'update', 'result.json')), 90_000);
@@ -76,9 +77,9 @@ await soon('DryDock is closed: the game starts it the next time', () => mine().l
 
 // 3. The next start is the new one, and says so.
 game = madeUpGame(pipe, out); await start('--from-game'); check('the new version runs', await js('drydock.state().then((s) => s.version)') === NEW);
-await soon('it says so', async () => /DryDock is now 99\.0\.0/i.test(await notices() ?? '')); check('there is nothing newer now', await hidden('new') === true && await hidden('update') === true);
+await soon('it says so', async () => /DryDock is now 99\.0\.0/i.test(await notices() ?? '')); check('there is nothing newer now', await hidden('new') === true && /This is DryDock 99\.0\.0/.test(await text('news')));
 await soon('the download is cleaned up', () => !existsSync(path.join(data, 'update')));
-check('GitHub was told nothing about the player', hub.asked.length > 0 && hub.asked.every((a) => a.agent === 'DryDock' && !a.cookie)); check('it asked once by itself', hub.asked.filter((a) => a.url === '/latest').length <= 4);
+check('GitHub was told nothing about the player', hub.asked.length > 0 && hub.asked.every((a) => a.agent === 'DryDock' && !a.cookie)); check('it asked only when told to, and once at the new start', hub.asked.filter((a) => a.url === '/latest').length <= 4); check('auto-update is still on', settings().updates.auto === true);
 check('nothing in the host reported a problem', !/\] (error|warning):|page stopped|TypeError|Uncaught/.test(read(data, 'host.log')));
 console.log(`--- update\n${read(data, 'update.log').trim()}`); if (bad) console.log(`--- host\n${read(data, 'host.log')}`);
 clearTimeout(limit); stop(); console.log(bad ? 'FAILED' : 'ALL PASSED'); process.exit(bad ? 1 : 0);

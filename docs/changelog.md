@@ -31,7 +31,7 @@ The first version, and a preview: things can still change between versions. The 
 - The DryDock button at the bottom left opens and closes the launcher. Drag it by its grip.
 - Four themes, and your own as single files. The MUTHUR theme has warm white panels, rows of small lamps that can blink, and a green screen set into them. Any theme can have a frame and lamps.
 - DryDock is a tray app: its icon beside the clock opens apps, picks the theme and quits. It starts and closes with the game.
-- DryDock says when a new version is out, and updates itself when you press **Update**. It goes in after you close the game, and your settings and apps stay.
+- DryDock can update itself. **Look now** in the launcher asks whether a new version is out, and **Auto-update** does it for you. It is off until you turn it on, and until then DryDock does not look by itself. A new version goes in after you close the game, and your settings and apps stay.
 - It works beside MotherVR, also in VR. Windows inside the headset come later.
 
 **Apps**

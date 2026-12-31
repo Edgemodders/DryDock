@@ -5,9 +5,9 @@
 function updateMenu(u, connected, act) {
   if (!u) return [];
   const it = `DryDock ${u.version}`, page = { label: `What is new in ${it}`, click: act.page };
-  const now = { none: [], new: u.hand ? [{ ...page, label: `${it} is out` }] : [{ label: `Update to ${it}`, click: act.load }, page], loading: [{ label: `Fetching ${it}`, enabled: false }, { label: 'Stop', click: act.drop }], unpacking: [{ label: `Unpacking ${it}`, enabled: false }],
+  const now = { none: [], new: u.lost ? [{ ...page, label: `${it} is out` }] : [{ label: `Update to ${it}`, click: act.load }, page], loading: [{ label: `Fetching ${it}`, enabled: false }, { label: 'Stop', click: act.drop }], unpacking: [{ label: `Unpacking ${it}`, enabled: false }],
     ready: connected ? [{ label: `${it} goes in when you close the game`, enabled: false }] : [{ label: `Put in ${it} now`, click: act.now }] }[u.state];
-  return [...now, ...(u.state === 'none' ? [{ label: 'Look for a new version now', click: act.look }] : []), { label: 'Look for new versions once a day', type: 'checkbox', checked: u.check, click: () => act.check(!u.check) }, { type: 'separator' }];
+  return [...now, ...(u.state === 'none' ? [{ label: 'Look for a new version now', click: act.look }] : []), { label: 'Auto-update', type: 'checkbox', checked: u.auto, click: () => act.auto(!u.auto) }, { type: 'separator' }];
 }
 
 // The menu, as plain data. s: { version, connected, apps: [{ id, name, open }], themes: [{ id, name, blinks }], theme, blink, update }

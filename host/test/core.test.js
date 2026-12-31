@@ -125,12 +125,12 @@ test('the tray menu shows and does the right things', () => {
 });
 test('the tray menu knows about a newer DryDock', () => {
   const did = [], act = { update: new Proxy({}, { get: (t, name) => (...a) => did.push([name, ...a.filter((x) => typeof x === 'boolean')]) }) };
-  const s = { version: '1.0.0', theme: 'a', themes: [], apps: [] }, menu = (update, connected = false) => trayMenu({ ...s, connected, update: { version: '1.1.0', hand: '', check: true, ...update } }, act), press = (m, label) => m.find((x) => x.label === label).click();
+  const s = { version: '1.0.0', theme: 'a', themes: [], apps: [] }, menu = (update, connected = false) => trayMenu({ ...s, connected, update: { version: '1.1.0', lost: false, auto: false, ...update } }, act), press = (m, label) => m.find((x) => x.label === label).click();
   assert.ok(!trayMenu(s, act).some((m) => /new version/.test(m.label ?? ''))); // a copy without the updater
-  press(menu({ state: 'none' }), 'Look for a new version now'); press(menu({ state: 'none' }), 'Look for new versions once a day');
-  press(menu({ state: 'new' }), 'Update to DryDock 1.1.0'); press(menu({ state: 'new', hand: 'vortex' }), 'DryDock 1.1.0 is out'); assert.ok(!menu({ state: 'new', hand: 'vortex' }).some((m) => /^Update to/.test(m.label ?? '')));
+  press(menu({ state: 'none' }), 'Look for a new version now'); press(menu({ state: 'none' }), 'Auto-update');
+  press(menu({ state: 'new' }), 'Update to DryDock 1.1.0'); press(menu({ state: 'new', lost: true }), 'DryDock 1.1.0 is out'); assert.ok(!menu({ state: 'new', lost: true }).some((m) => /^Update to/.test(m.label ?? '')));
   press(menu({ state: 'loading' }), 'Stop'); press(menu({ state: 'ready' }), 'Put in DryDock 1.1.0 now'); assert.equal(menu({ state: 'ready' }, true).find((m) => /goes in when you close the game/.test(m.label)).enabled, false);
-  assert.deepEqual(did, [['look'], ['check', false], ['load'], ['page'], ['drop'], ['now']]);
+  assert.deepEqual(did, [['look'], ['auto', true], ['load'], ['page'], ['drop'], ['now']]);
 });
 test('the plugin, the host and the UI kit have the same version', () => {
   const { version } = require('../package.json'); const read = (...p) => fs.readFileSync(path.join(ROOT, ...p), 'utf8');

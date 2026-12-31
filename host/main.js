@@ -15,7 +15,7 @@ const { Mods } = require('./mods');
 const { Files, findGame } = require('./files');
 const makeDesk = require('./desk');
 const replaceFile = require('./replace');
-const { Updates } = fs.existsSync(path.join(__dirname, 'update.js')) ? require('./update') : {}; // not in the download from Nexus Mods
+const { Updates } = require('./update');
 
 const VERSION = require('./package.json').version;
 const ROOT = path.join(__dirname, '..');
@@ -148,7 +148,7 @@ const appsChanged = () => setImmediate(() => { toAll({ event: 'apps' }); tray?.r
 // A newer DryDock (update.js). Only a DryDock that came as a download looks for one; tests bring their own GitHub.
 const standIn = process.env.DRYDOCK_DATA && /^http:\/\/127\.0\.0\.1:\d+\/$/.exec(process.env.DRYDOCK_RELEASES)?.[0];
 let updates = null, comeBack = false, unsaid = []; // unsaid: news for the player while the game is still starting
-if (Updates && !windowed && app.isPackaged && (standIn || !process.env.DRYDOCK_DATA)) {
+if (!windowed && app.isPackaged && (standIn || !process.env.DRYDOCK_DATA)) {
   const folder = path.join(ROOT, '..', '..', '..', '..'); // <game>/scripts/DryDock/host/resources
   settings.updates = { ...settings.updates };
   updates = new Updates({
@@ -498,7 +498,7 @@ ipcMain.handle('drydock:apps:xray', builtin((order, o = {}) => {
   else if (order === 'show') link.json({ cmd: 'xray', do: 'show', seconds: Number.isFinite(o.seconds) ? o.seconds : 5 });
   else throw new Error('no such order');
 }));
-const update = { load: () => { updates.load(); }, drop: () => { updates.drop(); }, look: () => { updates.look(true); }, page: () => { shell.openExternal(updates.found?.page ?? `${SITE}changelog.html`); }, check: (on) => updates.setCheck(on === true),
+const update = { load: () => { updates.load(); }, drop: () => { updates.drop(); }, look: () => { updates.look(true); }, page: () => { shell.openExternal(updates.found?.page ?? `${SITE}changelog.html`); }, auto: (on) => updates.setAuto(on === true),
   now: () => { if (link.connected || updates.state !== 'ready') return false; comeBack = true; app.quit(); return true; } }; // the game is not running
 ipcMain.handle('drydock:apps:update', builtin((order, value) => { if (!updates || !Object.hasOwn(update, order)) throw new Error('no such order'); return update[order](value); }));
 ipcMain.handle('drydock:apps:blink', builtin((on) => setBlink(on === true)));
