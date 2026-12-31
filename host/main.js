@@ -146,6 +146,10 @@ const CRAWL = { enabled: false, chance: 50, seconds: 20, aware: 100 }, percent =
 const CRAWL_FITS = { enabled: FITS.enabled, chance: percent, aware: percent, seconds: (v) => Number.isFinite(v) && v >= 1 && v <= 600 };
 const crawlNow = () => ({ event: 'crawling', set: { ...CRAWL, ...fitting(settings.crawl, CRAWL_FITS) } });
 const tellCrawl = () => { const { set } = crawlNow(); link.json({ cmd: 'alien', do: 'habit', ...set, enabled: set.enabled && isOn(apps.get('alien')) }); }; // an app that was turned off changes nothing
+// And so is what it fights and what stuns it (the page "Fighting"). stun: 0 as the game has it, 1 each hit with the shotgun, 2 none. saves: one stun for each save station used.
+const FIGHT = { androids: false, stun: 0, saves: false, seconds: 3 }, FIGHT_FITS = { androids: FITS.enabled, stun: (v) => [0, 1, 2].includes(v), saves: FITS.enabled, seconds: (v) => Number.isFinite(v) && v >= 1 && v <= 60 };
+const fightNow = () => ({ event: 'fighting', set: { ...FIGHT, ...fitting(settings.fight, FIGHT_FITS) } });
+const tellFight = () => link.json({ cmd: 'alien', do: 'fight', ...(isOn(apps.get('alien')) ? fightNow().set : FIGHT) });
 let scoresHeld = false;
 function holdScores() { if (!scoresHeld && link.connected && files.changed()) { scoresHeld = true; link.json({ cmd: 'scores' }); } }
 const appsChanged = () => setImmediate(() => { toAll({ event: 'apps' }); tray?.refresh(); });
@@ -186,7 +190,7 @@ function setOn(id, on) {
   settings.on[id] = on && a.main ? 'node' : on; saveSettings();
   log(`${a.name} is ${on ? 'on' : 'off'}`);
   if (on) startApp(a, true); else { mods.stop(id); windowOf(id)?.win.close(); }
-  files.soon(); if (id === 'alien') tellCrawl();
+  files.soon(); if (id === 'alien') { tellCrawl(); tellFight(); }
   appsChanged();
   return true;
 }
@@ -354,7 +358,7 @@ function openApp(a) {
     if (bad && !a.builtin) mods.log(a.id, level, `${message} (${String(sourceId).replace(`drydock://${a.id}.app/`, '')}:${lineNumber})`, w.talk); // its maker looks in the mods' log
   });
   page_.on('render-process-gone', (event, d) => { if (d.reason !== 'clean-exit') log(`[${a.id}] page stopped: ${d.reason}`); });
-  page_.on('did-finish-load', () => { page_.send('drydock', { event: 'state', state: state() }); page_.send('drydock', { event: 'game', game }); page_.send('drydock', { event: 'saves', saves }); page_.send('drydock', { event: 'alien', alien }); if (w.app.builtin) { page_.send('drydock', xrayNow()); page_.send('drydock', crawlNow()); page_.send('drydock', updateNow()); } page_.send('drydock', about(w)); page_.send('drydock', { event: 'shown', ...shown }); if (w.app.id === NOTICES) sendNotices(w); if (link.connected) openInGame(w); });
+  page_.on('did-finish-load', () => { page_.send('drydock', { event: 'state', state: state() }); page_.send('drydock', { event: 'game', game }); page_.send('drydock', { event: 'saves', saves }); page_.send('drydock', { event: 'alien', alien }); if (w.app.builtin) { page_.send('drydock', xrayNow()); page_.send('drydock', crawlNow()); page_.send('drydock', fightNow()); page_.send('drydock', updateNow()); } page_.send('drydock', about(w)); page_.send('drydock', { event: 'shown', ...shown }); if (w.app.id === NOTICES) sendNotices(w); if (link.connected) openInGame(w); });
   if (!windowed) {
     page_.setFrameRate(FPS);
     // The page must believe it has the keyboard, while Windows' own focus stays with the game.
@@ -384,7 +388,7 @@ link.on('connected', () => {
   log('Connected to the game');
   gameSince ||= Date.now();
   link.json({ cmd: 'host', pid: process.pid, version: VERSION });
-  tellXray(); tellCrawl();
+  tellXray(); tellCrawl(); tellFight();
   scoresHeld = false; holdScores();
   for (const w of windows.values()) openInGame(w);
   sendState(); toBuiltin(updateNow()); tray?.refresh();
@@ -497,6 +501,7 @@ ipcMain.handle('drydock:apps:alien', builtin((order, o = {}) => { // the plugin 
   link.json({ cmd: 'alien', do: order, ...(Number.isFinite(o.seconds) && { seconds: o.seconds }), ...(Number.isInteger(o.feet) && { feet: o.feet }), ...(Number.isInteger(o.where) && { where: o.where }), ...(Number.isInteger(o.notice) && { notice: o.notice }), ...(typeof o.rustle === 'boolean' && { rustle: o.rustle }), ...(typeof o.safe === 'boolean' && { safe: o.safe }), ...(typeof o.rise === 'boolean' && { rise: o.rise }), ...(typeof o.androids === 'boolean' && { androids: o.androids }), ...(typeof o.snatch === 'boolean' && { snatch: o.snatch }), ...(typeof o.spare === 'boolean' && { spare: o.spare }) });
 }));
 ipcMain.handle('drydock:apps:crawling', builtin((o) => { settings.crawl = { ...fitting(settings.crawl, CRAWL_FITS), ...fitting(o, CRAWL_FITS) }; saveSettings(); tellCrawl(); toBuiltin(crawlNow()); }));
+ipcMain.handle('drydock:apps:fighting', builtin((o) => { settings.fight = { ...fitting(settings.fight, FIGHT_FITS), ...fitting(o, FIGHT_FITS) }; saveSettings(); tellFight(); toBuiltin(fightNow()); }));
 ipcMain.handle('drydock:apps:xray', builtin((order, o = {}) => {
   if (order === 'set') { settings.xray = { ...fitting(settings.xray), ...fitting(o) }; saveSettings(); tellXray(); toBuiltin(xrayNow()); }
   else if (order === 'listen') link.json({ cmd: 'xray', do: 'listen', for: o.for === 'pad' ? 'pad' : 'key' });

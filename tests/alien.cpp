@@ -276,6 +276,53 @@ static void Androids(Level& l, const std::string& w) {
     g[3] = before | 16; Order("{\"do\":\"set\",\"androids\":true}"); l.Step(l.alien); Order("{\"do\":\"set\",\"androids\":false}"); l.Step(l.alien); Check(w + "a level that made them enemies itself keeps that", g[3] == (before | 16)); g[3] = before;
     Order("{\"do\":\"set\",\"androids\":true}"); l.Step(l.alien); ForgetAlien(); l.Step(l.alien); Check(w + "and it ends when the host goes away", g[3] == before && alien.Fit(4) == 4);
     Order("{\"do\":\"set\",\"androids\":true}"); At<void*>(l.globals.data(), kGroups) = nullptr; l.Step(l.alien); At<void*>(l.globals.data(), kGroups) = g; ForgetAlien(); l.Step(l.alien); Check(w + "without a table nothing breaks", g[3] == before);
+    Order("{\"do\":\"fight\",\"androids\":true}"); l.Step(l.alien); const bool kept = g[3] == (before | 16) && alien.Fit(4) == 2 && Has(Told(), "\"androids\":false") && Has(Told(), "\"hunts\":true"); Order("{\"do\":\"set\",\"androids\":true}"); Order("{\"do\":\"set\",\"androids\":false}"); l.Step(l.alien); const bool still = g[3] == (before | 16);
+    Order("{\"do\":\"set\",\"androids\":true}"); Order("{\"do\":\"fight\",\"androids\":false}"); l.Step(l.alien); Check(w + "the player's setting does the same, and neither switch turns the other off", kept && still && g[3] == (before | 16)); Order("{\"do\":\"set\",\"androids\":false}"); l.Step(l.alien); const bool off = g[3] == before; Order("{\"do\":\"fight\",\"androids\":true}"); l.Step(l.alien); ForgetAlien(); l.Step(l.alien); Check(w + "and it too ends when the host goes away", off && g[3] == before);
+}
+// The shotgun. The made-up game's gauge and its fall work as the game's own: what waits is added, a full gauge starts the clip and is emptied, and the clip ends by itself or when told
+static int shots, save_kind; static void __fastcall MadeShot(uint8_t* self, void*, const uint8_t* hit) { shots++; auto* who = At<uint8_t*>(self, kHitWho); if (auto* g = At<uint8_t*>(who, kStunGauge)) At<float>(g, kComesIn) += *reinterpret_cast<const float*>(hit + 0x30); }
+static int __fastcall MadeSaveKind(void*, void*, void*) { return save_kind; }
+static void StunRules() {
+    using namespace stun; Rules r{EachHit, true, 3}; State s; const double dt = 0.02;
+    // How long it lies there, with a made-up game, and how often it falls. always: the gauge is emptied in each step while it lies there, as the real tree does it, or only once at the start. gap: steps between two clips. real: how long the clip really is
+    auto falls = [&](double seconds, bool always, int gap, double real) {
+        r = {EachHit, false, seconds}; s = {}; double t = 10, clip = -1, from = -1, to = -1; bool full = false; int times = 0, pause = 0, order = Nothing; s.Hit(r, t, true, false);
+        for (; t < 60; t += dt) {
+            order = s.Step(r, t, clip >= 0); if (order == Fill) full = true; if (order == Drain || order == End) full = false;
+            if (clip >= 0 && (order == End || t - clip >= real)) { clip = -1; pause = gap; }
+            if (clip >= 0) { if (always) full = false; } else if (pause > 0) pause--; else if (full) { clip = t; full = false; times++; if (from < 0) from = t; to = -1; }
+            if (clip < 0 && from >= 0 && to < 0) to = t;
+        }
+        return std::pair{to - from, times}; };
+    bool fits = true; std::string all; for (double want : {1.0, 2.0, 3.0, 4.0, 5.0, 7.0, 10.0, 15.0, 30.0}) { char text[40]; snprintf(text, sizeof(text), " %.0f:", want); all += text; for (int k = 0; k < 8; k++) { const auto [is, times] = falls(want, k & 1, k & 2 ? 3 : 0, k & 4 ? 3.0 : kClip); fits = fits && is > want - kWorth - 0.05 && is < want + 0.1 && times >= 1 && times <= int(std::ceil(want / 3.0)) + 1; snprintf(text, sizeof(text), " %.1f", is); if (k == 1 || k == 7) all += text; } }
+    Check("stun rules: it lies there for as long as set, or up to half a second less, whichever way the game does it:" + all, fits);
+    r = {EachHit, true, 3}; s = {}; const bool first = s.Hit(r, 1, true, false), more = s.Hit(r, 1.1, true, false); s.Step(r, 1.2, true); const bool lies = s.Hit(r, 2, true, true); s.Step(r, 4.4, false); const bool again = s.Hit(r, 5, true, false); s.Saved(); s.Saved(); const bool saved = s.Hit(r, 6, true, false);
+    s.Step(r, 6.1, true); s.Step(r, 9.4, false); Check("stun rules: one, and one more for each save station, never two", first && !more && !lies && !again && saved && !s.Hit(r, 10, true, false) && s.count == 2);
+    s.Again(); Check("stun rules: a load gives it back", s.Hit(r, 11, true, false)); int w = Nothing; for (double t = 11; t < 13.1; t += dt) w = s.Step(r, t, false) == Drain ? Drain : w; Check("stun rules: one that could not be used is not lost", w == Drain && !s.waits && s.ready);
+    Check("stun rules: none in a vent or a scene, and it uses nothing up", !s.Hit(r, 20, false, false) && s.ready); r.hits = NoHit; const bool never = s.Hit(r, 21, true, false); r.hits = ByGame; Check("stun rules: none when off, or when the game does it", !never && !s.Hit(r, 22, true, false));
+}
+static void Stuns(Level& l) {
+    std::vector<uint8_t> gauge(0x80), part(0x40), hit(0x60); for (int i = 0; i < 6; i++) At<float>(gauge.data(), 4 + i * 4) = float(i ? 50 + i * 10 : 0); At<void*>(l.alien.data(), kStunGauge) = gauge.data(); At<void*>(part.data(), kHitWho) = l.alien.data();
+    float &has = At<float>(gauge.data(), kAmount), &in = At<float>(gauge.data(), kComesIn); double fell = -1; int falls = 0; const float full = At<float>(gauge.data(), kFullAt);
+    auto frame = [&] { l.Step(l.alien); has = std::clamp(has + in, 0.0f, full); in = 0; auto lies = [&] { return fell >= 0; }; if (lies() && (*l.clock - fell >= 3.2 || (l.action[8] & 6))) { fell = -1; l.action[8] = 0; l.Act(56); At<int>(l.tree.data(), 0x54) = 1; } if (!lies() && has >= full) { fell = *l.clock; falls++; l.Act(kStunned); At<int>(l.tree.data(), 0x54) = 44; } if (lies()) has = 0; };
+    auto shot = [&](int ammo, float stuns) { At<uint16_t>(hit.data(), kAmmo) = uint16_t(ammo); At<float>(hit.data(), 0x30) = stuns; Call<void>(kPlace[Shot].at, part.data(), static_cast<const void*>(hit.data())); };
+    auto lies = [&](double most = 60) { double t = 0; for (; t < most && fell < 0; t += 0.016) frame(); const double from = *l.clock; for (; t < most && fell >= 0; t += 0.016) frame(); return fell < 0 ? *l.clock - from : -1; }; auto wait = [&](double s) { for (double t = 0; t < s; t += 0.016) frame(); };
+    shots = 0; frame(); shot(4, 112); frame(); Check("stun: as always: the game does what it did", shots == 1 && falls == 1); lies(); shot(4, 20); frame(); wait(1); Check("stun: as always: and a weak hit does not", falls == 1 && has == 20); has = 0;
+    lines.clear(); held_scores = 0; Order("{\"do\":\"fight\",\"stun\":2}"); shot(4, 112); const bool out = in == 0; frame(); wait(3); Check("stun: off: a shotgun never stuns it", out && falls == 1 && shots == 3 && Said("no stun, as set") && held_scores == 1 && Has(Told(), "\"stun\":2")); shot(9, 112); wait(1); shot(5, 112); wait(1); Check("stun: off: with none of its ammo", falls == 1);
+    shot(18, 112); frame(); Check("stun: off: other weapons do as always", falls == 2); lies(); shot(11, 112); frame(); Check("stun: off: and so do other people's shotguns", falls == 3); lies();
+    falls = 0; Order("{\"do\":\"fight\",\"stun\":1,\"seconds\":8}"); shot(4, 0); double t = lies(12); Check("stun: on: any hit stuns, for the time that is set (" + std::to_string(t) + " s)", falls == 3 && Said("is stunned")); wait(5); Check("stun: on: and then it is up again", falls == 3 && fell < 0 && has == 0);
+    falls = 0; shot(9, 0); frame(); frame(); wait(2.1); const bool told_ = Has(Told(), "\"stunned\":5."); shot(4, 112); shot(4, 112); frame(); double all = 2.1; for (; all < 20 && (fell >= 0 || has > 0 || g_stun.runs); all += 0.016) frame(); Check("stun: on: more hits make it no longer (" + std::to_string(all) + " s)", told_ && std::fabs(all - 8) < 0.7 && falls == 3 && Said("stunned already"));
+    Order("{\"do\":\"fight\",\"seconds\":1}"); falls = 0; shot(4, 0); t = lies(5); Check("stun: a short one ends early, the way the game ends it", std::fabs(t - 1) < 0.1 && falls == 1); wait(1);
+    Order("{\"do\":\"fight\",\"seconds\":3,\"saves\":true}"); falls = 0; shot(4, 0); lies(5); wait(1); shot(4, 112); wait(3); Check("stun: by saves: one, and then none", falls == 1 && Said("no stun left") && Has(Told(), "\"ready\":false"));
+    save_kind = 2; Call<int>(kSaveCall + 5 + At<int32_t>(l.base, kSaveCall + 1), nullptr, static_cast<void*>(nullptr)); wait(0.1); shot(4, 0); wait(3); const bool no = falls == 1; save_kind = 1; for (int i = 0; i < 3; i++) Call<int>(kSaveCall + 5 + At<int32_t>(l.base, kSaveCall + 1), nullptr, static_cast<void*>(nullptr)); wait(0.1);
+    const bool ready = Has(Told(), "\"ready\":true"); shot(4, 0); lies(5); wait(1); shot(4, 0); wait(3); Check("stun: by saves: a checkpoint gives none back, a save station gives one, and three of them no more", no && ready && falls == 2);
+    *l.clock = 50; wait(0.1); shot(4, 0); lies(5); Check("stun: by saves: a load gives one back", falls == 3); save_kind = 1; Call<int>(kSaveCall + 5 + At<int32_t>(l.base, kSaveCall + 1), nullptr, static_cast<void*>(nullptr)); wait(0.1);
+    l.alien[kInVent] = 1; shot(4, 0); wait(2.5); l.alien[kInVent] = 0; l.alien[kCrouched] = 0; const bool vent = falls == 3 && g_stun.ready; l.Act(kPlaysClip); shot(4, 0); wait(0.5); l.Act(56); wait(1); Check("stun: not in a vent or a scene, and that uses none up", vent && falls == 3 && g_stun.ready);
+    At<int>(l.tree.data(), 0x54) = 1; Order("{\"do\":\"crawl\"}"); wait(0.1); const bool low = l.Crouched(); shot(4, 0); wait(0.2); Check("stun: a crawl ends with it", low && !l.Crouched() && falls == 4); lies(5);
+    save_kind = 1; Call<int>(kSaveCall + 5 + At<int32_t>(l.base, kSaveCall + 1), nullptr, static_cast<void*>(nullptr)); wait(0.1); shot(4, 0); l.Step(l.alien); const bool fills = in > 0; ForgetAlien(); in = 0; l.Step(l.alien); wait(4); Check("stun: when the host goes away, the game's own way is back", fills && falls == 4 && has == 0 && !g_stun.waits); shot(4, 112); frame(); Check("stun: ... for the next hit too", falls == 5); lies(5);
+    { Order("{\"do\":\"fight\",\"stun\":1,\"seconds\":10,\"saves\":false}"); falls = 0; shot(4, 0); frame(); frame(); wait(1); std::vector<uint8_t> two = l.alien, act = l.action, other(0x80); memcpy(other.data() + 4, gauge.data() + 4, 24); act[0x1A] = 56; act[8] = 0; At<void*>(two.data(), kAction) = act.data(); At<void*>(two.data(), kStunGauge) = other.data(); At<void*>(part.data(), kHitWho) = two.data();
+      shot(4, 0); l.Step(two); const bool first = g_stun.runs && At<float>(other.data(), kComesIn) == 0; for (int i = 0; i < 80; i++) l.Step(two); shot(4, 0); l.Step(two); Check("stun: with two Aliens it is about one at a time, and one that is gone does not keep it", falls == 1 && first && At<float>(other.data(), kComesIn) > full && g_stun.waits); At<void*>(part.data(), kHitWho) = l.alien.data(); g_stun = {}; l.action[8] = 0; fell = -1; has = in = 0; l.Act(56); falls = 5; }
+    At<void*>(l.alien.data(), kStunGauge) = nullptr; Order("{\"do\":\"fight\",\"stun\":1}"); shot(4, 0); l.Step(l.alien); Check("stun: without a gauge nothing breaks", falls == 5); ForgetAlien(); At<int>(l.tree.data(), 0x54) = 11; g_stun = {};
 }
 static void __fastcall MadeMatch(uint8_t* self, void*, uint32_t side, uint32_t stance, int target) { // as the game's own
     auto* list = At<uint8_t*>(self, 0x1C0); auto* each = At<uint8_t*>(list, 4);
@@ -286,6 +333,7 @@ static void __fastcall MadeMatch(uint8_t* self, void*, uint32_t side, uint32_t s
 static int leaves, homes, placed, idles, locks, calls; static uint32_t called; static void *put_body, *called_on; static float put[3];
 static void __fastcall MadeSetBackstage(uint8_t* c, void*, int on) { leaves += !on; c[kBackstage] = uint8_t(on); } static void __fastcall MadeAtHome(void*) { homes++; }
 static void __fastcall MadePutBack(void* body, void*, const float* at) { placed++; put_body = body; memcpy(put, at, 12); } static void __fastcall MadeIdle(uint8_t* a) { idles++; a[0x1A] = 1; }
+static void __fastcall MadeStayIn(int* out) { *out = 0; }
 static void __fastcall MadeLock(void*) { locks++; } static void __fastcall MadeUnlock(void*) { locks--; }
 static void __fastcall MadeCall(uint8_t* caller, void*, void** to, const uint32_t* method, uint32_t) { calls += locks == 1 && At<void*>(caller, 0x24) == *to; called = *method; called_on = *to; }
 struct Scripts { // a level's scripts: a part for a door, and one for an Alien that is used twice, each with a part and a character thing in it
@@ -319,9 +367,10 @@ static void Brings(Level& l) {
     wall_ahead = 2; Order("{\"do\":\"bring\"}"); step(0.4); Check("bring: without room ahead it comes to a side", placed == 4 && std::fabs(put[0] - 10 - 6 * std::sin(1.2f)) < 0.01f);
     behind = 2; Order("{\"do\":\"bring\"}"); step(0.5); Check("bring: without any room it stays, and says so", placed == 4 && said("no room for it around you")); wall_ahead = behind = 1e6f;
     ground = -100; Order("{\"do\":\"bring\"}"); step(0.8); Check("bring: nor where there is no floor", placed == 4 && said("no room for it around you")); ground = 0.4f; Order("{\"do\":\"bring\"}"); step(0.8); Check("bring: nor down a shaft", placed == 4); ground = 2.1f;
-    l.alien[kBackstage] = 1; At<uint16_t>(l.alien.data(), kBackstageMove) = 0x101; l.Act(77); Order("{\"do\":\"bring\"}"); step(0.2); Check("bring: from out of the level, it comes in first as after a load", placed == 5 && leaves == 1 && homes == 1 && !l.alien[kBackstage] && !At<uint16_t>(l.alien.data(), kBackstageMove));
+    l.alien[kBackstage] = 1; At<uint16_t>(l.alien.data(), kBackstageMove) = 0x101; l.Act(77); std::vector<uint8_t> mind(0x40); int out[8] = {2}; At<void*>(mind.data(), kWithdraws) = out; At<void*>(l.alien.data(), kMind) = mind.data();
+    Order("{\"do\":\"bring\"}"); step(0.2); At<void*>(l.alien.data(), kMind) = nullptr; Check("bring: from out of the level, it comes in first as after a load, and no longer wants to go back", !out[0] && placed == 5 && leaves == 1 && homes == 1 && !l.alien[kBackstage] && !At<uint16_t>(l.alien.data(), kBackstageMove));
     { const int was = placed; l.alien[kBackstage] = 1; Order("{\"do\":\"bring\"}"); step(0.1); l.alien[kBackstage] = 1; step(0.1); const bool back = placed == was + 2 && !l.alien[kBackstage] && said("\"bring\":false,\"said\":\"it is here\""); step(2.5); l.alien[kBackstage] = 1; step(0.2); Check("bring: one that goes straight back out of the level is brought again, for two seconds", back && placed == was + 2 && l.alien[kBackstage] && g_bring.step == NotAsked);
-      l.alien[kBackstage] = 0; Order("{\"do\":\"bring\"}"); for (int i = 0; i < 30; i++) { step(0.03); l.alien[kBackstage] = 1; } Check("bring: but not for ever", placed == was + 8 && said("went back out of the level at once")); l.alien[kBackstage] = 0; placed = was; }
+      l.alien[kBackstage] = 0; Order("{\"do\":\"bring\"}"); for (int i = 0; i < 80; i++) { step(0.03); l.alien[kBackstage] = 1; } Check("bring: but not in each frame, and not for ever", placed > was + 9 && placed < was + 19 && g_bring.step == NotAsked && said("went back out of the level: try again")); l.alien[kBackstage] = 0; placed = was; }
     l.Act(65); Order("{\"do\":\"bring\"}"); step(0.3); const int in = placed; l.Act(56); step(0.1); Check("bring: it waits for the end of an attack", in == 5 && placed == 6); l.Act(kPlaysClip); Order("{\"do\":\"bring\"}"); step(0.2); g_bring.since = GetTickCount() - 6000; step(0.05);
     Check("bring: not out of a scene", placed == 6 && g_bring.step == NotAsked && said("in a scene of the level")); l.Act(56); l.alien[kCrouched] = 1; stands = 0; Order("{\"do\":\"bring\"}"); step(0.2); Check("bring: from a vent it stands up", placed == 7 && stands == 1 && !l.alien[kCrouched]);
     body[kBodyReady] = 0; Order("{\"do\":\"bring\"}"); step(0.2); const bool waits = g_bring.step == Moves; body[kBodyReady] = 1; step(0.05); Check("bring: it waits until its body is ready", waits && placed == 8);
@@ -362,6 +411,7 @@ static void MadeUp() {
     for (auto& p : kPlace) Bytes(base + p.at, p.code);
     { uint8_t* p = base + kPlace[Search].at; const int32_t far_ = 0x100 - 8; memcpy(p + 4, &far_, 4); Bytes(p + 17, "66 89 46 0C 88 46 0E 5E C3"); Bytes(p + 0x100, "32 C0 C3"); }
     { const int32_t far_ = 0x292210 - 0x2A509E; memcpy(base + kDrawCall + 1, &far_, 4); } // asks a function that says no, and then clears what it has
+    { const int32_t far_ = 0x4EAA20 - (kSaveCall + 5); memcpy(base + kSaveCall + 1, &far_, 4); }
     HookAlien(base, nullptr); Order("{\"do\":\"crawl\"}"); Check("a game we do not know: no orders, and it says so", !g_on && Has(Told(), "does not know"));
     HookAlien(base, &game::kBuilds[1]); Check("another release: the same", Has(Told(), "Steam release only"));
     for (auto& p : kPlace) { const uint8_t first = base[kPlace[0].at]; base[p.at] ^= 1; HookAlien(base, &game::kBuilds[0]); base[p.at] ^= 1; if (!g_problem || base[kPlace[0].at] != first || !Has(Told(), "in the way")) Check(std::string("something else is there: nothing is changed: ") + p.what, false); }
@@ -369,9 +419,10 @@ static void MadeUp() {
     bool in = !g_problem; for (int i = 0; i < kHooks; i++) in = in && base[kPlace[i].at] == 0xE9; Check("the orders can be put in", in);
     Level l(base);
     memset(l.search.data() + 8, 1, 7); Call<void>(kPlace[Search].at, l.search.data()); Check("a function that begins with a call still works when it is moved", l.search[8] == 0 && l.search[14] == 0);
+    Check("and so does the call that asks for the kind of a save", base[kSaveCall] == 0xE8 && g_save_before == base + 0x4EAA20 && base[kPlace[Shot].at] == 0xE9); g_before[Shot] = (void*)&MadeShot; g_save_before = (void*)&MadeSaveKind;
     g_before[Step] = (void*)&MadeStep; g_before[Feet] = (void*)&MadeFeet; g_before[Sound] = (void*)&MadeSound; g_before[Ambush] = (void*)&MadeAmbush;
     Check("the call that says where it is drawn goes to us, and we know where it went", base[kDrawCall] == 0xE8 && kDrawCall + 5 + At<int32_t>(base, kDrawCall + 1) == uint32_t(uintptr_t(&OurWhere) - uintptr_t(base)) && g_where_before == base + 0x292210);
-    g_before[Draw] = (void*)&MadeDraw; g_before[Notice] = (void*)&MadeNotice; g_before[Match] = (void*)&MadeMatch; g_before[Settle] = (void*)static_cast<void(__cdecl*)()>([] {}); Jump(base + kSetBackstage, (void*)&MadeSetBackstage); Jump(base + kAtHome, (void*)&MadeAtHome); Jump(base + kPutBack, (void*)&MadePutBack); Jump(base + kIdle, (void*)&MadeIdle); Jump(base + kLock, (void*)&MadeLock); Jump(base + kUnlock, (void*)&MadeUnlock); Jump(base + kCallMethod, (void*)&MadeCall); Jump(base + kForget, (void*)&MadeForget); g_where_before = (void*)&MadeWhere; Jump(base + kRay, (void*)&MadeRay); Jump(base + kRayState, (void*)&MadeState); Jump(base + kRayAnswer, (void*)&MadeAnswer); Jump(base + kRayEnd, (void*)&MadeEnd);
+    g_before[Draw] = (void*)&MadeDraw; g_before[Notice] = (void*)&MadeNotice; g_before[Match] = (void*)&MadeMatch; g_before[Settle] = (void*)static_cast<void(__cdecl*)()>([] {}); Jump(base + kSetBackstage, (void*)&MadeSetBackstage); Jump(base + kAtHome, (void*)&MadeAtHome); Jump(base + kStayIn, (void*)&MadeStayIn); Jump(base + kPutBack, (void*)&MadePutBack); Jump(base + kIdle, (void*)&MadeIdle); Jump(base + kLock, (void*)&MadeLock); Jump(base + kUnlock, (void*)&MadeUnlock); Jump(base + kCallMethod, (void*)&MadeCall); Jump(base + kForget, (void*)&MadeForget); g_where_before = (void*)&MadeWhere; Jump(base + kRay, (void*)&MadeRay); Jump(base + kRayState, (void*)&MadeState); Jump(base + kRayAnswer, (void*)&MadeAnswer); Jump(base + kRayEnd, (void*)&MadeEnd);
     Jump(base + kCrouch, (void*)&MadeCrouch); Jump(base + kStand, (void*)&MadeStand); Jump(base + kMakeSensed, (void*)&MadeSensed); Jump(base + kPostSensed, (void*)&MadePost);
     Jump(base + kHurt, (void*)&MadeHurt); Jump(base + kOutOfReach, (void*)&MadeReach); Jump(base + kPlayClip, (void*)&MadePlay); Jump(base + kClipSet, (void*)&MadeSet); Jump(base + kSetLoaded, (void*)&MadeSetLoaded); Jump(base + kSetEnd, (void*)&MadeSetEnd); Jump(base + kClipKnown, (void*)&MadeKnown); Jump(base + kClipLoaded, (void*)&MadeLoaded); Jump(base + kLoadClip, (void*)&MadeLoad); Jump(base + kSetFlag, (void*)&MadeFlag);
     Crawl(l, "made up"); Check("  the game's own step always runs, and each crouch had its stand", steps > 15 && crouches == 3 && stands == 3);
@@ -393,7 +444,7 @@ static void MadeUp() {
     Order("{\"do\":\"set\",\"rise\":false}"); At<int>(l.tree.data(), 0x54) = 2; l.Step(l.alien); Check("it can also be told to stay down in an attack", l.Crouched() && Has(Told(), "\"rise\":false"));
     Order("{\"do\":\"stand\"}"); l.Step(l.alien); Order("{\"do\":\"set\",\"rise\":true}"); At<int>(l.tree.data(), 0x54) = 11;
 
-    High(l); Jumps(l); Grabs(l); Notices(l); Habits(l); Noises(l); Androids(l, "androids: "); Brings(l); *l.clock = 3;
+    High(l); Jumps(l); Grabs(l); Notices(l); Habits(l); Noises(l); Androids(l, "androids: "); Stuns(l); Brings(l); *l.clock = 3;
     Order("{\"do\":\"suspicious\"}"); *l.clock = 100; l.Step(l.alien); l.Step(l.alien); Check("it can be made suspicious, once", sensed == 1 && sensed_how == 1 && posted == 1 && posted_to == l.alien.data() + kSenses);
     Order("{\"do\":\"alerted\"}"); l.Step(l.player); Check("the player is not told", posted == 1); l.Step(l.alien); Check("or alerted", sensed == 2 && sensed_how == 2 && posted == 2);
 
@@ -450,9 +501,23 @@ static void RealGame(const char* path) {
         Order("{\"do\":\"set\",\"androids\":true}"); l.Step(l.alien); const bool on = hates(l.alien, joe) && hates(l.alien, l.player); const bool back = (Call<uint32_t>(0x37A790, joe.data() + 0x280, static_cast<void*>(l.alien.data())) & 0xFF) != 0;
         Order("{\"do\":\"set\",\"androids\":false}"); l.Step(l.alien); Check("  its own code: with the switch it hates androids, they not it, and after it all is as before", on && !back && !hates(l.alien, joe)); Androids(l, "  its own code: ");
     }
+    { // a shot that hits: its own function, with its own sum for the gauge, and its own gauge
+        static uint8_t attacker[0x400]; static void* itself[0x20]; for (auto& t : itself) t = (void*)static_cast<void*(__fastcall*)(void*)>([](void* c) { return c; }); auto* before = At<void*>(l.alien.data(), 0);
+        ours(0x2545C0, (void*)static_cast<void*(__fastcall*)(void*, void*, const void*)>([](void*, void*, const void*) -> void* { return attacker; })); ours(0x3A0A40, (void*)static_cast<int(__fastcall*)(void*)>([](void*) { return 0; })); ours(0x376ED0, (void*)static_cast<bool(__fastcall*)(void*)>([](void*) { return true; }));
+        static int passed; passed = 0; void* table[0x20]; for (auto& t : table) t = (void*)static_cast<void(__fastcall*)(void*, void*, void*, void*, void*, void*)>([](void*, void*, void*, void*, void*, void*) { passed++; });
+        std::vector<uint8_t> part(0x40), hit(0x100), ammo(0x200), types(0x300), gauge(0x80); void* list[0x40]{}; list[4] = list[0] = ammo.data(); At<void*>(types.data(), 0x20C) = list; { DWORD old; VirtualProtect(base + 0x12F182C, 4, PAGE_READWRITE, &old); } auto*& known = At<void*>(base, 0x12F182C); known = types.data();
+        At<void*>(part.data(), 0) = table; At<void*>(part.data(), kHitWho) = l.alien.data(); At<void*>(l.alien.data(), 0) = itself; At<void*>(attacker, 0) = itself; l.alien_kind[0x1F] = 1; At<float>(ammo.data(), 0x4C + 0x18) = 16; At<int>(hit.data(), 0x24) = 7;
+        void* levels[8]; for (auto& t : levels) t = (void*)static_cast<void(__fastcall*)(void*, void*, int)>([](void*, void*, int) {}); At<void*>(gauge.data(), 0) = levels; const float at[] = {0, 1, 25, 75, 87.5f, 100}; memcpy(gauge.data() + 4, at, sizeof(at)); At<void*>(l.alien.data(), kStunGauge) = gauge.data(); float &in = At<float>(gauge.data(), kComesIn), &has = At<float>(gauge.data(), kAmount);
+        auto shot = [&](int type) { in = 0; At<uint16_t>(hit.data(), kAmmo) = uint16_t(type); Call<void>(kPlace[Shot].at, part.data(), static_cast<const void*>(hit.data())); return in; }; auto update = [&] { Call<void>(0x2D98E0, gauge.data(), 0.016f); return At<int>(gauge.data(), 0x74); };
+        const float always = shot(4); Order("{\"do\":\"fight\",\"stun\":1}"); const float mine = shot(4); const bool noted = g_shot == l.alien.data(); g_shot = nullptr; const float pistol = shot(0); Check("  its own code: seven pellets fill its gauge by 112, with our rules by nothing, and other weapons as always (" + std::to_string(always) + ")", always == 112 && mine == 0 && noted && pistol == 112 && !g_shot && passed == 3);
+        in = 0; At<int>(gauge.data(), 0x74) = 0; g_shot = l.alien.data(); l.alien[kInVent] = 0; l.alien[kBackstage] = 0; At<uint16_t>(l.alien.data(), kBackstageMove) = 0; l.Act(56); g_stun = {}; l.Step(l.alien); const bool full = update() == 5 && has == 100 && in == 0; for (int i = 0; i < 150; i++) l.Step(l.alien); const bool none = update() < 5 && has == 0;
+        Check("  its own code: we fill its gauge to the top, and empty it when it cannot be stunned", full && none); ForgetAlien(); At<void*>(l.alien.data(), kStunGauge) = nullptr; At<void*>(l.alien.data(), 0) = before; l.alien_kind[0x1F] = 0; g_stun = {};
+        Check("  its own code: the call that asks for the kind of a save is where we expect it", g_save_before == base + 0x4EAA20);
+    }
     { // bringing it: the parts that run without a whole level
         ours(0x391B00, (void*)static_cast<void(__fastcall*)(void*, void*, int)>([](void*, void*, int) {})); At<uint16_t>(l.alien.data(), kBackstageMove) = 0x101; l.alien[kBackstage] = 1;
         Call<void>(kNotLeaving, l.alien.data()); Call<void>(kSetBackstage, l.alien.data(), 0); Check("  its own code: it comes back into the level", !l.alien[kBackstage] && !At<uint16_t>(l.alien.data(), kBackstageMove));
+        { uint8_t out[0x20]{}; At<int>(out, 0) = 2; At<void*>(out, 0x14) = l.alien.data(); out[0x18] = out[0x19] = 1; l.alien[0x423C + 0x13] = 1; Call<void>(kStayIn, static_cast<void*>(out)); Check("  its own code: it no longer withdraws from the level", !At<int>(out, 0) && !out[0x18] && !out[0x19] && !l.alien[0x423C + 0x13]); }
         xray_settled = 0; Call<void>(kPlace[Settle].at, nullptr); Check("  its own code: the pass over the bodies runs from where it was moved to, and the X-ray may take a battery after it", xray_settled == 1);
     }
     { // its own action takes our order for a clip apart
@@ -469,7 +534,7 @@ static void RealGame(const char* path) {
 }
 
 int main(int argc, char** argv) {
-    Sums(); JumpSums(); GrabSums();
+    Sums(); JumpSums(); GrabSums(); StunRules();
     MadeUp();
     if (argc > 1) RealGame(argv[1]);
     printf("%s\n", bad ? "FAILED" : "ALL PASSED"); return bad;

@@ -5,7 +5,7 @@ const { contextBridge, ipcRenderer } = require('electron');
 const listeners = new Set();
 const last = {}; // the newest of these, for pages that start listening late
 ipcRenderer.on('drydock', (event, message) => {
-  if (['state', 'window', 'game', 'shown', 'files', 'saves', 'alien', 'crawling', 'xray', 'update'].includes(message.event)) last[message.event] = message;
+  if (['state', 'window', 'game', 'shown', 'files', 'saves', 'alien', 'crawling', 'fighting', 'xray', 'update'].includes(message.event)) last[message.event] = message;
   for (const fn of listeners) fn(message);
 });
 
@@ -40,6 +40,8 @@ contextBridge.exposeInMainWorld('drydock', {
     alien: (order, options) => ipcRenderer.invoke('drydock:apps:alien', order, options),
     // The Alien crawls by itself: { enabled, chance (percent), seconds, aware (how much it notices meanwhile, percent) }, any of them. It is kept, and works with the window closed. It answers with { event: 'crawling', set }
     crawling: (set) => ipcRenderer.invoke('drydock:apps:crawling', set),
+    // What the Alien fights, and what a shotgun does to it: { androids (it attacks them), stun (0 as the game has it, 1 each hit, 2 never), saves (one stun for each save station used), seconds }, any of them. Kept in the same way. It answers with { event: 'fighting', set }
+    fighting: (set) => ipcRenderer.invoke('drydock:apps:fighting', set),
     // 'set' { enabled, key (a Windows key code), pad (XInput's buttons), hold, seconds (one battery), free, noise (metres) }, 'listen' { for: 'key' or 'pad' }, 'stop' (listening), 'show' { seconds }. It answers with { event: 'xray', set, xray }
     xray: (order, options) => ipcRenderer.invoke('drydock:apps:xray', order, options),
     // A newer DryDock. 'load' (fetch it), 'drop' (stop, or do not put it in), 'look' (ask GitHub now), 'page' (what is new, in the browser), 'auto' true or false (look once a day and update without asking; off to begin with), 'now' (put it in; the game must be closed).

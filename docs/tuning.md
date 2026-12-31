@@ -20,6 +20,7 @@ A small line on each slider marks how the game came. The arrow beside a row puts
 - **The hunt** is the place to start. Pick a style, such as *Breathing room* or *Relentless*, and change it from there.
 - **Habits** turns whole parts of its behaviour off: searching, checking lockers, traps in vents, respect for your flamethrower.
 - **Crawling** lets it go down on all fours at times and creep on without a sound. This page changes no files: it works at once, while DryDock runs. [How to use it](library.html#alien).
+- **Fighting** lets it attack androids, and says whether a shotgun stuns it, how often and for how long. It changes no files either.
 - **Senses**, **Eyes** and **Body** are its numbers. **By difficulty** is what the game adds to them at each difficulty.
 - **Each setup** has the numbers of the first page for one of the twelve setups that the levels switch between.
 - **Behaviour trees** shows how it decides, in plain words. Pick a step to change its numbers, or to skip it.

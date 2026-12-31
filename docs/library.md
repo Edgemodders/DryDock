@@ -129,6 +129,16 @@ How the Alien behaves, from a ready-made style down to single steps of its behav
 
 > The crawl itself works in the real game. That it goes down by itself, and notices less, is new and not yet seen there.
 
+**Fighting** works at once too, in the same way.
+
+- **Attacks androids**: it goes for Working Joes it notices, as it does for people.
+- **Stunned by shotgun**: *As always* is how the game has it, where only a full hit from near by stuns the Alien. With *On* every hit does, and with *Off* none does.
+- **Cooldown on save**, with *On*: you have one stun, and get one more each time you use a save station. There is never more than one to come. Loading a game gives it back.
+- **Stun duration**: how long it stays down, from 1 to 30 seconds. It may get up half a second sooner. More hits while it is down add nothing.
+- It cannot be stunned in a vent or in a scene of the story, and such a hit uses nothing up. Once it attacks androids by this setting, or a shotgun hits it with *On* or *Off*, challenge scores stay off the online leaderboards until you close the game.
+
+> The attack on an android works in the real game. The shotgun's settings are new and not yet seen there.
+
 {% include shot.html id="alien" name="The Alien app" %}
 
 [More about the Alien's pages](tuning.html#the-alien).

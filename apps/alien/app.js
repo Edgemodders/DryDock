@@ -119,6 +119,7 @@ function habits() {
       ], groups: hunt },
     { name: 'Habits', intro: 'Whole parts of its behaviour. Each one is a change to its behaviour trees, which you can see on that page.', groups: habits() },
     { name: 'Crawling', draw: Crawling.draw },
+    { name: 'Fighting', draw: Fighting.draw },
     { name: 'Senses', groups: senses },
     { name: 'Eyes', intro: 'It has four fields of view. It shares these eyes with the people who have none of their own.', groups: [cone('Focused', 'Straight ahead', 'What it looks at.'), cone('Normal', 'In front'), cone('Peripheral', 'From the corner of its eye'), cone('Close', 'Right beside it')] },
     { name: 'Body', groups: [

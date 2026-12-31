@@ -1,7 +1,7 @@
 'use strict';
 const $ = (id) => document.getElementById(id), set = (id, value, tone = '') => { $(id).setAttribute('value', value); $(id).setAttribute('tone', tone); };
 const AWARE = ['unaware', 'creeping', 'stalking', 'charging'];
-const DOES = { 0: 'nothing', 1: 'waits', 8: 'leaps', 18: 'plays a scene', 19: 'attacks', 36: 'vent opening', 46: 'moves', 55: 'sets off', 56: 'moves', 57: 'turns', 58: 'moves in a vent', 59: 'stops', 60: 'hits and runs', 65: 'attacks', 75: 'moves, out of the level', 76: 'moves, out of the level', 77: 'waits, out of the level', 78: 'attacks', 83: 'reacts to you', 84: 'searches', 85: 'threatens', 86: 'stunned', 87: 'driven off by fire', 88: 'watches a threat' };
+const DOES = { 0: 'nothing', 1: 'waits', 8: 'leaps', 18: 'plays a scene', 19: 'attacks', 36: 'vent opening', 46: 'moves', 55: 'sets off', 56: 'moves', 57: 'turns', 58: 'moves in a vent', 59: 'stops', 60: 'hits and runs', 65: 'attacks', 75: 'moves, out of the level', 76: 'moves, out of the level', 77: 'waits, out of the level', 78: 'attacks', 83: 'reacts to you', 84: 'searches', 85: 'threatens', 86: 'stunned', 87: 'driven off by fire', 88: 'watches a threat', 89: 'stunned' };
 let alien = null, was = {}, notes = [];
 
 const does = (h) => DOES[h.action] ?? `action ${h.action}`;
@@ -28,16 +28,18 @@ function show(a) { // a: what the plugin last said, or null
   for (const b of document.querySelectorAll('[data-rise]')) b.toggleAttribute('active', String(a?.rise) === b.dataset.rise);
   for (const what of ['snatch', 'spare']) for (const b of document.querySelectorAll(`[data-${what}]`)) b.toggleAttribute('active', String(a?.[what]) === b.dataset[what]);
   document.querySelector('[data-do="grab"]').toggleAttribute('active', a?.grab > 0);
-  for (const b of document.querySelectorAll('[data-androids]')) b.toggleAttribute('active', String(a?.androids) === b.dataset.androids);
+  for (const b of document.querySelectorAll('[data-androids]')) b.toggleAttribute('active', String(a ? !!(a.androids || a.hunts) : undefined) === b.dataset.androids);
   $('safe').toggleAttribute('active', !!a?.safe);
 
-  const now = { ours: !!h?.ours, aware: h?.aware, action: h && does(h), again: a?.again ?? 0, attacks: a?.attacks ?? 0, high: a?.high ?? 0, jump: a?.jump ?? 0, grab: a?.grab ?? 0, away: !!(h?.vent || h?.backstage), here: !!h, said: a?.said ?? '' };
+  const now = { ours: !!h?.ours, aware: h?.aware, action: h && does(h), again: a?.again ?? 0, attacks: a?.attacks ?? 0, high: a?.high ?? 0, jump: a?.jump ?? 0, grab: a?.grab ?? 0, away: !!(h?.vent || h?.backstage), here: !!h, said: a?.said ?? '', stunned: a?.stunned > 0 };
   if (now.said && now.said !== was.said) note(now.said);
   document.querySelector('[data-do="bring"]').toggleAttribute('active', !!a?.bring);
   if (was.here && now.here) {
     if (now.aware !== was.aware) note(`${AWARE[now.aware] ?? now.aware}, ${Math.round(h.distance)} m away`);
     if (now.action !== was.action && now.ours) note(`crawling: ${now.action}`);
   }
+  if (now.stunned && !was.stunned) note(`stunned, ${Math.round(a.stunned)} s`);
+  if (!now.stunned && was.stunned) note('no longer stunned');
   if (now.jump === 2 && was.jump !== 2) note('it jumps');
   if (now.grab > 1 && !(was.grab > 1)) note('it grabs you from the ceiling');
   if (now.away && !was.away && was.here) note('it is gone: in a vent or out of the level');
