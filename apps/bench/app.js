@@ -20,7 +20,7 @@ function show(a) { // a: what the plugin last said, or null
   set('mood', h ? AWARE[h.aware] ?? h.aware : '-', h?.aware > 1 ? 'danger' : h?.aware ? 'warn' : '');
   set('does', h ? (h.vent ? 'in a vent' : h.backstage ? 'out of the level' : does(h)) : '-');
   const left = a?.left > 0 ? `, ${Math.ceil(a.left)} s` : '';
-  set('crawls', !a || problem ? '-' : a.jump === 2 ? 'jumps up' : a.jump === 1 ? 'waits to jump' : h?.ours ? `${high(a)}${left}` : a.on ? `waits for its chance${left}` : h?.crouched ? 'by itself' : 'no', h?.ours || a?.jump === 2 ? 'ok' : a?.on || a?.jump ? 'warn' : '');
+  set('crawls', !a || problem ? '-' : a.jump === 2 ? 'jumps up' : a.jump === 1 ? 'waits to jump' : h?.ours ? `${high(a)}${left}${a.itself ? ', by itself' : ''}` : a.on ? `waits for its chance${left}` : h?.crouched ? 'by itself' : 'no', h?.ours || a?.jump === 2 ? 'ok' : a?.on || a?.jump ? 'warn' : '');
   for (const b of document.querySelectorAll('[data-feet]')) b.toggleAttribute('active', a?.feet === Number(b.dataset.feet));
   for (const b of document.querySelectorAll('[data-where]')) b.toggleAttribute('active', a?.where === Number(b.dataset.where));
   for (const b of document.querySelectorAll('[data-notice]')) b.toggleAttribute('active', a?.notice === Number(b.dataset.notice));

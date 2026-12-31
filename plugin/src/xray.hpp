@@ -21,15 +21,15 @@ inline Q operator*(Q a, Q b) { return {a.w * b.x + a.x * b.w + a.y * b.z - a.z *
 struct Capsule { V a, b; float a_radius, b_radius; Kind kind; };
 
 // ---- When it shows, and what that costs. No Windows and no game in here, so that a test can play it through.
-struct Settings { bool enabled = false; int key = 'X', pad = 0x0001; bool hold = true; float seconds = 30; bool free = false; }; // seconds: what one battery lasts
+struct Settings { bool enabled = false; int key = 'X', pad = 0x0001; bool hold = true; float seconds = 30; bool free = false; float noise = 10; }; // seconds: what one battery lasts. noise: how far away the Alien hears it come on, in metres
 struct In { bool pressed = false, playing = false; double clock = 0, real = 0; int batteries = -1; bool given = false, refused = false, look = false; }; // clock: the game's. batteries: -1 not known. given, refused: the answer to `ask`. look: on, whatever the button and the battery say
 struct Rules {
     double charge = 0; // seconds left of the battery in use
     float much = 0, sign = 0; // how much of the picture and of the battery sign is there, 0 to 1
-    bool on = false, none = false, ask = false; // none: pressed without a battery. ask: takes one from the player, please
+    bool on = false, none = false, ask = false, began = false; // none: pressed without a battery. ask: takes one from the player, please. began: it came on just now
 
     void Step(const Settings& s, const In& in) {
-        const double real = std::clamp(in.real - real_, 0.0, 0.1), went = in.clock - clock_;
+        const double real = std::clamp(in.real - real_, 0.0, 0.1), went = in.clock - clock_; const bool dark = !on && much <= 0;
         if (in.clock != clock_) moved_ = in.real;
         if (went < 0) { charge = 0; ask = false; } // a save was loaded, and it has its own batteries
         real_ = in.real; clock_ = in.clock;
@@ -50,6 +50,7 @@ struct Rules {
             on = false;
         }
         if (!held_ || free) ask = false;
+        began = on && dark; // not from one battery to the next
         none = in.real < none_until_ && s.enabled && in.playing;
         // While the next battery goes in it stays as it is: no blink between two batteries
         if (!(ask && much > 0 && runs && in.real - asked_ < 0.5)) much = To(much, on, real);

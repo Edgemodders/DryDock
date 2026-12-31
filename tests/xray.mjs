@@ -22,17 +22,17 @@ const talk = async (target) => {
   return (expression) => new Promise((r) => { answers.set(++n, r); ws.send(JSON.stringify({ id: n, method: 'Runtime.evaluate', params: { expression, returnByValue: true, awaitPromise: true } })); });
 };
 
-await soon('with the window closed the game is told what the player set; what makes no sense is left out', () => JSON.stringify(game.orders[0]) === '{"cmd":"xray","do":"set","enabled":true,"key":88,"pad":1,"hold":true,"seconds":45,"free":false}');
+await soon('with the window closed the game is told what the player set; what makes no sense is left out', () => JSON.stringify(game.orders[0]) === '{"cmd":"xray","do":"set","enabled":true,"key":88,"pad":1,"hold":true,"seconds":45,"free":false,"noise":10}');
 let target; await soon('the launcher is there', async () => { target = await page('launcher'); return target; }); const launcher = await talk(target);
 await launcher("drydock.apps.setOpen('xray', true)"); await soon('the window opens', async () => { target = await page('xray'); return target; });
 const js = await talk(target), shown = (id) => js(`document.getElementById('${id}').getAttribute('value')`), text = (id) => js(`document.getElementById('${id}').textContent`), hidden = (id) => js(`document.getElementById('${id}').hidden`);
-const active = (o) => js(`document.querySelector('[data-set=${JSON.stringify(JSON.stringify(o))}]').hasAttribute('active')`), tell = (more) => game.send({ event: 'xray', xray: Object.assign(game.xray, more) }), window_ = () => game.sized(460, 744);
+const active = (o) => js(`document.querySelector('[data-set=${JSON.stringify(JSON.stringify(o))}]').hasAttribute('active')`), tell = (more) => game.send({ event: 'xray', xray: Object.assign(game.xray, more) }), window_ = () => game.sized(460, 884);
 const press = async (q) => { const had = game.orders.length; await js(`document.querySelector(${JSON.stringify(q)}).click()`); for (let i = 0; i < 40 && game.orders.length === had; i++) await wait(50); const { cmd, ...o } = game.orders.slice(had)[0] ?? {}; return JSON.stringify(o); };
 const set = async (what, o) => { const said = JSON.parse(await press(`[data-set='${JSON.stringify(o)}']`)), [[k, v]] = Object.entries(o); check(what, said.do === 'set' && said[k] === v); if (v !== 0) await soon('  and it shows that', () => active(o)); };
 
 await soon('it shows what is set', async () => await text('key') === 'X' && await text('pad') === 'D-pad up' && await active({ enabled: true }) && await active({ hold: true }) && await active({ free: false }) && await js("document.getElementById('seconds').value") === '45');
 await soon('and what is there', async () => await shown('now') === 'waits for the button' && await shown('spare') === '2' && await shown('left') === '0 s'); check('no warning about keys', await hidden('taken') && await hidden('problem'));
-tell({ on: true, charge: 0.6, batteries: 1, aliens: 1 }); await soon('while it is used', async () => await shown('now') === 'shows the Alien' && await shown('left') === '27 s' && await shown('spare') === '1'); await wait(400); game.save('xray-on', window_());
+tell({ on: true, charge: 0.6, batteries: 1, aliens: 1 }); await soon('while it is used', async () => await shown('now') === 'shows the Alien' && await shown('left') === '27 s' && await shown('spare') === '1'); await soon('its picture comes', () => game.pictures.get(window_()?.window)); await wait(400); game.save('xray-on', window_());
 const whole = async () => await js("(() => { const m = document.querySelector('dd-window').shadowRoot.querySelector('main'); return m.scrollHeight <= m.clientHeight + 1 && m.scrollWidth <= m.clientWidth + 1; })()") === true; check('nothing is cut off', await whole());
 tell({ aliens: 0 }); await soon('without an Alien to see', async () => /no Alien/.test(await shown('now'))); tell({ on: false, none: true, charge: 0, batteries: 0 }); await soon('without a battery', async () => await shown('now') === 'no battery' && await shown('spare') === '0'); tell({ none: false, batteries: 2 });
 await set('off', { enabled: false }); await set('on', { enabled: true }); await set('on and off with the button', { hold: false }); await set('while it is held', { hold: true }); await set('without batteries', { free: true }); await soon('  then none is counted', async () => await shown('left') === 'not used'); await set('with batteries', { free: false });
@@ -43,7 +43,8 @@ check('it listens again', await press('#key') === '{"do":"listen","for":"key"}')
 await press("[data-set='{\"key\":0}']"); await soon('no key at all', async () => await text('key') === 'None');
 check('a look at it', await press('#look') === '{"do":"show","seconds":5}');
 { const had = game.orders.length; await js("(() => { const s = document.getElementById('seconds'); s.value = '120'; s.dispatchEvent(new Event('change')); })()"); await soon('how long a battery lasts', () => game.orders.slice(had)[0]?.seconds === 120); }
-check('it is kept', (() => { const x = JSON.parse(read('settings.json')).xray; return x.enabled === true && x.key === 0 && x.pad === 0x200 && x.seconds === 120; })());
+{ const had = game.orders.length; await js("(() => { const s = document.getElementById('noise'); s.value = '25'; s.dispatchEvent(new Event('change')); })()"); await soon('how far away the Alien hears it', () => game.orders.slice(had)[0]?.noise === 25); }
+check('it is kept', (() => { const x = JSON.parse(read('settings.json')).xray; return x.enabled === true && x.key === 0 && x.pad === 0x200 && x.seconds === 120 && x.noise === 25; })());
 tell({ problem: 'This works in the Steam release only, so far.' }); await soon('when it cannot work, it says why', async () => /Steam release only/.test(await text('problem')) && !await hidden('problem'));
 check('an order that does not exist is refused', /no such order/.test(await js("drydock.apps.xray('explode').catch((e) => e.message)")));
 check('no page and nothing in the host reported a problem', !/\] (error|warning):|page stopped|TypeError|Uncaught/.test(read('host.log')));

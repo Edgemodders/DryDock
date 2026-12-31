@@ -7,6 +7,7 @@
 //
 // What it does to the game: it reads bones and the camera. While it shows, the Alien's animation also runs out of sight (the game saves itself that
 // work). For a battery it calls the game's own function that takes one thing out of the player's pockets, on the thread of the level's scripts.
+// When it comes on, an Alien that is near hears it: see AlienHears.
 #include "drydock.hpp"
 #include "detour.hpp"
 #include "game_read.hpp"
@@ -207,7 +208,7 @@ void XraySettle() {
     if (g_batteries.exchange(n.have) != n.have || take) g_news = true;
 }
 
-// {"cmd":"xray","do":"set", "enabled", "key" (a Windows key code, 0 none), "pad" (XInput's buttons, 0x10000 and 0x20000 the triggers, 0 none), "hold", "seconds" (one battery), "free"},
+// {"cmd":"xray","do":"set", "enabled", "key" (a Windows key code, 0 none), "pad" (XInput's buttons, 0x10000 and 0x20000 the triggers, 0 none), "hold", "seconds" (one battery), "free", "noise" (metres)},
 // "listen" with "for" ("key" or "pad"), "stop" (listening), or "show" with "seconds" (a look at it, without the button)
 void XrayOrder(const std::string& j) {
     const std::string what = json::String(j, "do");
@@ -216,7 +217,7 @@ void XrayOrder(const std::string& j) {
     if (what == "set") {
         s.enabled = json::Bool(j, "enabled", s.enabled); s.hold = json::Bool(j, "hold", s.hold); s.free = json::Bool(j, "free", s.free);
         s.key = std::clamp(int(json::Number(j, "key", s.key)), 0, 254); s.pad = int(json::Number(j, "pad", s.pad)) & 0x3FFFF;
-        s.seconds = std::clamp(float(json::Number(j, "seconds", s.seconds)), 1.0f, 3600.0f); g_enabled = s.enabled;
+        s.seconds = std::clamp(float(json::Number(j, "seconds", s.seconds)), 1.0f, 3600.0f); s.noise = std::clamp(float(json::Number(j, "noise", s.noise)), 0.0f, 100.0f); g_enabled = s.enabled;
     } else if (what == "listen") {
         g_listen = json::String(j, "for") == "pad" ? 2 : 1; g_listen_until = GetTickCount() + 8000; g_heard_key = g_heard_pad = 0; g_pad_down = Pad();
         for (int k = 1; k < 256; k++) g_down[k] = MayBeKey(k) && Down(k);
@@ -248,6 +249,7 @@ bool XrayFrame(Picture& p) { // every frame, before the windows are drawn. False
         const bool asked = rules.ask; rules.Step(s, in);
         if (rules.ask && !asked) g_ask = true; else if (!rules.ask) g_ask = false;
         g_watches = in.playing && (rules.on || rules.much > 0);
+        if (rules.began && !show && s.noise > 0) AlienHears(s.noise);
         if (rules.on && !said) { said = true; HoldScores(); Log("xray: in use"); } // this is no fair game any more
 
         p.much = rules.much; p.sign = rules.sign; p.none = rules.none; p.free = s.free || show; p.seconds = float(std::fmod(real, 1000)); p.batteries = std::max(0, g_batteries.load());

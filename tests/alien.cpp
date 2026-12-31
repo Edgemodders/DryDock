@@ -151,7 +151,7 @@ static void Jumps(Level& l) { // as in the game, a clip that has come to its end
 }
 
 // What others notice of the player
-static int let_in, forgot; static void* forgot_who; static uint32_t __fastcall MadeNotice(uint8_t*, void*, uint32_t at, uint32_t, uint32_t, int, uint32_t level, uint32_t, uint32_t, uint32_t, uint32_t time) { let_in += at == 11 && level == 9 && time == 0x41200000; return 1; }
+static float let_more; static int let_least, let_how; static int let_in, forgot; static void* forgot_who; static uint32_t __fastcall MadeNotice(uint8_t*, void*, uint32_t at, uint32_t, float more, int, int how, int least, uint32_t, uint32_t, uint32_t time) { let_in += at == 11 && how == 9 && time == 0x41200000; let_more = more; let_how = how; let_least = least; return 1; }
 static void __fastcall MadeForget(void* behaviour) { forgot++; forgot_who = behaviour; }
 struct Sense1 { // one sense of the Alien for the player, as the game has it
     std::vector<uint8_t> self = std::vector<uint8_t>(0x80), owner = self, record = std::vector<uint8_t>(0x500), memory = std::vector<uint8_t>(0x100); void* table[4]; uint8_t* base;
@@ -175,6 +175,38 @@ static void Notices(Level& l) {
     auto hint = [&] { return Call<uint32_t>(0x32AB30, s.self.data(), 11u, 0u, 0u, 0, 9u, 0u, 0u, 0u, 0x41200000u); };
     g_told_at = 0; Check("notice: a level's own hint does not give the player away", hint() == 0); Order("{\"do\":\"alerted\"}"); l.Step(l.alien); Check("notice: but our button does, for a moment", hint() == 1 && senses() == 0); g_told_at = GetTickCount() - 1500; Check("notice: and not later", hint() == 0);
     ForgetAlien(); Check("notice: as always when the host goes away", senses() == 0xFF); At<void*>(l.alien.data(), kBehaviour + 0xF4) = nullptr; Order("{\"do\":\"set\",\"notice\":2}"); l.Step(l.alien); Check("notice: an Alien without a memory has nothing to forget", forgot == f); ForgetAlien(); sensed = posted = 0;
+}
+
+// It goes down by itself, and notices less while it crawls
+static uint32_t Play(uint8_t* base, void* self, const char* name, uint32_t id);
+static void Habits(Level& l) {
+    auto step = [&](double seconds) { for (double t = 0; t < seconds; t += 0.016) l.Step(l.alien); }; auto speed = [&](float v) { At<float>(l.motion.data(), 0x198) = v; }; auto branch = [&](int b) { At<int>(l.tree.data(), 0x54) = b; };
+    At<int>(l.alien.data(), kAware) = 0; branch(1); speed(0); step(0.1); Order("{\"do\":\"habit\",\"enabled\":true,\"chance\":100,\"seconds\":5,\"aware\":100}"); step(1); Check("habit: while it noticed nothing, it stays up", !l.Crouched());
+    At<int>(l.alien.data(), kAware) = 1; speed(3); step(1); Check("habit: nor while it runs", !l.Crouched()); held_scores = 0; speed(0.4f); l.Step(l.alien); Check("habit: once it slows down, it goes down by itself, and scores are held", l.Crouched() && g_by_itself && held_scores == 1 && Has(Told(), "\"itself\":true,\"downs\":1,\"stays\":0"));
+    feet = 0; Call<void>(kPlace[Feet].at, l.sound.data(), 1); sounds = 0; const bool quiet = Play(l.base, &l, "Play_Alien_Foley_Walk", 5) == 0 && Play(l.base, &l, "PLAY_ALIEN_HISS", 6) == 77; Check("habit: it is silent then, but for its voice", !feet && quiet);
+    step(4.5); const bool low = l.Crouched(); step(0.7); Check("habit: it gets up after its time", low && !l.Crouched() && !g_by_itself && Play(l.base, &l, "Play_Alien_Foley_Walk", 5) == 77); step(18); const bool up = !l.Crouched(); step(3); Check("habit: and rests before the next time", up && l.Crouched());
+    branch(2); l.Step(l.alien); Check("habit: it stands up to attack", !l.Crouched() && !g_on); step(25); Check("habit: and does not go down in an attack", !l.Crouched()); branch(1); step(0.1); Check("habit: but after it", l.Crouched());
+    l.alien[kInVent] = 1; l.Step(l.alien); l.alien[kInVent] = 0; l.alien[kCrouched] = 0; step(5); Check("habit: a vent ends it", !l.Crouched() && !g_on); step(18); Check("habit: ... until the next time", l.Crouched());
+    Order("{\"do\":\"habit\",\"enabled\":false}"); l.Step(l.alien); Check("habit: turned off, it stands up at once", !l.Crouched()); step(30); Check("habit: and stays up", !l.Crouched());
+    Order("{\"do\":\"crawl\"}"); l.Step(l.alien); Order("{\"do\":\"habit\",\"enabled\":true,\"chance\":0}"); Order("{\"do\":\"habit\",\"enabled\":false}"); l.Step(l.alien); Check("habit: an order to crawl is not its business", l.Crouched()); Order("{\"do\":\"stand\"}"); l.Step(l.alien);
+    ForgetAlien(); Order("{\"do\":\"habit\",\"enabled\":true,\"chance\":0,\"seconds\":2}"); step(100); Check("habit: with no chance it never does", !l.Crouched() && g_habit.downs == 0 && g_habit.stays >= 4);
+    Order("{\"do\":\"habit\",\"chance\":50}"); int before = -1, runs = 0; for (int i = 0; i < 400; i++) { *l.clock += 25; step(0.05); *l.clock += 3; step(0.05); runs += int(g_habit.downs) != before; before = int(g_habit.downs); } const int all = int(g_habit.downs + g_habit.stays); Check("habit: at 50% it is about every other time (" + std::to_string(g_habit.downs) + " of " + std::to_string(all) + ")", all > 300 && g_habit.downs > all * 0.38 && g_habit.downs < all * 0.62 && runs > 50);
+
+    ForgetAlien(); step(0.1); Sense1 s(l); auto senses = [&] { int n = 0; for (int i = 0; i < 8; i++) n += s.Of(i) << i; return n; }; auto of = [&](int sense, int how, int least) { return Call<uint32_t>(kPlace[Notice].at, s.self.data(), 11u, 0u, 0.4f, sense, how, least, 0u, 0u, 0x41200000u); };
+    Order("{\"do\":\"habit\",\"enabled\":true,\"chance\":0,\"aware\":0}"); step(0.1); Check("aware: blind while it crawls, but not while it stands", senses() == 0xFF); Order("{\"do\":\"crawl\"}"); step(0.1); Check("aware: blind: it only feels: damage, touch and flame", senses() == 0x38 && Has(Told(), "\"missed\":5"));
+    At<void*>(s.owner.data(), 8) = l.player.data(); Check("aware: others see and hear as always", senses() == 0xFF); At<void*>(s.owner.data(), 8) = l.alien.data();
+    Order("{\"do\":\"habit\",\"aware\":50}"); of(0, 0, -1); const float half = let_more; of(3, 0, -1); const float hurt = let_more; of(2, 2, 2); const int least = let_least; of(4, 2, 2); Check("aware: half: its senses fill half as fast, and what would alert it makes it suspicious", std::fabs(half - 0.2f) < 1e-6f && hurt == 0.4f && least == 1 && let_least == 2);
+    Order("{\"do\":\"habit\",\"aware\":75}"); of(2, 2, 2); Check("aware: more than half: it can still be alerted", let_least == 2 && std::fabs(let_more - 0.3f) < 1e-6f); Order("{\"do\":\"habit\",\"aware\":100}"); of(0, 0, -1); Check("aware: as always", let_more == 0.4f);
+    Order("{\"do\":\"habit\",\"aware\":0}"); Order("{\"do\":\"stand\"}"); step(0.1); Check("aware: and all of it when it is up again", senses() == 0xFF); Order("{\"do\":\"crawl\"}"); step(0.1); ForgetAlien(); Check("aware: as always when the host goes away", senses() == 0xFF); step(0.1);
+    At<void*>(l.alien.data(), 0x34D4) = nullptr; At<int>(l.alien.data(), kAware) = 1; speed(1.06f); branch(11); sensed = posted = 0;
+}
+
+// The X-ray makes a noise
+static void Noises(Level& l) {
+    sensed = posted = 0; AlienHears(10); for (int i = 0; i < 30; i++) { l.Step(l.player); l.Step(l.alien); } Check("noise: an Alien 5 m away hears it once, and is suspicious", posted == 1 && sensed == 1 && sensed_how == 1 && posted_to == l.alien.data() + kSenses);
+    AlienHears(4); for (int i = 0; i < 30; i++) l.Step(l.alien); Check("noise: too far away for this one", posted == 1); l.alien[kBackstage] = 1; AlienHears(10); for (int i = 0; i < 30; i++) l.Step(l.alien); l.alien[kBackstage] = 0; Check("noise: nor out of the level", posted == 1);
+    std::vector<uint8_t> two = l.alien; AlienHears(10); for (int i = 0; i < 30; i++) { l.Step(l.alien); l.Step(two); } Check("noise: two Aliens both hear it", posted == 3);
+    AlienHears(10); Sleep(1100); l.Step(l.alien); Check("noise: one that comes later does not", posted == 3); sensed = posted = 0;
 }
 
 // The Alien against androids
@@ -316,7 +348,7 @@ static void MadeUp() {
     Order("{\"do\":\"set\",\"rise\":false}"); At<int>(l.tree.data(), 0x54) = 2; l.Step(l.alien); Check("it can also be told to stay down in an attack", l.Crouched() && Has(Told(), "\"rise\":false"));
     Order("{\"do\":\"stand\"}"); l.Step(l.alien); Order("{\"do\":\"set\",\"rise\":true}"); At<int>(l.tree.data(), 0x54) = 11;
 
-    High(l); Jumps(l); Notices(l); Androids(l, "androids: "); Brings(l); *l.clock = 3;
+    High(l); Jumps(l); Notices(l); Habits(l); Noises(l); Androids(l, "androids: "); Brings(l); *l.clock = 3;
     Order("{\"do\":\"suspicious\"}"); *l.clock = 100; l.Step(l.alien); l.Step(l.alien); Check("it can be made suspicious, once", sensed == 1 && sensed_how == 1 && posted == 1 && posted_to == l.alien.data() + kSenses);
     Order("{\"do\":\"alerted\"}"); l.Step(l.player); Check("the player is not told", posted == 1); l.Step(l.alien); Check("or alerted", sensed == 2 && sensed_how == 2 && posted == 2);
 

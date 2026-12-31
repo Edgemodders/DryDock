@@ -16,6 +16,7 @@ namespace drydock {
 void Log(const char* format, ...) { char text[600]; va_list a; va_start(a, format); vsnprintf(text, sizeof(text), format, a); va_end(a); printf("     log: %s\n", text); }
 bool HostConnected() { return true; }
 void SendJson(std::string json) { told = std::move(json); }
+static int noises = 0; static float noise_far = 0; void AlienHears(float within) { noises++; noise_far = within; }
 void HoldScores() { held_scores++; }
 bool AlienHooked() { return hooked; }
 bool WindowsHaveInput() { return windows_have_input; }
@@ -24,20 +25,20 @@ const Config& GetConfig() { static Config c; return c; }
 static bool Has(const char* part) { return told.find(part) != told.npos; }
 
 static void TheRules() {
-    Rules r; Settings s; s.enabled = true; s.seconds = 10; In in; in.playing = true; in.clock = 50; in.real = 1000; in.batteries = 2; int asked = 0; bool time_goes = true, gives = true;
+    Rules r; Settings s; s.enabled = true; s.seconds = 10; In in; in.playing = true; in.clock = 50; in.real = 1000; in.batteries = 2; int asked = 0, began = 0; bool time_goes = true, gives = true;
     const auto run = [&](double seconds, bool pressed) { // as the game would: 60 frames a second, and a battery the frame after it was asked for
         for (int i = 0; i < int(seconds * 60 + 0.5); i++) {
             in.real += 1 / 60.0; if (time_goes) in.clock += 1 / 60.0; in.pressed = pressed; in.given = in.refused = false;
             if (r.ask) { asked++; if (gives && in.batteries) { in.batteries--; in.given = true; } else in.refused = true; }
-            r.Step(s, in);
+            r.Step(s, in); began += r.began;
         }
     };
     s.enabled = false; run(1, true); Check("rules: turned off, the button does nothing", !r.on && !r.much && !asked); s.enabled = true; run(0.1, false);
-    run(1, false); run(1, true); Check("rules: held, it is on, and one battery went in", r.on && r.much == 1 && r.sign == 1 && asked == 1 && in.batteries == 1);
+    run(1, false); run(1, true); Check("rules: held, it is on, and one battery went in", r.on && r.much == 1 && r.sign == 1 && asked == 1 && in.batteries == 1 && began == 1);
     run(1, false); Check("rules: let go, it goes, and the rest of the battery stays", !r.on && !r.much && !r.sign && r.charge > 8.9 && r.charge < 9.1);
     run(5, false); Check("rules: while it is off nothing is used up", r.charge > 8.9);
     run(3, true); time_goes = false; run(0.2, true); const double paused = r.charge; run(5, true); Check("rules: in the pause menu it hides and uses nothing", !r.on && !r.much && r.charge > paused - 0.05); time_goes = true; run(0.5, true); Check("rules: and comes back after it", r.on && r.much == 1);
-    float least = 1; for (int i = 0; i < 60 * 7; i++) { run(1 / 60.0, true); least = std::min(least, r.much); } Check("rules: the next battery goes in without a blink", asked == 2 && in.batteries == 0 && least == 1 && r.on);
+    float least = 1; for (int i = 0; i < 60 * 7; i++) { run(1 / 60.0, true); least = std::min(least, r.much); } Check("rules: the next battery goes in without a blink", asked == 2 && in.batteries == 0 && least == 1 && r.on && began == 3);
     run(9, true); Check("rules: with the last one empty it ends, and the sign says that there is none", !r.on && !r.much && r.sign > 0 && r.none && asked == 2); run(3, true); Check("rules: the sign goes, and it does not begin again by itself", !r.sign && !r.none && asked == 2);
     run(0.2, false); run(0.3, true); Check("rules: pressed without a battery: the sign alone", !r.on && !r.much && r.none && r.sign == 1); run(0.1, false); run(3, false);
     s.free = true; run(1, true); Check("rules: without batteries, if the player set it so", r.on && asked == 2 && !r.charge); run(60, true); Check("rules: for as long as it is held", r.on); s.free = false; run(1, false);
@@ -142,7 +143,7 @@ static void MadeUp() {
     const auto runs = [&](uint8_t* who) { weight = 5; return Call<int>(kRuns, who + kAnimation, 0, &weight); };
     TellXray(); key_down = 'X'; Check("until the host turns it on, the key does nothing", !frames(60) && !XrayWatches() && !made_takes && runs(alien) == 1);
     key_down = 0; Order("{\"cmd\":\"xray\",\"do\":\"set\",\"enabled\":true,\"key\":88,\"pad\":1,\"hold\":true,\"seconds\":20,\"free\":false}"); Check("turned on it waits", !frames(80) && !made_takes); Check("and tells how many batteries there are", (Sleep(220), frames(2), Has("\"batteries\":2")));
-    key_down = 'X'; const bool drawn = frames(80); Check("the key: it is drawn, for one battery", drawn && p.much == 1 && made_takes == 1 && made_have == 1 && p.charge > 0.9f && held_scores == 1);
+    key_down = 'X'; const bool drawn = frames(80); Check("the key: it is drawn, for one battery", drawn && p.much == 1 && made_takes == 1 && made_have == 1 && p.charge > 0.9f && held_scores == 1); Check("it makes one noise when it comes on", noises == 1 && noise_far == 10);
     Check("the Alien is in it, all of its parts", p.capsules->size() == std::size(kAlienParts)); Check("its animation runs out of sight too, that of others as always", runs(alien) == 0 && weight == 1 && runs(l.player.data()) == 1 && weight == 0);
     { const auto& c = (*p.capsules)[0]; const auto& k = kAlienParts[0]; const float* b = &l.whole[k.from * 12]; const V q = V{b[0], b[1], b[2]} + Turn({b[4], b[5], b[6], b[7]}, {k.from_at[0], k.from_at[1], k.from_at[2]}); Check("each part is where its bone is in the world", std::fabs(c.a.x - (q.x + 2)) < 1e-4f && std::fabs(c.a.y - q.z) < 1e-4f && std::fabs(c.a.z - (6 - q.y)) < 1e-4f); }
     { const std::vector<Capsule> before = *p.capsules; l.pose[0x28] = 0; frames(2); Check("when only each bone from its parent is known, it is worked out", Same(before, *p.capsules)); l.pose[0x29] = 0; frames(2); Check("when nothing is known, nothing is drawn of it", p.capsules->empty()); l.pose[0x28] = l.pose[0x29] = 1; }
@@ -157,8 +158,8 @@ static void MadeUp() {
     Order("{\"cmd\":\"xray\",\"do\":\"listen\",\"for\":\"key\"}"); key_down = VK_LBUTTON; frames(3); key_down = VK_LSHIFT; frames(3); key_down = VK_F10; frames(3); Check("not the mouse button that clicks, nor DryDock's own key", g_listen == 1); key_down = VK_ESCAPE; frames(3); Check("Esc gives up", !g_listen && !g_heard_key); key_down = 0;
     pad_down = 0x100; Order("{\"cmd\":\"xray\",\"do\":\"listen\",\"for\":\"pad\"}"); frames(3); const bool waits = g_listen == 2; pad_down = 0x100 | 0x20000; frames(3); Check("a button that was down already does not count, the next one does", waits && !g_listen && g_heard_pad == 0x20000); pad_down = 0;
     made_have = 0; Order("{\"cmd\":\"xray\",\"do\":\"set\",\"seconds\":1}"); Sleep(520); frames(3); key_down = 'X'; for (int i = 0; i < 100 && !p.none; i++) frames(20); Check("with none left it ends and says so", p.none && p.much < 1 && !made_have); key_down = 0; frames(3);
-    Order("{\"cmd\":\"xray\",\"do\":\"show\",\"seconds\":1}"); Check("a look at it without the button", frames(40) && p.much == 1); Sleep(1200); Check("and it ends", !frames(90));
-    key_down = 'X'; made_have = 3; Sleep(520); frames(40); const bool on = p.much > 0; ForgetXray(); Check("when the host goes away it ends", on && !frames(60) && !XrayWatches()); key_down = 0;
+    Order("{\"cmd\":\"xray\",\"do\":\"show\",\"seconds\":1}"); const int heard = noises; Check("a look at it without the button, and without a noise", frames(40) && p.much == 1 && noises == heard); Sleep(1200); Check("and it ends", !frames(90));
+    Order("{\"cmd\":\"xray\",\"do\":\"set\",\"noise\":0}"); key_down = 'X'; made_have = 3; Sleep(520); frames(40); const bool on = p.much > 0; Check("it can be silent", on && noises == heard); ForgetXray(); Check("when the host goes away it ends", on && !frames(60) && !XrayWatches()); key_down = 0;
     At<void*>(l.globals.data(), kPockets) = reinterpret_cast<void*>(0); Order("{\"cmd\":\"xray\",\"do\":\"set\",\"enabled\":true,\"seconds\":30}"); Sleep(520); frames(3); Check("no pockets yet, as in a menu: nothing happens", g_batteries == -1);
 }
 

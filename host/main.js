@@ -134,13 +134,18 @@ const files = new Files({
 let alien = null; // what the plugin last said about the orders for the Alien (plugin/src/alien.cpp). null: no game
 const setAlien = (a) => { alien = a; toAll({ event: 'alien', alien }); };
 // The X-ray (plugin/src/xray.cpp) works with its window closed too, so what the player set is kept here and told to each game that starts.
-const XRAY = { enabled: false, key: 0x58, pad: 1, hold: true, seconds: 30, free: false }; // the X key, and up on the D-pad: the game leaves both free
-const FITS = { enabled: (v) => typeof v === 'boolean', hold: (v) => typeof v === 'boolean', free: (v) => typeof v === 'boolean', key: (v) => Number.isInteger(v) && v >= 0 && v < 255, pad: (v) => Number.isInteger(v) && v >= 0 && v <= 0x3FFFF, seconds: (v) => Number.isFinite(v) && v >= 1 && v <= 3600 };
-const fitting = (o) => Object.fromEntries(Object.entries(o ?? {}).filter(([k, v]) => Object.hasOwn(FITS, k) && FITS[k](v)));
+const XRAY = { enabled: false, key: 0x58, pad: 1, hold: true, seconds: 30, free: false, noise: 10 }; // the X key, and up on the D-pad: the game leaves both free. noise: how near an Alien hears it come on, in metres
+const FITS = { enabled: (v) => typeof v === 'boolean', hold: (v) => typeof v === 'boolean', free: (v) => typeof v === 'boolean', key: (v) => Number.isInteger(v) && v >= 0 && v < 255, pad: (v) => Number.isInteger(v) && v >= 0 && v <= 0x3FFFF, seconds: (v) => Number.isFinite(v) && v >= 1 && v <= 3600, noise: (v) => Number.isFinite(v) && v >= 0 && v <= 100 };
+const fitting = (o, fits = FITS) => Object.fromEntries(Object.entries(o ?? {}).filter(([k, v]) => Object.hasOwn(fits, k) && fits[k](v)));
 let xray = null; // what the plugin last said about it. null: no game
 const xrayNow = () => ({ event: 'xray', set: { ...XRAY, ...fitting(settings.xray) }, xray });
 const setXray = (x) => { xray = x; toBuiltin(xrayNow()); };
 const tellXray = () => link.json({ cmd: 'xray', do: 'set', ...xrayNow().set });
+// The Alien's habit to crawl (the Alien app's page "Crawling") is kept here for the same reason. chance and aware are percent, seconds how long.
+const CRAWL = { enabled: false, chance: 50, seconds: 20, aware: 100 }, percent = (v) => Number.isInteger(v) && v >= 0 && v <= 100;
+const CRAWL_FITS = { enabled: FITS.enabled, chance: percent, aware: percent, seconds: (v) => Number.isFinite(v) && v >= 1 && v <= 600 };
+const crawlNow = () => ({ event: 'crawling', set: { ...CRAWL, ...fitting(settings.crawl, CRAWL_FITS) } });
+const tellCrawl = () => { const { set } = crawlNow(); link.json({ cmd: 'alien', do: 'habit', ...set, enabled: set.enabled && isOn(apps.get('alien')) }); }; // an app that was turned off changes nothing
 let scoresHeld = false;
 function holdScores() { if (!scoresHeld && link.connected && files.changed()) { scoresHeld = true; link.json({ cmd: 'scores' }); } }
 const appsChanged = () => setImmediate(() => { toAll({ event: 'apps' }); tray?.refresh(); });
@@ -181,7 +186,7 @@ function setOn(id, on) {
   settings.on[id] = on && a.main ? 'node' : on; saveSettings();
   log(`${a.name} is ${on ? 'on' : 'off'}`);
   if (on) startApp(a, true); else { mods.stop(id); windowOf(id)?.win.close(); }
-  files.soon();
+  files.soon(); if (id === 'alien') tellCrawl();
   appsChanged();
   return true;
 }
@@ -349,7 +354,7 @@ function openApp(a) {
     if (bad && !a.builtin) mods.log(a.id, level, `${message} (${String(sourceId).replace(`drydock://${a.id}.app/`, '')}:${lineNumber})`, w.talk); // its maker looks in the mods' log
   });
   page_.on('render-process-gone', (event, d) => { if (d.reason !== 'clean-exit') log(`[${a.id}] page stopped: ${d.reason}`); });
-  page_.on('did-finish-load', () => { page_.send('drydock', { event: 'state', state: state() }); page_.send('drydock', { event: 'game', game }); page_.send('drydock', { event: 'saves', saves }); page_.send('drydock', { event: 'alien', alien }); if (w.app.builtin) { page_.send('drydock', xrayNow()); page_.send('drydock', updateNow()); } page_.send('drydock', about(w)); page_.send('drydock', { event: 'shown', ...shown }); if (w.app.id === NOTICES) sendNotices(w); if (link.connected) openInGame(w); });
+  page_.on('did-finish-load', () => { page_.send('drydock', { event: 'state', state: state() }); page_.send('drydock', { event: 'game', game }); page_.send('drydock', { event: 'saves', saves }); page_.send('drydock', { event: 'alien', alien }); if (w.app.builtin) { page_.send('drydock', xrayNow()); page_.send('drydock', crawlNow()); page_.send('drydock', updateNow()); } page_.send('drydock', about(w)); page_.send('drydock', { event: 'shown', ...shown }); if (w.app.id === NOTICES) sendNotices(w); if (link.connected) openInGame(w); });
   if (!windowed) {
     page_.setFrameRate(FPS);
     // The page must believe it has the keyboard, while Windows' own focus stays with the game.
@@ -379,7 +384,7 @@ link.on('connected', () => {
   log('Connected to the game');
   gameSince ||= Date.now();
   link.json({ cmd: 'host', pid: process.pid, version: VERSION });
-  tellXray();
+  tellXray(); tellCrawl();
   scoresHeld = false; holdScores();
   for (const w of windows.values()) openInGame(w);
   sendState(); toBuiltin(updateNow()); tray?.refresh();
@@ -491,6 +496,7 @@ ipcMain.handle('drydock:apps:alien', builtin((order, o = {}) => { // the plugin 
   log(`Told the Alien: ${order}${['crawl', 'jump'].includes(order) && o.seconds ? ` for ${Number(o.seconds)} s` : ''}`);
   link.json({ cmd: 'alien', do: order, ...(Number.isFinite(o.seconds) && { seconds: o.seconds }), ...(Number.isInteger(o.feet) && { feet: o.feet }), ...(Number.isInteger(o.where) && { where: o.where }), ...(Number.isInteger(o.notice) && { notice: o.notice }), ...(typeof o.rustle === 'boolean' && { rustle: o.rustle }), ...(typeof o.safe === 'boolean' && { safe: o.safe }), ...(typeof o.rise === 'boolean' && { rise: o.rise }), ...(typeof o.androids === 'boolean' && { androids: o.androids }) });
 }));
+ipcMain.handle('drydock:apps:crawling', builtin((o) => { settings.crawl = { ...fitting(settings.crawl, CRAWL_FITS), ...fitting(o, CRAWL_FITS) }; saveSettings(); tellCrawl(); toBuiltin(crawlNow()); }));
 ipcMain.handle('drydock:apps:xray', builtin((order, o = {}) => {
   if (order === 'set') { settings.xray = { ...fitting(settings.xray), ...fitting(o) }; saveSettings(); tellXray(); toBuiltin(xrayNow()); }
   else if (order === 'listen') link.json({ cmd: 'xray', do: 'listen', for: o.for === 'pad' ? 'pad' : 'key' });

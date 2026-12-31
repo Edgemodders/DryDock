@@ -25,6 +25,10 @@ p { margin: 0; color: var(--dd-dim); font-size: 13px; line-height: 1.4; } p + .r
     <div class="row"><span>It shows</span><dd-button data-set='{"hold":true}'>While held</dd-button><dd-button data-set='{"hold":false}'>On and off</dd-button></div>
     <p id="taken" hidden></p>
   </dd-panel>
+  <dd-panel label="Its noise">
+    <div class="row"><span>Reaches</span><dd-select id="noise" aria-label="The noise reaches"></dd-select></div>
+    <p>When it comes on it makes a small noise. An Alien that is so near gets suspicious.</p>
+  </dd-panel>
   <dd-panel label="Batteries">
     <div class="row"><span>It uses</span><dd-button data-set='{"free":false}'>Flashlight's</dd-button><dd-button data-set='{"free":true}'>Nothing</dd-button></div>
     <div class="row"><span>One lasts</span><dd-select id="seconds" aria-label="One battery lasts"></dd-select></div>

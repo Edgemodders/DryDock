@@ -51,6 +51,7 @@ void AlienOrder(const std::string& json);
 void TellAlien(); // a host just connected
 void ForgetAlien(); // the host went away
 void AlienFrame(); // every frame
+void AlienHears(float within); // the player made a small noise: an Alien so near, in metres, gets suspicious
 bool AlienHooked(); // the X-ray is told of the Alien's bones from there
 
 // ---- xray.cpp: the X-ray, which shows the Alien through walls

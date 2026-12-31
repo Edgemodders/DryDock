@@ -121,6 +121,14 @@ How the Alien behaves, from a ready-made style down to single steps of its behav
 3. For more, go through the other pages: **Habits** turns whole parts of its behaviour off, **Senses**, **Eyes** and **Body** are its numbers, and **Behaviour trees** shows how it decides.
 4. **Restart the game.** It reads its settings when it starts.
 
+**Crawling** is a page of its own, and works at once, without a restart. When the Alien has noticed something and slows down, it may go down on all fours and creep on without a sound.
+
+- **How often** is the chance each time. **How long** is the time until it stands up. It gets up at once to attack.
+- **Awareness while crawling** goes from *Blind and deaf* to *As always*. It always feels a hit, fire, and you bumping into it.
+- It is off until you turn it on, works in the Steam release only, and goes on with the window closed. Once the Alien has gone down by itself, challenge scores stay off the online leaderboards until you close the game.
+
+> The crawl itself works in the real game. That it goes down by itself, and notices less, is new and not yet seen there.
+
 {% include shot.html id="alien" name="The Alien app" %}
 
 [More about the Alien's pages](tuning.html#the-alien).
@@ -185,7 +193,8 @@ Hold a button, and everything goes dark except the Alien: its outline and its bo
 3. The sign at the bottom of the screen shows what is left in the battery, with a small bar for each spare one. An empty battery is replaced by the next from your pockets. Without any, the sign turns red and nothing shows.
 4. To change the button, press the one behind **Keyboard** or **Controller**, then the key or button you want. **On and off** means that you press it once to begin and once to end.
 5. **One lasts** says how long a battery holds. What is left in it stays when you let go. With **Nothing**, it needs no batteries.
-6. **Look for 5 seconds** shows it once, without the button or a battery.
+6. **It makes a small noise when it comes on.** An Alien within 10 m gets suspicious and may come to look. **Reaches** changes how far that is, or makes it silent. You do not hear the noise yourself yet.
+7. **Look for 5 seconds** shows it once, without the button, a battery or the noise.
 
 The Alien does not show while it is in a vent, or out of the level: then you see only the dark. After you load a save, the battery in use is gone, but your pockets are as they were in that save.
 

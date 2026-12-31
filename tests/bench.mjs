@@ -1,4 +1,4 @@
-// The Test Bench, with a made-up game at the other end of the pipe: what each button asks for, and what the window shows. Needs no graphics card.
+// The Test Bench, and the Alien app's page "Crawling", with a made-up game at the other end of the pipe: what each button asks for, and what the window shows. Needs no graphics card.
 // Usage: node bench.mjs <empty output folder> [theme=<id>]. Saves pictures of the window in "pictures".
 import { spawn } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -9,15 +9,19 @@ const root = path.resolve(import.meta.dirname, '..'), out = path.resolve(process
 const wait = (ms) => new Promise((r) => setTimeout(r, ms)), read = (f) => { try { return readFileSync(path.join(data, f), 'utf8'); } catch { return ''; } };
 let bad = 0; const check = (what, ok) => { console.log(`${ok ? 'PASS' : 'FAIL'} ${what}`); bad += !ok; };
 const soon = async (what, fn, ms = 8000) => { for (const end = Date.now() + ms; Date.now() < end; await wait(50)) if (await fn()) return check(what, true); check(what, false); };
-mkdirSync(data, { recursive: true }); writeFileSync(path.join(data, 'settings.json'), JSON.stringify({ ...(theme && { theme }), open: { bench: true, status: false } }));
+mkdirSync(data, { recursive: true }); writeFileSync(path.join(data, 'settings.json'), JSON.stringify({ ...(theme && { theme }), open: { bench: true, status: false }, crawl: { enabled: true, chance: 'often', seconds: 30 } }));
 
 const game = madeUpGame(pipe, out), env = { ...process.env, DRYDOCK_PIPE: pipe, DRYDOCK_DATA: data, ELECTRON_DISABLE_SECURITY_WARNINGS: 'true' }; delete env.ELECTRON_RUN_AS_NODE;
 const host = spawn(createRequire(path.join(root, 'host', 'package.json'))('electron'), ['--remote-debugging-port=0', path.join(root, 'host'), '--plain'], { env, stdio: 'pipe' });
 const limit = setTimeout(() => { console.log(`FAIL took too long\n${read('host.log')}`); host.kill(); process.exit(1); }, 50_000);
 
-let target; await soon('the window opens', async () => { const port = read('DevToolsActivePort').split('\n')[0]; target = port && (await fetch(`http://127.0.0.1:${port}/json`).then((r) => r.json()).catch(() => [])).find((t) => t.url.startsWith('drydock://bench.app')); return !!target; }, 20_000);
-const ws = new WebSocket(target.webSocketDebuggerUrl), answers = new Map(); let n = 0; await new Promise((r) => { ws.onopen = r; }); ws.onmessage = ({ data: d }) => { const m = JSON.parse(d); answers.get(m.id)?.(m.result?.exceptionDetails ? `error: ${m.result.exceptionDetails.exception?.description}` : m.result?.result?.value); };
-const js = (expression) => new Promise((r) => { answers.set(++n, r); ws.send(JSON.stringify({ id: n, method: 'Runtime.evaluate', params: { expression, returnByValue: true, awaitPromise: true } })); });
+async function open(id) { // that page, to look into it and to press its buttons
+  let target; await soon(`the window opens: ${id}`, async () => { const port = read('DevToolsActivePort').split('\n')[0]; target = port && (await fetch(`http://127.0.0.1:${port}/json`).then((r) => r.json()).catch(() => [])).find((t) => t.url.startsWith(`drydock://${id}.app/`)); return !!target; }, 20_000);
+  const ws = new WebSocket(target.webSocketDebuggerUrl), answers = new Map(); let n = 0; await new Promise((r) => { ws.onopen = r; }); ws.onmessage = ({ data: d }) => { const m = JSON.parse(d); answers.get(m.id)?.(m.result?.exceptionDetails ? `error: ${m.result.exceptionDetails.exception?.description}` : m.result?.result?.value); };
+  return (expression) => new Promise((r) => { answers.set(++n, r); ws.send(JSON.stringify({ id: n, method: 'Runtime.evaluate', params: { expression, returnByValue: true, awaitPromise: true } })); });
+}
+await soon('the game is told of the Alien\'s habit to crawl before any window needs it, and what makes no sense is left out', () => game.orders.some((o) => JSON.stringify(o) === '{"cmd":"alien","do":"habit","enabled":true,"chance":50,"seconds":30,"aware":100}'), 20_000);
+const js = await open('bench');
 const press = async (q) => { const had = game.orders.length; await js(`document.querySelector(${JSON.stringify(q)}).click()`); for (let i = 0; i < 40 && game.orders.length === had; i++) await wait(50); const { cmd, ...o } = game.orders.slice(had)[0] ?? {}; return JSON.stringify(o); };
 const shown = (id) => js(`document.getElementById('${id}').getAttribute('value')`), tell = (more) => game.send({ event: 'alien', alien: Object.assign(game.alien, more) }), window_ = () => game.sized(480, 930);
 const here = { distance: 12.4, speed: 0, aware: 0, action: 1, branch: 0, crouched: false, ours: false, can: true, vent: false, backstage: false };
@@ -54,5 +58,15 @@ check('the menu: a long list scrolls, inside the window', await js("(() => { con
 await after('Esc changes nothing', 'v1 0 closed', 'Escape'); await after('Enter picks', 'v2 1 closed', 'Enter', 'ArrowDown', 'Enter'); await after('a letter jumps to the next with it', 'v1 2 closed', 'b'); await after('the same one again is no change', 'v1 2 closed', 'Enter', 'Enter');
 await js("document.getElementById('pick').open()"); await wait(100); game.send({ event: 'shown', input: false, all: false }); await soon('the menu: closes when the mouse goes back to the game', async () => await pick() === 'v1 2 closed');
 await js("document.getElementById('pick').value = 'v3'"); await after('a value can be set', 'v3 2 closed'); await js("document.getElementById('pick').replaceChildren(...[['x', 'X'], ['y', 'Y']].map(([v, t]) => new Option(t, v)))"); await after('and new choices', 'x 2 closed');
+// The Alien app's page "Crawling"
+game.alien.problem = ''; game.send({ event: 'shown', input: true, all: true }); await js("drydock.apps.setOpen('alien', true)"); const app = await open('alien'), alien_ = () => game.sized(980, 780), said = (q) => app(`document.querySelector(${JSON.stringify(q)})?.getAttribute('value')`);
+await soon('the Alien app has a page for it', () => app("[...document.querySelectorAll('nav button')].some((b) => b.firstChild.textContent === 'Crawling')")); await app("[...document.querySelectorAll('nav button')].find((b) => b.firstChild.textContent === 'Crawling').click()");
+await soon('it shows what is set', async () => await app("document.getElementById('crawls')?.textContent") === 'On' && await app("[...document.querySelectorAll('#crawling input')].map((i) => i.value).join()") === '50,30' && await app("document.getElementById('aware').value") === '100');
+const asks = async (what, expression, want) => { const had = game.orders.length; await app(expression); await soon(what, () => { const o = game.orders.slice(had).at(-1); return o?.do === 'habit' && Object.entries(want).every(([k, v]) => o[k] === v); }); };
+await asks('how often', "(() => { const i = document.querySelectorAll('#crawling input')[0]; i.value = 80; i.oninput(); i.onchange(); })()", { chance: 80, seconds: 30, enabled: true }); await asks('how long', "(() => { const i = document.querySelectorAll('#crawling input')[1]; i.value = 15; i.oninput(); i.onchange(); })()", { chance: 80, seconds: 15 });
+await asks('blind while it crawls', "(() => { const s = document.getElementById('aware'); s.value = '0'; s.onchange(); })()", { aware: 0 }); await soon('it shows that', async () => await app("document.getElementById('aware').value") === '0');
+tell({ on: true, left: 9.3, where: 0, high: 0, itself: true, downs: 2, stays: 1, here: { ...here, speed: 0.7, aware: 1, ours: true, crouched: true } }); await soon('and what the Alien does', async () => await said('#crawl-now') === 'crawls, 10 s' && await said('#crawl-count') === '2 of 3 times'); await soon('the Test Bench says that it was no order', async () => await shown('crawls') === 'on the floor, 10 s, by itself'); await soon('its picture comes', () => game.pictures.get(alien_()?.window)); await wait(400); game.save('alien-crawling', alien_());
+await asks('off', "document.getElementById('crawls').click()", { enabled: false }); await asks('and on', "document.getElementById('crawls').click()", { enabled: true }); check('it is kept', JSON.stringify(JSON.parse(read('settings.json')).crawl) === '{"enabled":true,"seconds":15,"chance":80,"aware":0}');
+{ const had = game.orders.length; await js("drydock.apps.setOn('alien', false)"); await soon('turned off in the Mod Manager, the Alien app changes nothing', () => game.orders.slice(had).some((o) => o.do === 'habit' && o.enabled === false)); }
 check('no page and nothing in the host reported a problem', !/\] (error|warning):|page stopped|TypeError|Uncaught/.test(read('host.log')));
 if (bad) console.log(`--- host\n${read('host.log')}`); clearTimeout(limit); host.kill(); console.log(bad ? 'FAILED' : 'ALL PASSED'); process.exit(bad ? 1 : 0);

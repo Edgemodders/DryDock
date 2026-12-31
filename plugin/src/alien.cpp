@@ -1,5 +1,5 @@
 // Orders for the Alien, to try things out: crawl on the floor as it does in vents, stand up again, silent footsteps, and "it senses you".
-// It can also be made an enemy of the androids.
+// It can also be made an enemy of the androids. And a habit the player can give it: when it noticed something and slows down, it may go down by itself.
 // Everything here is off until the host asks, and ends when the host goes away. Steam release only, so far.
 //
 // Where the Alien's attacks, its senses and a character's fields are comes from OpenCAGE's RuntimeUtils (MIT, Copyright (c) 2020 Matt Filer,
@@ -19,6 +19,7 @@
 //
 // How the player goes unnoticed: all that a character senses of another one goes through one function of the game, which says yes or no. For the
 // player it then says no. (The game has a byte "invisible" for this too, but its own way to set it does more, and the byte may end up in a save.)
+// How an Alien that crawls notices less: the same function. Each sense fills up bit by bit, and we make those bits smaller.
 #include "drydock.hpp"
 #include "cling.hpp"
 #include "detour.hpp"
@@ -98,12 +99,18 @@ constexpr uint32_t kGroups = 0x34, kOwner = 0x128; constexpr int kAlienGroup = 3
 constexpr int kAndroidTarget = 4, kNpcTarget = 5; // whom an attack is for. The Alien has some for the player (1) and for people (5), and none for androids
 std::atomic_bool g_androids{false}; std::atomic<uint32_t> g_fits{0}; void* g_changed = nullptr; // whether it is to be their enemy; how often an attack was looked for on one; the table with our bit in it (the game's thread only)
 std::atomic<const void*> g_crawlers[4]; // those we made crawl
+constexpr int kDamage = 3, kFlame = 5; // the senses from here to there are what it feels: damage, touch, flame. It never loses those
+std::atomic_int g_aware{100}; std::atomic_bool g_by_itself{false}; // aware: how much an Alien that crawls still sees and hears, in percent. by itself: this crawl is its habit, no order
+std::atomic<uint32_t> g_missed{0}; // what a crawling one did not notice
 std::atomic<uint32_t> g_steps{0}, g_rustles{0}, g_again{0}, g_attacks{0}; // kept silent; stood up by the game and sent down again; attacks held back
 
 struct Seen { bool there = false; float distance = -1, speed = 0; int aware = -1, action = -1, branch = -1; bool crouched = false, vent = false, backstage = false, moving_vent = false, can = false, ours = false; };
 std::mutex g_mutex; // guards the rest
 bool g_on = false, g_away = false; double g_seconds = 0, g_until = 0, g_now = 0, g_watch = 0, g_away_since = 0; // seconds: 0 until told. until: in the game's own time, 0 before it began. away: it is to be sent away. watch: until then the log says all it does
 bool g_forget = false; double g_forget_until = 0; // each Alien that comes by until then forgets the player
+struct { bool on = false; int chance = 50; double seconds = 20, next = 0; uint32_t downs = 0, stays = 0; } g_habit; // chance: in percent, each time it noticed something and slows down. next: not again before then. downs, stays: how often it did and did not
+constexpr double kHabitRest = 20; constexpr float kSlow = 1.2f; // seconds until the next chance; metres a second
+struct { float within = 0; DWORD at = 0; double until = 0; const void* told[4]{}; } g_noise; // a noise at the player, for each Alien that is so near
 Seen g_seen; const void* g_seen_who = nullptr; DWORD g_seen_at = 0;
 
 template <class R, class... A> R Call(uint32_t at, void* self, A... a) { return reinterpret_cast<R(__fastcall*)(void*, void*, A...)>(g_base + at)(self, nullptr, a...); }
@@ -412,12 +419,30 @@ void Sense(uint8_t* alien, const uint8_t* player, int how) {
     Call<void>(kPostSensed, alien + kSenses, static_cast<const void*>(message), 0);
 }
 
+void Noise(uint8_t* c, const uint8_t* player, const Seen& s, double now) { // each Alien hears it once
+    auto& n = g_noise; if (n.within <= 0) return;
+    if (GetTickCount() - n.at > 1000) { n = {}; return; } // there was none to hear it
+    if (n.until <= 0) n.until = now + 0.2; else if (now > n.until || now < n.until - 1) { n = {}; return; }
+    for (auto& t : n.told) { if (t == c) return; if (t) continue; t = c; if (player && !s.backstage && s.distance >= 0 && s.distance <= n.within) { Sense(c, player, 1); Log("alien: hears the player's X-ray, %.0f m away", s.distance); } return; }
+}
+
+void Habit(const Seen& s, double now, bool fights) { // may set off a crawl
+    auto& h = g_habit; if (!h.on || g_on || g_jump.step != NoJump || fights || s.ours || s.crouched || !s.can || s.vent || s.backstage || s.moving_vent) return;
+    if (h.next > now + 3600) h.next = 0;
+    const bool noticed = s.aware == 1 || s.aware == 2 || s.branch == 11 || s.branch == 7 || s.branch == 8; // it creeps or stalks, answers a suspicion, or searches
+    if (now < h.next || !noticed || s.speed > kSlow || std::find(std::begin(kOnFoot), std::end(kOnFoot), s.action) == std::end(kOnFoot)) return;
+    h.next = now + kHabitRest;
+    static uint32_t dice = GetTickCount() | 1; dice ^= dice << 13; dice ^= dice >> 17; dice ^= dice << 5;
+    if (int(dice % 100) >= h.chance) { h.stays++; Log("alien: noticed something and stays on its feet (%d%%)", h.chance); return; }
+    h.downs++; g_on = g_by_itself = true; g_seconds = h.seconds; g_until = 0; g_steps = g_rustles = g_again = 0; HoldScores();
+}
+
 void Orders(uint8_t* c) { // for each Alien, each frame, on the game's thread
     const uint8_t* player = Player(); Seen s;
     if (!Look(c, player, s)) return;
     const double now = At<double>(g_base, g_build->clock);
     std::scoped_lock _{g_mutex};
-    if (now < g_now) { g_until = 0; for (auto& p : g_crawlers) p = nullptr; LetGo(); g_jump = {}; if (g_bring.step) EndBring(g_bring.step == Stays ? nullptr : "a load ended it"); g_bring.ray = kNoRay; g_watch = g_away_since = g_forget_until = 0; } // another level, or a save was loaded: its characters are new
+    if (now < g_now) { g_until = 0; for (auto& p : g_crawlers) p = nullptr; LetGo(); g_jump = {}; g_habit.next = 0; g_noise = {}; if (g_by_itself) g_on = false; if (g_bring.step) EndBring(g_bring.step == Stays ? nullptr : "a load ended it"); g_bring.ray = kNoRay; g_watch = g_away_since = g_forget_until = 0; } // another level, or a save was loaded: its characters are new
     g_now = now;
     if (g_on && g_until && now >= g_until) { g_on = false; Log("alien: its time is up"); }
     if (g_forget) { g_forget = false; g_forget_until = now + 0.1; }
@@ -432,10 +457,12 @@ void Orders(uint8_t* c) { // for each Alien, each frame, on the game's thread
     else if (g_away) { g_away = false; g_watch = now + 40; Call<void>(kSetFlag, c, kBreakOut, 1); Log("alien: sent away (action %d, branch %d, %.0f m)", s.action, s.branch, s.distance); }
     Bring(c, s);
     Jump(c, s, now, std::find(std::begin(kFights), std::end(kFights), s.branch) != std::end(kFights));
+    Habit(s, now, std::find(std::begin(kFights), std::end(kFights), s.branch) != std::end(kFights));
+    if (g_by_itself && s.ours && (s.vent || s.backstage)) g_on = false;
     if (s.vent) { if (s.ours) Remember(c, false); s.ours = false; } // the game makes it crawl there, and stand when it comes out
     const bool elsewhere = s.vent || s.backstage || s.moving_vent;
     if (g_on && !fights && !elsewhere && !s.crouched && s.can && std::find(std::begin(kOnFoot), std::end(kOnFoot), s.action) != std::end(kOnFoot)) {
-        if (s.ours) g_again++; else Log("alien: crawls (action %d, branch %d, awareness %d)", s.action, s.branch, s.aware);
+        if (s.ours) g_again++; else Log("alien: crawls%s (action %d, branch %d, awareness %d)", g_by_itself ? " by itself" : "", s.action, s.branch, s.aware);
         Call<void>(kCrouch, c); Remember(c, true); s.ours = true;
         if (!g_until && g_seconds > 0) g_until = now + g_seconds;
         s.crouched = At<uint8_t>(c, kCrouched) != 0;
@@ -444,7 +471,9 @@ void Orders(uint8_t* c) { // for each Alien, each frame, on the game's thread
         Remember(c, false); s.ours = false; s.crouched = At<uint8_t>(c, kCrouched) != 0;
         Log("alien: stands up (action %d; sent down again %u times, footsteps kept silent %u)", s.action, g_again.load(), g_steps.load());
     }
+    if (!g_on && g_by_itself.exchange(false)) g_habit.next = now + kHabitRest;
     if (g_jump.step == NoJump) Climb(c, s, now);
+    Noise(c, player, s, now);
     if (player) if (const int how = g_sense.exchange(0)) { g_told_at = GetTickCount() & ~1u; Sense(c, player, how); Log("alien: told that it senses the player (%d)", how); }
     const DWORD ms = GetTickCount();
     if (g_seen_who == c || !g_seen.there || s.distance < g_seen.distance || ms - g_seen_at > 500) { g_seen = s; g_seen_who = c; g_seen_at = ms; }
@@ -493,7 +522,7 @@ uint32_t __fastcall OurSound(void* self, void* edx, const void* event, const voi
     if (AnyCrawls()) {
         char name[64];
         if (NameOf(event, name) && strstr(name, "alien")) {
-            const bool silent = g_rustle && (!strncmp(name, "play_alien_foley", 16) || !strncmp(name, "play_alien_tail", 15) || !strncmp(name, "play_alien_footstep_anim_turn", 29));
+            const bool silent = (g_rustle || g_by_itself) && (!strncmp(name, "play_alien_foley", 16) || !strncmp(name, "play_alien_tail", 15) || !strncmp(name, "play_alien_footstep_anim_turn", 29));
             NoteSound(*static_cast<const uint32_t*>(event), name, silent);
             if (silent) { g_rustles++; return 0; } // as when the game has no such sound
         }
@@ -539,12 +568,21 @@ bool OfPlayer(const uint8_t* self) {
         const auto* who = record ? Ptr(record, 0x42C) : nullptr; return who && who == Player();
     } __except (EXCEPTION_EXECUTE_HANDLER) { return false; }
 }
-uint32_t __fastcall OurNotice(uint8_t* self, void* edx, uint32_t at, uint32_t amount, uint32_t distance, int sense, uint32_t level, uint32_t threshold, uint32_t a, uint32_t b, uint32_t time) {
-    if (const int notice = g_notice; notice && (notice == NoticesNothing || sense == kSight || sense == kTorchLight)) {
+bool OfCrawler(const uint8_t* self) { __try { const auto* owner = Ptr(self, 0x68); return owner && Crawls(Ptr(owner, 8)); } __except (EXCEPTION_EXECUTE_HANDLER) { return false; } }
+// more: how much the sense fills up now, to 1 at most. how: 0 by that much, 1 it is after this one already, 2 and 3 at least as far as `least` (1 suspicious, 2 alerted), 4 all the way.
+uint32_t __fastcall OurNotice(uint8_t* self, void* edx, uint32_t at, uint32_t amount, float more, int sense, int how, int least, uint32_t a, uint32_t b, uint32_t time) {
+    const int notice = g_notice, aware = AnyCrawls() ? g_aware.load() : 100; const bool blinded = notice == NoticesNothing || (notice && (sense == kSight || sense == kTorchLight)), dulled = aware < 100 && (sense < kDamage || sense > kFlame);
+    if (blinded || dulled) {
         const auto from = uint32_t(uintptr_t(_ReturnAddress()) - uintptr_t(g_base)); const DWORD told = g_told_at; // when a button said "you sense the player", it does
-        if (!(from > 0x32AB20 && from < 0x32AC00 && told && GetTickCount() - told < 1000) && OfPlayer(self)) { g_unnoticed++; return 0; }
+        if (!(from > 0x32AB20 && from < 0x32AC00 && told && GetTickCount() - told < 1000)) {
+            if (blinded && OfPlayer(self)) { g_unnoticed++; return 0; }
+            if (dulled && OfCrawler(self)) {
+                if (aware <= 0) { g_missed++; return 0; }
+                more *= aware / 100.0f; if ((how == 2 || how == 3) && least > 1 && aware <= 50) least = 1; // what would alert it only makes it suspicious
+            }
+        }
     }
-    return reinterpret_cast<uint32_t(__fastcall*)(uint8_t*, void*, uint32_t, uint32_t, uint32_t, int, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t)>(g_before[Notice])(self, edx, at, amount, distance, sense, level, threshold, a, b, time);
+    return reinterpret_cast<uint32_t(__fastcall*)(uint8_t*, void*, uint32_t, uint32_t, float, int, int, int, uint32_t, uint32_t, uint32_t)>(g_before[Notice])(self, edx, at, amount, more, sense, how, least, a, b, time);
 }
 
 // The last step of a character's animation in a frame. It may run on several threads at once, each with its own character; only one is drawn elsewhere.
@@ -599,8 +637,10 @@ void HookAlien(uint8_t* base, const game::Build* build) {
 static void CallOff() { if (g_jump.step == Flies) g_jump.off = true; else g_jump.step = NoJump; } // one that has begun ends in a fall
 void AlienOff(const char* why) { g_problem = why; }
 bool AlienHooked() { return !g_problem; }
+void AlienHears(float within) { if (g_problem) return; std::scoped_lock _{g_mutex}; g_noise = {}; g_noise.within = within; g_noise.at = GetTickCount(); }
 
 // {"cmd":"alien","do":"crawl","seconds":10} (0: until told), "stand", "jump" with "seconds" (up to the ceiling, and crawl there), "away" (back into a vent), "bring" (in front of the player), "suspicious", "alerted", or "set" with "feet", "rustle", "safe", "rise", "where" (0 the floor, 1 the ceiling, 2 a wall), "notice" (0 all, 1 only what is heard or felt, 2 nothing of the player) and "androids" (it attacks them).
+// "habit" with "enabled", "chance" (percent), "seconds" and "aware" (percent): it goes down by itself, and how much it notices in any crawl.
 void AlienOrder(const std::string& j) {
     g_news = true;
     if (g_problem) return;
@@ -608,7 +648,7 @@ void AlienOrder(const std::string& j) {
     if (what == "crawl") {
         const double seconds = json::Number(j, "seconds");
         std::scoped_lock _{g_mutex};
-        g_on = true; g_until = 0; g_seconds = seconds > 0 && seconds < 3600 ? seconds : 0; g_steps = g_rustles = g_again = 0; CallOff();
+        g_on = true; g_by_itself = false; g_until = 0; g_seconds = seconds > 0 && seconds < 3600 ? seconds : 0; g_steps = g_rustles = g_again = 0; CallOff();
     } else if (what == "jump") {
         const double seconds = json::Number(j, "seconds");
         std::scoped_lock _{g_mutex};
@@ -616,6 +656,13 @@ void AlienOrder(const std::string& j) {
         g_jump = {}; g_jump.step = Waits; g_jump.seconds = seconds > 0 && seconds < 3600 ? seconds : 0; g_steps = g_rustles = g_again = 0;
     } else if (what == "stand" || what == "away") { std::scoped_lock _{g_mutex}; g_on = false; CallOff(); g_away = what == "away"; g_away_since = 0; }
     else if (what == "bring") { std::scoped_lock _{g_mutex}; if (g_bring.step != NotAsked && g_bring.step != Stays) return; const uint32_t ray = g_bring.ray; g_bring = {}; g_bring.ray = ray; g_bring.step = Wanted; g_bring.since = GetTickCount(); g_away = false; g_said[0] = 0; }
+    else if (what == "habit") {
+        std::scoped_lock _{g_mutex}; auto& h = g_habit; const bool on = json::Bool(j, "enabled", h.on);
+        if (on != h.on) { Log("alien: its habit to crawl is %s", on ? "on" : "off"); h.next = 0; if (!on && g_by_itself) g_on = false; }
+        h.on = on; h.chance = std::clamp(int(json::Number(j, "chance", h.chance)), 0, 100); h.seconds = std::clamp(json::Number(j, "seconds", h.seconds), 1.0, 600.0);
+        g_aware = on ? std::clamp(int(json::Number(j, "aware", 100)), 0, 100) : 100;
+        return; // the scores are held once it goes down
+    }
     else if (what == "suspicious") g_sense = 1;
     else if (what == "alerted") g_sense = 2;
     else if (what == "set") { g_feet = std::clamp(int(json::Number(j, "feet", g_feet)), int(AsAlways), int(Never)); g_rustle = json::Bool(j, "rustle", g_rustle); g_safe = json::Bool(j, "safe", g_safe); g_rise = json::Bool(j, "rise", g_rise); g_where = std::clamp(int(json::Number(j, "where", g_where)), int(cling::Floor), int(cling::Wall));
@@ -629,7 +676,7 @@ void AlienOrder(const std::string& j) {
 }
 
 void ForgetAlien() { // the host went away: nobody could end it
-    { std::scoped_lock _{g_mutex}; g_on = g_away = g_forget = false; CallOff(); g_bring.step = NotAsked; }
+    { std::scoped_lock _{g_mutex}; g_on = g_away = g_forget = false; g_habit = {}; g_noise = {}; g_aware = 100; CallOff(); g_bring.step = NotAsked; }
     g_notice = NoticesAll; g_feet = WhileCrawling; g_rustle = g_safe = g_androids = false; g_rise = true; g_sense = 0; g_where = cling::Floor;
 }
 
@@ -639,15 +686,15 @@ void AlienFrame() {
     static DWORD last = 0; static bool was = false;
     const DWORD now = GetTickCount();
     if (now - last < 250 || !HostConnected()) return;
-    Seen s; bool on, bring; double left; int jump; char said[120];
-    { std::scoped_lock _{g_mutex}; if (g_seen.there && now - g_seen_at < 1500) s = g_seen; on = g_on; jump = g_jump.step; bring = g_bring.step != NotAsked && g_bring.step != Stays; strcpy_s(said, g_said); left = !g_on ? 0 : g_until ? g_until - g_now : g_seconds; }
+    Seen s; bool on, bring; double left; int jump; char said[120]; uint32_t downs, stays;
+    { std::scoped_lock _{g_mutex}; if (g_seen.there && now - g_seen_at < 1500) s = g_seen; on = g_on; downs = g_habit.downs; stays = g_habit.stays; jump = g_jump.step; bring = g_bring.step != NotAsked && g_bring.step != Stays; strcpy_s(said, g_said); left = !g_on ? 0 : g_until ? g_until - g_now : g_seconds; }
     if (!g_news.exchange(false) && !s.there && !was) return; // nothing new, and no Alien
     last = now; was = s.there;
     const char* problem = g_problem; const auto yes = [](bool b) { return b ? "true" : "false"; };
     float high; { std::scoped_lock _{g_cling_mutex}; high = g_cling.much; }
-    char text[1100];
-    int at = snprintf(text, sizeof(text), "{\"event\":\"alien\",\"alien\":{\"problem\":\"%s\",\"on\":%s,\"left\":%.1f,\"feet\":%d,\"rustle\":%s,\"safe\":%s,\"rise\":%s,\"notice\":%d,\"androids\":%s,\"where\":%d,\"high\":%.2f,\"jump\":%d,\"steps\":%u,\"rustles\":%u,\"again\":%u,\"attacks\":%u,\"bring\":%s,\"said\":\"%s\"",
-                      problem ? problem : "", yes(on), left, g_feet.load(), yes(g_rustle), yes(g_safe), yes(g_rise), g_notice.load(), yes(g_androids), g_where.load(), high, jump, g_steps.load(), g_rustles.load(), g_again.load(), g_attacks.load(), yes(bring), said);
+    char text[1200];
+    int at = snprintf(text, sizeof(text), "{\"event\":\"alien\",\"alien\":{\"problem\":\"%s\",\"on\":%s,\"left\":%.1f,\"feet\":%d,\"rustle\":%s,\"safe\":%s,\"rise\":%s,\"notice\":%d,\"androids\":%s,\"where\":%d,\"high\":%.2f,\"jump\":%d,\"steps\":%u,\"rustles\":%u,\"again\":%u,\"attacks\":%u,\"itself\":%s,\"downs\":%u,\"stays\":%u,\"missed\":%u,\"bring\":%s,\"said\":\"%s\"",
+                      problem ? problem : "", yes(on), left, g_feet.load(), yes(g_rustle), yes(g_safe), yes(g_rise), g_notice.load(), yes(g_androids), g_where.load(), high, jump, g_steps.load(), g_rustles.load(), g_again.load(), g_attacks.load(), yes(g_by_itself), downs, stays, g_missed.load(), yes(bring), said);
     if (s.there && std::isfinite(s.distance) && std::isfinite(s.speed))
         at += snprintf(text + at, sizeof(text) - at, ",\"here\":{\"distance\":%.1f,\"speed\":%.2f,\"aware\":%d,\"action\":%d,\"branch\":%d,\"crouched\":%s,\"ours\":%s,\"can\":%s,\"vent\":%s,\"backstage\":%s}",
                        std::fabs(s.distance) < 1e6f ? s.distance : -1, std::fabs(s.speed) < 1e6f ? s.speed : 0, s.aware, s.action, s.branch, yes(s.crouched), yes(s.ours), yes(s.can), yes(s.vent), yes(s.backstage || s.moving_vent));

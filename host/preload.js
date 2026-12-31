@@ -5,7 +5,7 @@ const { contextBridge, ipcRenderer } = require('electron');
 const listeners = new Set();
 const last = {}; // the newest of these, for pages that start listening late
 ipcRenderer.on('drydock', (event, message) => {
-  if (['state', 'window', 'game', 'shown', 'files', 'saves', 'alien', 'xray', 'update'].includes(message.event)) last[message.event] = message;
+  if (['state', 'window', 'game', 'shown', 'files', 'saves', 'alien', 'crawling', 'xray', 'update'].includes(message.event)) last[message.event] = message;
   for (const fn of listeners) fn(message);
 });
 
@@ -38,7 +38,9 @@ contextBridge.exposeInMainWorld('drydock', {
     holdSaves: (hold) => ipcRenderer.invoke('drydock:apps:saves', hold), // true: the game writes no saves. It answers with { event: 'saves', saves }
     // 'crawl' { seconds } (0: until told), 'stand', 'jump' { seconds } (up to the ceiling, and crawl there), 'away' (back into a vent), 'bring' (in front of the player), 'suspicious', 'alerted', or 'set' { feet, rustle, safe, rise, where, notice, androids }. It answers with { event: 'alien', alien }
     alien: (order, options) => ipcRenderer.invoke('drydock:apps:alien', order, options),
-    // 'set' { enabled, key (a Windows key code), pad (XInput's buttons), hold, seconds (one battery), free }, 'listen' { for: 'key' or 'pad' }, 'stop' (listening), 'show' { seconds }. It answers with { event: 'xray', set, xray }
+    // The Alien crawls by itself: { enabled, chance (percent), seconds, aware (how much it notices meanwhile, percent) }, any of them. It is kept, and works with the window closed. It answers with { event: 'crawling', set }
+    crawling: (set) => ipcRenderer.invoke('drydock:apps:crawling', set),
+    // 'set' { enabled, key (a Windows key code), pad (XInput's buttons), hold, seconds (one battery), free, noise (metres) }, 'listen' { for: 'key' or 'pad' }, 'stop' (listening), 'show' { seconds }. It answers with { event: 'xray', set, xray }
     xray: (order, options) => ipcRenderer.invoke('drydock:apps:xray', order, options),
     // A newer DryDock. 'load' (fetch it), 'drop' (stop, or do not put it in), 'look' (ask GitHub now), 'page' (what is new, in the browser), 'auto' true or false (look once a day and update without asking; off to begin with), 'now' (put it in; the game must be closed).
     // It answers with { event: 'update', update: { state: 'none', 'new', 'loading', 'unpacking' or 'ready', version, size, done, lost, problem, auto, mine, connected } }; update is null in a copy that does not look
